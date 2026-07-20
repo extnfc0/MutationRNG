@@ -14,6 +14,7 @@ local Types = require(ReplicatedStorage.Shared.Types)
 local Validators = require(script.Parent.Parent.Validators)
 local DataService = require(script.Parent.DataService)
 local ProfileSync = require(script.Parent.ProfileSync)
+local AnalyticsService = require(script.Parent.AnalyticsService)
 
 local EconomyService = {}
 
@@ -90,6 +91,7 @@ local function performSalvage(player: Player, mutationId: string): (boolean, str
 		freshData.shards += shardsGained
 	end)
 
+	AnalyticsService.logSalvage(player, entry.rarityId, shardsGained)
 	return true, "OK", shardsGained
 end
 

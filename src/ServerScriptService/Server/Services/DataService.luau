@@ -18,6 +18,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local ProfileStore = require(ServerScriptService.ThirdParty.ProfileStore)
 local Migrations = require(script.Parent.Migrations)
 local Types = require(ReplicatedStorage.Shared.Types)
+local AnalyticsService = require(script.Parent.AnalyticsService)
 
 type PlayerProfileData = Types.PlayerProfileData
 
@@ -113,6 +114,7 @@ end
 local function markReadOnly(player: Player, profile: any, reason: string)
 	sessions[player] = { profile = profile, readOnly = true, queue = {}, processing = false }
 	warn(`DataService: {player.Name} READ-ONLY moda alındı — {reason}`)
+	AnalyticsService.logDataLoadResult(player, false, 0, true)
 end
 
 local function onPlayerAdded(player: Player)
@@ -160,6 +162,7 @@ local function onPlayerAdded(player: Player)
 
 	local session: Session = { profile = profile, readOnly = false, queue = {}, processing = false }
 	sessions[player] = session
+	AnalyticsService.logDataLoadResult(player, true, 0, false)
 
 	profile.OnSessionEnd:Connect(function()
 		session.readOnly = true

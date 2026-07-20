@@ -18,14 +18,20 @@ local DataService = require(script.Parent.DataService)
 local InventoryService = require(script.Parent.InventoryService)
 local ProfileSync = require(script.Parent.ProfileSync)
 local SocialService = require(script.Parent.SocialService)
+local AnalyticsService = require(script.Parent.AnalyticsService)
 
 local RollService = {}
+
+-- MRNG-035: zone sistemi henüz yok (0.4+); D10 event şemasındaki zone alanı için sabit
+-- placeholder — RNGEngine'in "[zone pool filtresi] 0.4+ no-op" seam'iyle aynı varsayım.
+local ZONE_DEFAULT = "default"
 
 -- Yalnız GEÇİCİ/oturum-bazlı roll akışı state'i (cooldown/TTL kilidi). Envanter BURADA
 -- TUTULMAZ — kalıcı veri her zaman DataService.getData(player).inventory üzerinden okunur.
 type Session = {
 	activeRollUntil: number, -- os.clock() TTL; bu zamandan önce yeni roll REDDEDİLİR
 	lastRollAt: number,
+	rollsSinceEpic: number, -- MRNG-035 rare_pull analytics event'i için (D10; pity DEĞİL, 0.5 kapsamı)
 }
 
 local sessions: { [Player]: Session } = {}
@@ -45,18 +51,42 @@ end
 local function getOrCreateSession(player: Player): Session
 	local session = sessions[player]
 	if session == nil then
-		session = { activeRollUntil = 0, lastRollAt = 0 }
+		session = { activeRollUntil = 0, lastRollAt = 0, rollsSinceEpic = 0 }
 		sessions[player] = session
 	end
 	return session
 end
 
--- MRNG-034: RarityConfig.announceGlobal=true olan katmanlar (EPIC/LEGENDARY) sunucu geneline
--- duyurulur (SocialService kendi 1/sn throttle + coalescing'ini uygular).
-local function announceIfRare(player: Player, mutation: Types.Mutation)
+-- Roll sonrası ortak akış: kalıcı envantere ekleme (MRNG-023), analytics (roll_performed +
+-- audit log, MRNG-035) ve nadir katman duyurusu (MRNG-034) TEK yerde — handleRollRequest ve
+-- debugForceRoll aynı sırayı izler, drift riski taşımaz. wasDiscovered çağıran tarafından
+-- ÖNCEDEN (addMutation'dan önce, çünkü addMutation collectionDiscovered'ı hemen işaretler)
+-- hesaplanır.
+local function afterRoll(player: Player, mutation: Types.Mutation, luckLevel: number, wasDiscovered: boolean, rollId: string)
+	local session = getOrCreateSession(player)
 	local tier = RarityConfig.ById[mutation.rarityId]
-	if tier ~= nil and tier.announceGlobal then
+	local isRare = tier ~= nil and tier.announceGlobal
+
+	InventoryService.addMutation(player, mutation.id)
+
+	AnalyticsService.logRollPerformed(player, mutation.rarityId, not wasDiscovered, ZONE_DEFAULT, luckLevel, false, if isRare then mutation.id else nil)
+	AnalyticsService.recordRollAudit({
+		ts = os.time(),
+		userId = player.UserId,
+		rollId = rollId,
+		mutationId = mutation.id,
+		luckLevel = luckLevel,
+		zone = ZONE_DEFAULT,
+		pityTriggered = false, -- pity 0.5 kapsamı; 0.3'te her zaman false
+	})
+
+	if isRare then
+		local rollsSinceEpic = session.rollsSinceEpic
+		session.rollsSinceEpic = 0
+		AnalyticsService.logRarePull(player, mutation.id, rollsSinceEpic)
 		SocialService.announceRare(player, mutation.id, mutation.rarityId)
+	else
+		session.rollsSinceEpic += 1
 	end
 end
 
@@ -69,6 +99,7 @@ local function handleRollRequest(player: Player, ...: any)
 	end
 
 	if not rateLimiter:tryConsume(player.UserId, "RollRequest") then
+		AnalyticsService.logRemoteAbuse(player, "RollRequest", "RATE_LIMITED")
 		rollResultEvent:FireClient(player, { success = false, reason = "RATE_LIMITED", rollId = generateRollId() })
 		return
 	end
@@ -98,6 +129,7 @@ local function handleRollRequest(player: Player, ...: any)
 		return
 	end
 	if #profileData.inventory >= Config.SESSION_INVENTORY_LIMIT then
+		AnalyticsService.logInventoryFull(player, profileData.progression.storageLevel)
 		rollResultEvent:FireClient(player, { success = false, reason = "INVENTORY_FULL", rollId = generateRollId() })
 		return
 	end
@@ -112,19 +144,21 @@ local function handleRollRequest(player: Player, ...: any)
 	session.activeRollUntil = 0 -- roll senkron tamamlandı; kilidi hemen serbest bırak
 
 	if not didRoll then
+		AnalyticsService.logErrorBoundary(player, "RollService", "ROLL_INTERNAL_ERROR")
 		rollResultEvent:FireClient(player, { success = false, reason = "INTERNAL_ERROR", rollId = generateRollId() })
 		return
 	end
 
 	local mutation = result :: Types.Mutation
-	InventoryService.addMutation(player, mutation.id)
-	announceIfRare(player, mutation)
+	local wasDiscovered = InventoryService.hasDiscovered(player, mutation.id)
+	local rollId = generateRollId()
+	afterRoll(player, mutation, profileData.progression.luckLevel, wasDiscovered, rollId)
 
 	rollResultEvent:FireClient(player, {
 		success = true,
 		mutationId = mutation.id,
 		rarityId = mutation.rarityId,
-		rollId = generateRollId(),
+		rollId = rollId,
 	})
 	ProfileSync.fire(player)
 end
@@ -161,13 +195,14 @@ function RollService.debugForceRoll(player: Player): Types.Mutation
 	local profileData = DataService.getData(player)
 	local luckLevel = if profileData then profileData.progression.luckLevel else 0
 	local mutation = engine:roll(luckLevel)
-	InventoryService.addMutation(player, mutation.id)
-	announceIfRare(player, mutation)
+	local wasDiscovered = InventoryService.hasDiscovered(player, mutation.id)
+	local rollId = generateRollId()
+	afterRoll(player, mutation, luckLevel, wasDiscovered, rollId)
 	rollResultEvent:FireClient(player, {
 		success = true,
 		mutationId = mutation.id,
 		rarityId = mutation.rarityId,
-		rollId = generateRollId(),
+		rollId = rollId,
 	})
 	ProfileSync.fire(player)
 	return mutation

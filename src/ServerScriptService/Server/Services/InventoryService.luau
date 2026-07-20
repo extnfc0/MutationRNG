@@ -42,4 +42,14 @@ function InventoryService.hasMutation(player: Player, mutationId: string): boole
 	return false
 end
 
+-- MRNG-035: roll_performed analytics event'inin isNew alanı için — mutation daha önce hiç
+-- keşfedilmiş mi (inventory'den BAĞIMSIZ, collectionDiscovered küçülmez).
+function InventoryService.hasDiscovered(player: Player, mutationId: string): boolean
+	local data = DataService.getData(player)
+	if data == nil then
+		return false
+	end
+	return data.collectionDiscovered[mutationId] == true
+end
+
 return InventoryService

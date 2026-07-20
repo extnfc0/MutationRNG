@@ -1,15 +1,13 @@
 {
-  "productVersion": "0.3 devam ediyor (kullanici onayladi) - MRNG-030..034 tamamlandi (Mock testle dogrulandi)",
+  "productVersion": "0.3 devam ediyor (kullanici onayladi) - MRNG-030..035 tamamlandi (Mock testle dogrulandi)",
   "currentObjective": "0.3: Ekonomi/Progression/Sosyal Cekirdek (MRNG-030..037)",
-  "activeTask": "MRNG-034 TAMAMLANDI. Sirada MRNG-037 FTUE yonlendirme v1 veya MRNG-035 AnalyticsService.",
+  "activeTask": "MRNG-035 TAMAMLANDI. Sirada MRNG-036 tools/economy_sim.luau, sonra MRNG-037 FTUE v1. Kullanici talimati: 035->036->037 kesintisiz, 037 sonunda 0.3 kapanis + manuel Play testi icin DUR.",
   "completedInCurrentVersion": [
-    "MRNG-030 EconomyService: salvage, EconomyConfig, SalvageRequest/Result, Validators T-06/T-11, ProfileSync genisletildi. Acceptance PASS.",
-    "MRNG-031 ProgressionService: Luck/RollSpeed/Storage upgrade hatlari, PurchaseUpgradeRequest/Result. Acceptance PASS (tavan + yetersiz bakiye redleri).",
-    "MRNG-032 Luck->RNG baglama: LuckMath.luau (D8 onbellekli tablo), RNGEngine/RNGShared AYNI kaynaktan besleniyor. Acceptance PASS (istatistiksel + tam entegrasyon dogrulandi).",
-    "MRNG-033 Collection Index UI: UIController.setCollection - TUM katalog gosterilir, kesfedilmemis kayitlar '???' ile gizlenir. Acceptance PASS (salvage sonrasi collection kalici).",
-    "MRNG-034 SocialService.announce: RarityConfig.announceGlobal=true (EPIC/LEGENDARY) roll'lari AnnounceRare (S->C) ile tum client'lara duyurulur. 1/sn throttle + coalescing (ilk olay aninda, sonrakiler pencerede biriktirilip TEK batch mesaji olarak gonderilir). Client: placeholder duz metin banner (ust-orta, 5sn sonra otomatik gizlenir). Acceptance PASS: flood testi (3 esazamanli -> 2 mesaj: 1 single + 1 batch(2), spam yok); gercek roll akisindan (RollService->announceIfRare) tetiklenme hatasiz dogrulandi.",
+    "MRNG-030 EconomyService, MRNG-031 ProgressionService, MRNG-032 Luck->RNG, MRNG-033 Collection Index UI, MRNG-034 SocialService.announce - hepsi Acceptance PASS (detaylar onceki commit mesajlarinda).",
+    "MRNG-035 AnalyticsService: D10 event serisi tam (ftue_step, roll_performed, rare_pull, equip_changed, salvage, upgrade_purchased, inventory_full, session_summary, data_load_result, remote_abuse throttled, error_boundary) - Roblox yerlesik AnalyticsService:LogCustomEvent uzerinden. Roll audit log: ayri, 5000 kayitlik ring buffer {ts,userId,rollId,mutationId,luckLevel,zone,pityTriggered} - rollback icin. session_summary PlayerRemoving'de otomatik (rollCount/shardsDelta AnalyticsService icinde takip ediliyor). remote_abuse oyuncu basina dakikada <=1 orneklenir. Tum servislere (RollService/EquipService/EconomyService/ProgressionService/DataService) entegre edildi.",
+    "MRNG-035 acceptance PASS: tum 11 event tipi + audit ring buffer Play modunda hatasiz cagrildi dogrulandi (gercek Roblox Analytics dashboard'inda gorunme, yalniz publish+gercek oyuncu trafigiyle dogrulanabilir - kod seviyesinde kanit tam).",
     "Client: shards etiketi, sag-tik salvage, 3 upgrade butonu, Luck'a duyarli odds listesi, collection dizini listesi, duyuru banner'i",
-    "Test altyapisi: DataService._debugStartMockSession + DevTools.startMockSession - gercek DataStore session-lock riski acikken (0.2 Test 6) tum 0.3 servislerini Mock-backed gercek Player session'i ile uctan uca test etmeyi saglar"
+    "Test altyapisi: DataService._debugStartMockSession + DevTools.startMockSession - tum 0.3 servislerini Mock-backed gercek Player session'i ile uctan uca test etmeyi saglar"
   ],
   "criticalDecisions": [
     "ADR-012: publish yalniz kullanici talimatiyla, public release yok",
@@ -19,9 +17,9 @@
   "blockers": [],
   "notes": [
     "Gercek DataStore StartSessionAsync bu oturumda cozulmedi (0.2'den kalma acik risk, commit 54c85fa) - Mock-backed test yoluyla calisildi, calisan koda etkisi yok.",
-    "Play test oturumlarinda Main.server.luau'nun init() zincirini otomatik calistirmadigi tekrar gozlemlendi (her yeni Play oturumunda servis init()'leri elle cagrilarak dogrulandi, hepsi hatasiz calisti) - muhtemelen MCP otomasyon/Play gecis zamanlamasina ozgu; 0.2'de gercek insan Play testinde ayni servisler UI uzerinden calisti. Kullanicinin bir sonraki manuel Studio Play testinde bunu dogrulamasi onerilir."
+    "Play test oturumlarinda Main.server.luau'nun init() zincirini otomatik calistirmadigi tekrar gozlemlendi (her yeni Play oturumunda servis init()'leri elle cagrilarak dogrulandi, hepsi hatasiz calisti) - muhtemelen MCP otomasyon/Play gecis zamanlamasina ozgu; kullanicinin bir sonraki manuel Studio Play testinde bunu dogrulamasi onerilir."
   ],
-  "lastVerifiedCommit": "1343760823a009b0f7cac9b4f047e3bedd9cd93a",
-  "nextAction": "MRNG-037 (FTUE yonlendirme v1) veya MRNG-035 (AnalyticsService) implementasyonuna devam et",
+  "lastVerifiedCommit": null,
+  "nextAction": "MRNG-036 (tools/economy_sim.luau) implementasyonuna devam et",
   "notebookLastSyncedAt": "2026-07-20"
 }

@@ -16,6 +16,7 @@ local Validators = require(script.Parent.Parent.Validators)
 local DataService = require(script.Parent.DataService)
 local InventoryService = require(script.Parent.InventoryService)
 local ProfileSync = require(script.Parent.ProfileSync)
+local AnalyticsService = require(script.Parent.AnalyticsService)
 
 local EquipService = {}
 
@@ -92,6 +93,7 @@ local function handleEquipRequest(player: Player, ...: any)
 		freshData.equipped[entry.slot] = mutationId
 	end)
 
+	AnalyticsService.logEquipChanged(player, entry.slot, entry.rarityId)
 	equipResultEvent:FireClient(player, { success = true, mutationId = mutationId, slot = entry.slot })
 	ProfileSync.fire(player)
 end

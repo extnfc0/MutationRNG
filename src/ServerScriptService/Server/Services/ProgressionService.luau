@@ -11,6 +11,7 @@ local EconomyConfig = require(ReplicatedStorage.Shared.EconomyConfig)
 local Validators = require(script.Parent.Parent.Validators)
 local DataService = require(script.Parent.DataService)
 local ProfileSync = require(script.Parent.ProfileSync)
+local AnalyticsService = require(script.Parent.AnalyticsService)
 
 local ProgressionService = {}
 
@@ -66,6 +67,7 @@ local function performPurchase(player: Player, upgradeId: string): (boolean, str
 		;(freshData.progression :: any)[levelField] = newLevel
 	end)
 
+	AnalyticsService.logUpgradePurchased(player, upgradeId, newLevel, cost)
 	return true, "OK", cost, newLevel
 end
 
