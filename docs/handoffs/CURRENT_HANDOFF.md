@@ -1,109 +1,42 @@
-# CURRENT_HANDOFF — Mutation RNG Kanonik Devir Belgesi
+# CURRENT_HANDOFF — NotebookLM Ingestion Index + Task Durum Göstergesi
 
-Son güncelleme: 2026-07-20 (MRNG-001 + MRNG-002 tamamlanması)
-Bu belge her milestone sonunda güncellenir (ADR-014). Çalışmaya devam etmek için önce
-CLAUDE.md, sonra bu belge okunur.
+> **ADR-015:** Bu dosya Claude için zorunlu başlangıç okuması DEĞİLDİR. Yalnızca (a) NotebookLM
+> kaynak senkron listesi, (b) güncel task durum göstergesi ve (c) acil kurtarma/audit girişidir.
+> Task bağlamı NotebookLM execution packet'ından alınır.
 
-## 1. Projenin mevcut sürümü
+## Durum Göstergesi
 
-Pre-0.1 (altyapı kuruldu; 0.1 gameplay implementasyonu HENÜZ yetkilendirilmedi).
+| Alan | Değer |
+|---|---|
+| Sürüm | Pre-0.1 (altyapı tamam; gameplay yetkisi yok) |
+| Son tamamlanan task | MRNG-002 (öncesinde MRNG-001) — 2026-07-20 |
+| Sonraki task | MRNG-003 — **kullanıcı yetkisi ve NotebookLM execution packet'ı bekliyor** |
+| Son commit | bkz. `git log --oneline -1` (bu dosyanın commit'i) |
+| Remote | https://github.com/extnfc0/MutationRNG (private) |
+| Place yedeği | `builds/Place1_pre_0_1.rbxl` (SHA256 BD7DB2CB...75DEB9) |
+| PlaceId / publish | 0 / publish edilmedi; DataStore'a yazım yok |
+| Studio↔repo senkron | SENKRON (Studio'da kalıcı script yok) |
 
-## 2. Tamamlanan son task
+## Completion Report'lar (write-only; NotebookLM'e işlenir)
 
-MRNG-002 (build/deploy akışı). Ondan önce MRNG-001 (git/GitHub kurulumu).
+- `docs/handoffs/MRNG-001_COMPLETION.md`
+- `docs/handoffs/MRNG-002_COMPLETION.md`
 
-## 3. Tamamlandığı doğrulanan maddeler
+## NotebookLM Kaynak Senkron Listesi
 
-- Git repo `main` branch'iyle kuruldu; ilk commit `a26e0f7` (42 dosya; docs + CLAUDE.md + src/tools iskeleti).
-- `.gitignore` doğrulandı: `git check-ignore` ile `cookies.txt`, `Place1.rbxl`, `Place1.rbxl.lock`, `builds/` dışarıda; `git ls-files`te hassas dosya yok.
-- S-1/S-2/S-4/S-6 kullanıcı kararları ADR'lere işlendi (ADR-002 revize, ADR-008 iptal, ADR-011..014 yeni; 11_OPEN_QUESTIONS ve CLAUDE.md hizalandı).
-- Deploy round-trip KANITLANDI: `src/ReplicatedStorage/Shared/DeployCheck.luau` MCP `multi_edit` ile Studio'ya yazıldı, `script_read` + checksum ile geri doğrulandı — yerel ve Studio: len=749, checksum=1195772839 (bayt-eşit, Türkçe karakter/escape/tab dahil); modül `require` ile çalıştı; sonra Studio'dan silindi (RS child sayısı=0).
-- Place kimliği kaydedildi: DataModel `Place1.rbxl`, PlaceId=0, GameId=0 (docs/DEPLOY.md).
+Not defteri: "Mutation RNG - Master Plan" (id: 9bdffb2e-6d36-43f4-a1e8-aa97b33b24c0)
 
-## 4. Mevcut repository ve Studio durumu
+| Kaynak | Yüklenen sürüm |
+|---|---|
+| CLAUDE.md | 2026-07-20 (ADR-015 sonrası güncel sürüm yüklendi) |
+| docs/planning/README.md | 2026-07-20 |
+| 03_TECHNICAL_ARCHITECTURE_OPTIONS.md | 2026-07-20 |
+| 06_VERSION_ROADMAP_0_1_TO_0_6.md | 2026-07-20 |
+| 07_IMPLEMENTATION_BACKLOG.md | 2026-07-20 |
+| 10_DECISION_LOG.md | 2026-07-20 (ADR-015 sonrası güncel sürüm yüklendi) |
+| 12_RISK_REGISTER.md | 2026-07-20 |
+| 13_PLAN_VALIDATION_REPORT.md | 2026-07-20 |
+| MRNG-001_COMPLETION.md | 2026-07-20 |
+| MRNG-002_COMPLETION.md | 2026-07-20 |
 
-- Repo: `D:\MutationRNG`, branch `main`; remote `origin` = https://github.com/extnfc0/MutationRNG (private), push edildi ve doğrulandı.
-- Studio: kullanıcı kapattı (2026-07-20). MRNG-002 testi geçici modül oluşturup SİLDİ; Studio'da kalıcı hiçbir değişiklik yok, place dosyası kaydedilmedi/değişmedi.
-- Place yedeği ALINDI: `builds/Place1_pre_0_1.rbxl` (SHA256 `BD7DB2CB...75DEB9`, 60046 bayt, hash doğrulamalı; git dışı).
-- NotebookLM: "Mutation RNG - Master Plan" not defterine 9 kaynak yüklendi (CLAUDE.md, planning README, 03, 06, 07, 10, 12, 13, CURRENT_HANDOFF).
-
-## 5. Güncel mimari
-
-`docs/planning/03_TECHNICAL_ARCHITECTURE_OPTIONS.md` (D1-D10). Özet: hibrit source-of-truth
-(git `src/` = kod, place = world); servis tabanlı server (framework yok, ADR-006); D2 hedef
-hiyerarşisi; iki aşamalı tamsayı-weight RNG (ADR-005); ProfileStore persistence (ADR-004).
-Henüz hiçbir gameplay modülü yazılmadı.
-
-## 6. Aktif contract'lar
-
-- `src/` yol eşlemesi ve LF/UTF-8 kuralı: `src/README.md`.
-- Deploy prosedürü (ön kontrol → yazım → bayt-eşitlik doğrulaması → kayıt): `docs/DEPLOY.md`.
-- Branch/commit/rollback: `docs/GIT_WORKFLOW.md`.
-- Monetization contract listesi + Luck stack bileşenleri: ADR-011 (10_DECISION_LOG.md).
-
-## 7. Değiştirilemeyecek kararlar
-
-- Gösterilen odds = gerçek odds, istisnasız (ADR-005).
-- 0.1-0.5 teknik / 0.6 yalnız presentation; görsel agent kilidi (ADR-009).
-- Server authority + remote'lar için Validators/threat-model/fuzz üçlüsü (CLAUDE.md).
-- Studio script'leri elle düzenlenmez (ADR-001); `.lock` varken place kopyalanmaz (V-9).
-- Publish ve GamePass/DevProduct oluşturma yalnız kullanıcı talimatıyla (ADR-011/012).
-
-## 8. Açık riskler
-
-- Place dosyası git dışı: tek yerel kopya + `builds/` yedeği; GitHub'da place yedeği YOK (offsite yedek kararı kullanıcıda, §15).
-- R-15 (deploy drift): round-trip kanıtlandı ama süreç disiplinle korunmalı — her deploy sonrası doğrulama zorunlu.
-- NotebookLM kaynakları elle yüklendi; belgeler değiştikçe kaynaklar güncellenmezse bayatlar (her milestone'da yeniden senkron gerekir).
-
-## 9. Teknik borçlar
-
-Yok (kod tabanı henüz DeployCheck + tools scriptlerinden ibaret).
-
-## 10. Bilinen bug'lar
-
-Yok.
-
-## 11. Sonraki task
-
-MRNG-003 (bkz. `docs/planning/07_IMPLEMENTATION_BACKLOG.md`) — **kullanıcı yetkisi HENÜZ YOK**;
-kullanıcı yalnızca MRNG-001/002 için yetki verdi. Başlamadan önce kullanıcı onayı alınmalı.
-
-## 12. Sonraki task'ın kabul kriterleri
-
-Backlog'daki MRNG-003 satırı + 0.1 DoD (06_VERSION_ROADMAP). Onay öncesi ayrıntılandırılmaz.
-
-## 13. Okunması gereken minimum dosyalar
-
-CLAUDE.md → bu belge → 07_IMPLEMENTATION_BACKLOG.md (ilgili satır) → 03_TECHNICAL_ARCHITECTURE_OPTIONS.md (ilgili bölüm) → gerekirse 12_RISK_REGISTER / 13_PLAN_VALIDATION_REPORT ilgili bölümü.
-
-## 14. Okunmaması gereken veya eski kalan belgeler
-
-- `02_GAME_DESIGN_FOUNDATION.md` §C6 tablosu — S-4 ile REVİZE (kanonik: ADR-011).
-- `.claude/MUTATION_RNG_*` prompt/handoff dosyaları — tarihsel; güncel devir bu belgedir.
-- 11_OPEN_QUESTIONS'ın S-1/S-2/S-4/S-6 satırları karara bağlandı; ADR'ler kanonik.
-
-## 15. Kullanıcıdan karar/aksiyon bekleyen noktalar
-
-1. Place yedeklerinin GitHub'a (veya başka offsite konuma) da itilip itilmeyeceği (şu an: itilmiyor, ADR-001).
-2. MRNG-003 implementasyon yetkisi.
-3. Publish zamanı (ADR-012 çerçevesinde, ayrı açık talimat gerekli).
-
-## 16. Son commit hash'i
-
-`a26e0f7` (MRNG-001) → `6166f6a` (MRNG-002 + ilk handoff). Bu güncellemenin commit'i onları takip eder — güncel için `git log --oneline -3`.
-
-## 17. Son build sonucu
-
-Build = place + src eşleşmesi. Henüz gameplay kodu yok; round-trip testi BAŞARILI (2026-07-20, len=749/checksum=1195772839 eşit).
-
-## 18. Son deploy sonucu
-
-MRNG-002 doğrulama deploy'u BAŞARILI ve geri alındı (geçici modül silindi). Kalıcı deploy edilmiş script yok.
-
-## 19. Studio ile repository senkronizasyon durumu
-
-SENKRON: Studio'da hiçbir kalıcı script yok; `src/`te yalnız DeployCheck.luau (kasıtlı olarak deploy edilmemiş durumda). Drift yok.
-
-## 20. NotebookLM'e sorulacak önerilen kısa prompt
-
-"Mutation RNG projesinde MRNG-001 ve MRNG-002 tamamlandı. CURRENT_HANDOFF.md, ilgili planning belgeleri, risk register ve validation raporunu temel al. Bir sonraki task olan MRNG-003 için: amacı, ön koşulları, uygulanacak sıralı adımları, değiştirilecek dosyaları, korunacak contract'ları, güvenlik kontrollerini, testleri, kabul kriterlerini, açık riskleri, yapılmaması gerekenleri çıkar. Daha önce tamamlanan aşamaları yeniden planlama. Repository'nin tamamını yeniden analiz etmeyi isteme. Yalnızca bir sonraki task'ın uygulanması için gereken bağlamı kullan."
+Senkron kuralı: bir belge değiştiğinde eski kaynak silinip yenisi yüklenir; her milestone'da bu tablo güncellenir.

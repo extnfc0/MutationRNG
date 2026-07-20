@@ -2,7 +2,13 @@
 
 Statü: Plan onaylandı (2026-07-20). Yalnızca MRNG-001 ve MRNG-002 için implementasyon yetkisi verildi; bunlar doğrulanmadan gameplay implementasyonu BAŞLAYAMAZ.
 Plan kaynağı: `docs/planning/` (okuma sırası: `docs/planning/README.md`).
-Task başı minimum okuma sırası: CLAUDE.md → `docs/handoffs/CURRENT_HANDOFF.md` → ilgili task belgesi → ilgili contract/architecture belgesi → (gerekirse) risk register/validation ilgili bölümü. Güvenlik, veri kaybı, ödeme/receipt, DataStore migration, networking contract veya source-of-truth konularında handoff özeti yetersizse kanonik belge okunur (ADR-014).
+## Çalışma Mimarisi: NotebookLM ana hafıza, Claude stateless executor (ADR-015)
+
+- Her yeni task/sürüm başında ÖNCE NotebookLM'e danışılır; yalnızca o task'ın self-contained **execution packet**'ı alınır ve uygulanır. Task başında CURRENT_HANDOFF.md, eski completion report'lar, tamamlanmış sürüm planları, tüm docs/planning, tüm risk register/validation OKUNMAZ.
+- Okunabilecekler: execution packet; packet'ta belirtilen kod dosyaları; değiştirilecek modüller + doğrudan bağımlılıkları; ilgili config/test dosyaları; hata çözümü için zorunlu sınırlı ek dosyalar; CLAUDE.md'nin ilgili bölümü. Packet'ta bilgi eksikse toplu tarama DEĞİL, NotebookLM'e tek hedefli soru sorulur.
+- Her task temiz oturum gibi ele alınır; önceki oturum hafızasına güvenilmez. Kod tabanı gerçek durumu doğrulamak için okunabilir; NotebookLM ile gerçek kod çelişirse uyuşmazlık raporlanır + hedefli doğrulama sorusu sorulur. NotebookLM planning belgeleri ve açık kullanıcı kararlarının üstüne geçemez, yeni kapsam icat edemez, 0.6 sınırlarını değiştiremez.
+- Task sonunda `docs/handoffs/MRNG-XXX_COMPLETION.md` yazılır (write-only; sonraki task'ta geri okunmaz), NotebookLM kaynaklarına işlenir ve NotebookLM güncelleme prompt'u üretilir. `CURRENT_HANDOFF.md` yalnızca NotebookLM ingestion index'i + durum göstergesidir.
+- Güvenlik istisnası (DataStore schema/migration, ProcessReceipt idempotency, Remote güvenlik, save/load-session locking, source-of-truth/deploy, veri kaybı, rollback): packet özeti yetersizse yalnızca ilgili kanonik contract dosyasının gerekli bölümü okunur.
 
 ## Proje Kimliği ve Değiştirilemez Çekirdek
 
