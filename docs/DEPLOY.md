@@ -55,7 +55,7 @@ ModuleScript / Script / LocalScript.
 | Alan | Değer | Not |
 |---|---|---|
 | Dosya | `D:\MutationRNG\Place1.rbxl` | |
-| DataModel adı | `Place1` | MRNG-002 doğrulamasında teyit edildi |
+| DataModel adı | `Place1.rbxl` | MRNG-002 doğrulamasında teyit edildi (2026-07-20) |
 | PlaceId | `0` | Henüz publish edilmedi; S-1/ADR-012 publish'i sonrası burası güncellenecek |
 | GameId | `0` | Publish sonrası güncellenecek |
 
