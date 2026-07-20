@@ -20,6 +20,7 @@ local ProfileSync = require(script.Parent.ProfileSync)
 local SocialService = require(script.Parent.SocialService)
 local AnalyticsService = require(script.Parent.AnalyticsService)
 local FTUEService = require(script.Parent.FTUEService)
+local LeaderboardService = require(script.Parent.LeaderboardService)
 
 local RollService = {}
 
@@ -74,6 +75,12 @@ local function afterRoll(player: Player, mutation: Types.Mutation, luckLevel: nu
 	FTUEService.markFirstRoll(player, wasInventoryEmpty)
 
 	InventoryService.addMutation(player, mutation.id)
+
+	-- MRNG-042: koleksiyon skoru yalnız GERÇEKTEN yeni bir keşifte değişir — yinelenen roll'larda
+	-- gereksiz DataStore yazımından kaçınılır (leaderboard skoru collectionDiscovered'a bağlı).
+	if not wasDiscovered then
+		LeaderboardService.syncScore(player)
+	end
 
 	AnalyticsService.logRollPerformed(player, mutation.rarityId, not wasDiscovered, ZONE_DEFAULT, luckLevel, false, if isRare then mutation.id else nil)
 	AnalyticsService.recordRollAudit({

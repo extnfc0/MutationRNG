@@ -16,6 +16,7 @@ local HttpService = game:GetService("HttpService")
 
 local DataService = require(script.Parent.DataService)
 local FTUEService = require(script.Parent.FTUEService)
+local LeaderboardService = require(script.Parent.LeaderboardService)
 
 local ProfileSync = {}
 
@@ -99,6 +100,10 @@ function ProfileSync.init()
 			-- oturumdan kalan equip'ler (bu oturumda hiç equip/unequip çağrısı olmasa bile)
 			-- diğer client'lara doğru yansır.
 			syncEquipVisualAttribute(player, payload.equipped)
+			-- MRNG-042: önceki oturumdan kalan koleksiyon skoru da (bu oturumda hiç yeni keşif
+			-- olmasa bile) leaderboard'a senkronlanır — aksi halde skor yalnız YENİ keşiflerde
+			-- güncellenir ve rejoin eden oyuncu eski skorla "kaybolmuş" görünebilirdi.
+			LeaderboardService.syncScore(player)
 			return payload
 		end
 		syncEquipVisualAttribute(player, {})

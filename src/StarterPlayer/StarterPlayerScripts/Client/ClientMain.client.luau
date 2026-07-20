@@ -4,7 +4,9 @@
 local RollController = require(script.Parent.Controllers.RollController)
 local CharacterVisualController = require(script.Parent.Controllers.CharacterVisualController)
 local InspectController = require(script.Parent.Controllers.InspectController)
+local LeaderboardController = require(script.Parent.Controllers.LeaderboardController)
 
 RollController.init()
 CharacterVisualController.init()
 InspectController.init()
+LeaderboardController.init()

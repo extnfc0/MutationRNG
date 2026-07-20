@@ -71,7 +71,7 @@ else
 		end
 		check("yanıt hiçbir YASAKLI alan içermiyor", not hasForbidden)
 
-		local ALLOWED_KEYS = { success = true, reason = true, displayName = true, equipped = true, collectionCount = true }
+		local ALLOWED_KEYS = { success = true, reason = true, displayName = true, equipped = true, collectionCount = true, title = true }
 		local hasUnknown = false
 		for key in response do
 			if not ALLOWED_KEYS[key] then

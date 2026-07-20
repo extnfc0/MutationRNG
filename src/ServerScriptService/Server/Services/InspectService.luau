@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local MutationCatalog = require(ReplicatedStorage.Shared.MutationCatalog)
+local TitleConfig = require(ReplicatedStorage.Shared.TitleConfig)
 local Validators = require(script.Parent.Parent.Validators)
 local RateLimiter = require(script.Parent.Parent.RateLimiter)
 local DataService = require(script.Parent.DataService)
@@ -30,6 +31,7 @@ export type InspectResult = {
 	displayName: string?,
 	equipped: { InspectedEquipEntry }?,
 	collectionCount: number?,
+	title: string?, -- MRNG-042 titles v1: TitleConfig'ten türetilir, persist edilmez
 }
 
 local inspectRequestFunction: RemoteFunction
@@ -85,13 +87,14 @@ local function buildInspectResult(target: Player): InspectResult
 		collectionCount += 1
 	end
 
-	-- T-20: BİLEREK yalnız bu üç alan. shards/progression/inventory ham listesi/receipts ASLA
+	-- T-20: BİLEREK yalnız bu dört alan. shards/progression/inventory ham listesi/receipts ASLA
 	-- döndürülmez — inspect salt kozmetik/sosyal gösterimdir (ADR-002).
 	return {
 		success = true,
 		displayName = target.DisplayName,
 		equipped = equippedList,
 		collectionCount = collectionCount,
+		title = TitleConfig.getTitleForCount(collectionCount).displayName,
 	}
 end
 

@@ -9,7 +9,8 @@
 -- kopya kontrolü EconomyService'te, T-11 payload fuzz), PurchaseUpgradeRequest (T-06 çift
 -- harcama/bakiye race — kontrol ProgressionService'te, T-11 payload fuzz), InspectRequest
 -- (T-20 veri ifşası/scraping — yanıt whitelist + hedef-çeşitliliği limiti InspectService'te,
--- burada yalnız payload sekli) — 04_SECURITY_THREAT_MODEL.md.
+-- burada yalnız payload sekli), GetLeaderboard (T-20 kategorisi — parametresiz, yanıt zaten
+-- Top-N whitelist satırları; burada yalnız beklenmeyen argüman reddi) — 04_SECURITY_THREAT_MODEL.md.
 
 local Validators = {}
 
@@ -77,6 +78,15 @@ function Validators.validateInspectRequest(args: { any }): ValidationResult
 	local targetUserId = args[1] :: number
 	if targetUserId <= 0 or targetUserId % 1 ~= 0 then
 		return fail("InspectRequest: targetUserId pozitif tamsayı olmalı")
+	end
+	return ok()
+end
+
+-- GetLeaderboard: parametresiz olmalı (GetProfileState ile aynı desen — RollRequest gibi
+-- 0-argüman remote'lar için beklenmeyen argüman reddi).
+function Validators.validateGetLeaderboardRequest(args: { any }): ValidationResult
+	if #args > 0 then
+		return fail("GetLeaderboard: beklenmeyen argüman")
 	end
 	return ok()
 end
