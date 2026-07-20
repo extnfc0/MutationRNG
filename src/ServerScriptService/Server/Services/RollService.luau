@@ -21,12 +21,9 @@ local SocialService = require(script.Parent.SocialService)
 local AnalyticsService = require(script.Parent.AnalyticsService)
 local FTUEService = require(script.Parent.FTUEService)
 local LeaderboardService = require(script.Parent.LeaderboardService)
+local ZoneService = require(script.Parent.ZoneService)
 
 local RollService = {}
-
--- MRNG-035: zone sistemi henüz yok (0.4+); D10 event şemasındaki zone alanı için sabit
--- placeholder — RNGEngine'in "[zone pool filtresi] 0.4+ no-op" seam'iyle aynı varsayım.
-local ZONE_DEFAULT = "default"
 
 -- Yalnız GEÇİCİ/oturum-bazlı roll akışı state'i (cooldown/TTL kilidi). Envanter BURADA
 -- TUTULMAZ — kalıcı veri her zaman DataService.getData(player).inventory üzerinden okunur.
@@ -64,7 +61,7 @@ end
 -- debugForceRoll aynı sırayı izler, drift riski taşımaz. wasDiscovered çağıran tarafından
 -- ÖNCEDEN (addMutation'dan önce, çünkü addMutation collectionDiscovered'ı hemen işaretler)
 -- hesaplanır.
-local function afterRoll(player: Player, mutation: Types.Mutation, luckLevel: number, wasDiscovered: boolean, rollId: string)
+local function afterRoll(player: Player, mutation: Types.Mutation, luckLevel: number, wasDiscovered: boolean, rollId: string, zoneId: string)
 	local session = getOrCreateSession(player)
 	local tier = RarityConfig.ById[mutation.rarityId]
 	local isRare = tier ~= nil and tier.announceGlobal
@@ -82,14 +79,14 @@ local function afterRoll(player: Player, mutation: Types.Mutation, luckLevel: nu
 		LeaderboardService.syncScore(player)
 	end
 
-	AnalyticsService.logRollPerformed(player, mutation.rarityId, not wasDiscovered, ZONE_DEFAULT, luckLevel, false, if isRare then mutation.id else nil)
+	AnalyticsService.logRollPerformed(player, mutation.rarityId, not wasDiscovered, zoneId, luckLevel, false, if isRare then mutation.id else nil)
 	AnalyticsService.recordRollAudit({
 		ts = os.time(),
 		userId = player.UserId,
 		rollId = rollId,
 		mutationId = mutation.id,
 		luckLevel = luckLevel,
-		zone = ZONE_DEFAULT,
+		zone = zoneId,
 		pityTriggered = false, -- pity 0.5 kapsamı; 0.3'te her zaman false
 	})
 
@@ -150,8 +147,12 @@ local function handleRollRequest(player: Player, ...: any)
 	session.activeRollUntil = now + Config.ACTIVE_ROLL_TTL_SECONDS
 	session.lastRollAt = now
 
+	-- MRNG-043: zone HER ZAMAN roll ANINDA sunucuda taze ölçülür (D6) — client'tan gelen/
+	-- önbelleklenmiş bir konum/zone değeri asla kullanılmaz.
+	local zoneId = ZoneService.getPlayerZone(player)
+
 	local didRoll, result = pcall(function()
-		return engine:roll(profileData.progression.luckLevel)
+		return engine:roll(profileData.progression.luckLevel, zoneId)
 	end)
 
 	session.activeRollUntil = 0 -- roll senkron tamamlandı; kilidi hemen serbest bırak
@@ -165,7 +166,7 @@ local function handleRollRequest(player: Player, ...: any)
 	local mutation = result :: Types.Mutation
 	local wasDiscovered = InventoryService.hasDiscovered(player, mutation.id)
 	local rollId = generateRollId()
-	afterRoll(player, mutation, profileData.progression.luckLevel, wasDiscovered, rollId)
+	afterRoll(player, mutation, profileData.progression.luckLevel, wasDiscovered, rollId, zoneId)
 
 	rollResultEvent:FireClient(player, {
 		success = true,
@@ -207,10 +208,11 @@ end
 function RollService.debugForceRoll(player: Player): Types.Mutation
 	local profileData = DataService.getData(player)
 	local luckLevel = if profileData then profileData.progression.luckLevel else 0
-	local mutation = engine:roll(luckLevel)
+	local zoneId = ZoneService.getPlayerZone(player)
+	local mutation = engine:roll(luckLevel, zoneId)
 	local wasDiscovered = InventoryService.hasDiscovered(player, mutation.id)
 	local rollId = generateRollId()
-	afterRoll(player, mutation, luckLevel, wasDiscovered, rollId)
+	afterRoll(player, mutation, luckLevel, wasDiscovered, rollId, zoneId)
 	rollResultEvent:FireClient(player, {
 		success = true,
 		mutationId = mutation.id,

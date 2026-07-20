@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local MutationCatalog = require(ReplicatedStorage.Shared.MutationCatalog)
 local Types = require(ReplicatedStorage.Shared.Types)
 local LuckMath = require(ReplicatedStorage.Shared.LuckMath)
+local ZoneConfig = require(ReplicatedStorage.Shared.ZoneConfig)
 
 type Mutation = Types.Mutation
 
@@ -60,11 +61,45 @@ function RNGEngine.selectTier(self: RNGEngineInstance, luckLevel: number?): Type
 	error("RNGEngine: katman seçimi başarısız (kümülatif toplam tutarsız)")
 end
 
--- Katman içi seçim: mutation weight'leriyle orantılı (uniform DEĞİL — D8).
-function RNGEngine.selectMutationInTier(self: RNGEngineInstance, rarityId: Types.RarityId): Mutation
+-- MRNG-043: zoneId varsa ve o zonun kısıtlı bir havuzu varsa, YALNIZ bu tier+zone kesişimindeki
+-- kayıtları döner. Kesişim BOŞSA nil döner (çağıran taraf global pool'a düşer — plan edge case:
+-- "zone'da hiç enabled mutation kalmazsa -> fallback: global pool").
+local function filterListForZone(list: { Mutation }, zoneId: string?): ({ Mutation }?, number?)
+	if zoneId == nil then
+		return nil, nil
+	end
+	local zone = ZoneConfig.Zones[zoneId]
+	if zone == nil or zone.enabledMutationIds == nil then
+		return nil, nil
+	end
+	local filtered: { Mutation } = {}
+	local filteredSum = 0
+	for _, entry in list do
+		if zone.enabledMutationIds[entry.id] then
+			table.insert(filtered, entry)
+			filteredSum += entry.weight
+		end
+	end
+	if #filtered == 0 then
+		return nil, nil
+	end
+	return filtered, filteredSum
+end
+
+-- Katman içi seçim: mutation weight'leriyle orantılı (uniform DEĞİL — D8). zoneId verilirse ve
+-- o zonun bu katmanda en az bir kaydı varsa YALNIZ o kayıtlardan seçilir; yoksa (boş kesişim)
+-- global pool'a (tüm katman) sessizce düşülür — asla hata/crash değil.
+function RNGEngine.selectMutationInTier(self: RNGEngineInstance, rarityId: Types.RarityId, zoneId: string?): Mutation
 	local list = entriesByRarity[rarityId]
 	local sum = tierWeightSumByRarity[rarityId]
 	assert(list ~= nil and sum ~= nil and #list > 0, `RNGEngine: katmanda kayıt yok ({rarityId})`)
+
+	local filteredList, filteredSum = filterListForZone(list, zoneId)
+	if filteredList ~= nil and filteredSum ~= nil then
+		list = filteredList
+		sum = filteredSum
+	end
+
 	local roll = self.random:NextInteger(1, sum)
 	local cumulative = 0
 	for _, entry in list do
@@ -77,14 +112,17 @@ function RNGEngine.selectMutationInTier(self: RNGEngineInstance, rarityId: Types
 end
 
 -- Tam roll: SABİT modifier sırası. luckLevel MRNG-032'den itibaren [base]+[luck] birleşik
--- uygulanır (selectTier içinde, LuckMath önbellekli tablosu üzerinden); diğer seam'ler no-op.
-function RNGEngine.roll(self: RNGEngineInstance, luckLevel: number?): Mutation
+-- uygulanır (selectTier içinde, LuckMath önbellekli tablosu üzerinden). MRNG-043: zoneId
+-- verilirse [zone pool filtresi] selectMutationInTier içinde uygulanır — tier OLASILIKLARINI
+-- DEĞİŞTİRMEZ (yalnız tier İÇİNDEKİ mutasyon havuzunu daraltır), bu yüzden gösterilen tier
+-- odds'ı (RNGShared) zone'dan bağımsız doğru kalır (ADR-005).
+function RNGEngine.roll(self: RNGEngineInstance, luckLevel: number?, zoneId: string?): Mutation
 	-- [base] + [luck]
 	local rarityId = self:selectTier(luckLevel)
-	-- [zone pool filtresi] -- 0.4+ (zone içerik pipeline); 0.3'te no-op
+	-- [zone pool filtresi] -- MRNG-043
 	-- [event modifier]     -- 0.3+ (event sistemi); henüz no-op
 	-- [pity override]      -- 0.5+ (pity sistemi); 0.3'te no-op
-	return self:selectMutationInTier(rarityId)
+	return self:selectMutationInTier(rarityId, zoneId)
 end
 
 table.freeze(RNGEngine)
