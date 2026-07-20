@@ -7,7 +7,9 @@
 -- doğrulaması; sahiplik kontrolü Validators'ın DIŞINDA InventoryService'te yapılır — burada
 -- yalnız payload ŞEKLİ doğrulanır), SalvageRequest (T-06 çift harcama — sahiplik/equipped-son-
 -- kopya kontrolü EconomyService'te, T-11 payload fuzz), PurchaseUpgradeRequest (T-06 çift
--- harcama/bakiye race — kontrol ProgressionService'te, T-11 payload fuzz) — 04_SECURITY_THREAT_MODEL.md.
+-- harcama/bakiye race — kontrol ProgressionService'te, T-11 payload fuzz), InspectRequest
+-- (T-20 veri ifşası/scraping — yanıt whitelist + hedef-çeşitliliği limiti InspectService'te,
+-- burada yalnız payload sekli) — 04_SECURITY_THREAT_MODEL.md.
 
 local Validators = {}
 
@@ -62,6 +64,19 @@ end
 function Validators.validatePurchaseUpgradeRequest(args: { any }): ValidationResult
 	if #args ~= 1 or type(args[1]) ~= "string" then
 		return fail("PurchaseUpgradeRequest: tek argüman (upgradeId: string) gerekli")
+	end
+	return ok()
+end
+
+-- InspectRequest: yalnız targetUserId (number, pozitif tamsayı). Hedefin var/uygun olup olmadığı
+-- ve yanıtın whitelist alanları InspectService'te belirlenir (T-20) — burada yalnız payload sekli.
+function Validators.validateInspectRequest(args: { any }): ValidationResult
+	if #args ~= 1 or type(args[1]) ~= "number" then
+		return fail("InspectRequest: tek argüman (targetUserId: number) gerekli")
+	end
+	local targetUserId = args[1] :: number
+	if targetUserId <= 0 or targetUserId % 1 ~= 0 then
+		return fail("InspectRequest: targetUserId pozitif tamsayı olmalı")
 	end
 	return ok()
 end

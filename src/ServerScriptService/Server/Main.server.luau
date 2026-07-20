@@ -10,6 +10,7 @@ local RollService = require(script.Parent.Services.RollService)
 local EconomyService = require(script.Parent.Services.EconomyService)
 local ProgressionService = require(script.Parent.Services.ProgressionService)
 local SocialService = require(script.Parent.Services.SocialService)
+local InspectService = require(script.Parent.Services.InspectService)
 
 AnalyticsService.init()
 AnalyticsService.start()
@@ -36,3 +37,6 @@ EconomyService.start()
 
 ProgressionService.init()
 ProgressionService.start()
+
+InspectService.init()
+InspectService.start()

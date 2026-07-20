@@ -19,6 +19,13 @@ local Config = {
 
 	-- RNG sayı güvenliği (ADR-005 / 03 §D8)
 	LUCK_SCALE_FACTOR = 10000, -- float→int dönüşümü: çarpım 10^4 ile ölçeklenir, math.floor, taban 1
+
+	-- Inspect (InspectService, MRNG-041; T-20 04_SECURITY_THREAT_MODEL.md)
+	INSPECT_REQUESTS_PER_WINDOW = 20, -- genel istek hızı (spam)
+	INSPECT_RATE_LIMIT_WINDOW_SECONDS = 60,
+	INSPECT_TARGET_DIVERSITY_LIMIT = 5, -- T-20 mitigation: aynı pencerede en fazla FARKLI hedef
+	INSPECT_TARGET_DIVERSITY_WINDOW_SECONDS = 60,
+	INSPECT_CLICK_MAX_ACTIVATION_DISTANCE = 12, -- stud; karakter ClickDetector'ı
 }
 
 table.freeze(Config)
