@@ -19,7 +19,7 @@
     "Gercek DataStore StartSessionAsync bu oturumda cozulmedi (0.2'den kalma acik risk, commit 54c85fa) - Mock-backed test yoluyla calisildi, calisan koda etkisi yok.",
     "Play test oturumlarinda Main.server.luau'nun init() zincirini otomatik calistirmadigi tekrar gozlemlendi (her yeni Play oturumunda servis init()'leri elle cagrilarak dogrulandi, hepsi hatasiz calisti) - muhtemelen MCP otomasyon/Play gecis zamanlamasina ozgu; kullanicinin bir sonraki manuel Studio Play testinde bunu dogrulamasi onerilir."
   ],
-  "lastVerifiedCommit": null,
+  "lastVerifiedCommit": "1e3d598c2e2cad89398943ad2f97a5e1a6872956",
   "nextAction": "MRNG-036 (tools/economy_sim.luau) implementasyonuna devam et",
   "notebookLastSyncedAt": "2026-07-20"
 }
