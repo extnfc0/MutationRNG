@@ -12,6 +12,7 @@
 -- ile senkronize edilir; StateSync yalnızca SONRAKİ (roll/equip sonrası) güncellemeler içindir.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local HttpService = game:GetService("HttpService")
 
 local DataService = require(script.Parent.DataService)
 local FTUEService = require(script.Parent.FTUEService)
@@ -45,6 +46,21 @@ local function buildPayload(player: Player): SyncPayload?
 	}
 end
 
+-- MRNG-040: equipped state'i, sahibi DIŞINDAKİ tüm client'ların görebileceği bir kanala
+-- yazar. RemoteEvent DEĞİL — Player Attribute kullanılır: (a) yeni katılan client'lar mevcut
+-- değeri otomatik alır (late-join "bedava" çözülür, ayrı reapply mantığı gerekmez), (b) yalnız
+-- SUNUCU yazar; bir client kendi attribute'unu sahte değiştirse bile bu yalnız kendi yerel
+-- görünümünü etkiler, başka dürüst client'ı YANILTMAZ (D6: equip verisi zaten yalnız
+-- DataService.getData üzerinden server-authoritative okunur, attribute salt SUNUM kanalıdır).
+local function syncEquipVisualAttribute(player: Player, equipped: { [string]: string })
+	local ok, encoded = pcall(HttpService.JSONEncode, HttpService, equipped)
+	if not ok then
+		warn(`ProfileSync: equip attribute encode hatası ({player.Name}): {encoded}`)
+		return
+	end
+	player:SetAttribute("EquippedStateJson", encoded)
+end
+
 -- Roll/equip/unequip SONRASI anlık güncelleme için (client zaten dinliyor — kayıp riski yok,
 -- çünkü bu noktada RollController.init() çoktan tamamlanmış olur).
 function ProfileSync.fire(player: Player)
@@ -53,6 +69,7 @@ function ProfileSync.fire(player: Player)
 		return
 	end
 	stateSyncEvent:FireClient(player, payload)
+	syncEquipVisualAttribute(player, payload.equipped)
 end
 
 function ProfileSync.init()
@@ -78,8 +95,13 @@ function ProfileSync.init()
 		FTUEService.markRollZoneEntered(player)
 		local payload = buildPayload(player)
 		if payload ~= nil then
+			-- MRNG-040: ilk state çekilişinde equip görsel attribute'u da senkronlanır — önceki
+			-- oturumdan kalan equip'ler (bu oturumda hiç equip/unequip çağrısı olmasa bile)
+			-- diğer client'lara doğru yansır.
+			syncEquipVisualAttribute(player, payload.equipped)
 			return payload
 		end
+		syncEquipVisualAttribute(player, {})
 		return {
 			inventory = {},
 			equipped = {},
