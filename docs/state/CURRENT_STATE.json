@@ -22,7 +22,7 @@
     "Play test oturumlarinda Main.server.luau'nun init() zincirini otomatik calistirmadigi tekrar gozlemlendi - kullanicinin bir sonraki manuel Studio Play testinde bunu dogrulamasi onerilir.",
     "Studio Edit-mode execute_luau require() cache'i dosya degisikliklerini yansitmiyor (ayni VM icinde) - EconomyConfig kalibrasyonu test ederken bu yuzden Play/Server datamodeline gecmek gerekti. Gelecekte kod degisikligi sonrasi Edit modunda test ederken bu unutulmamali."
   ],
-  "lastVerifiedCommit": null,
+  "lastVerifiedCommit": "6c52827012cf6e4b6bd13078f3c98a575c948c8c",
   "nextAction": "MRNG-037 (FTUE yonlendirme v1) implementasyonuna devam et - 0.3'un son gorevi",
   "notebookLastSyncedAt": "2026-07-20"
 }
