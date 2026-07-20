@@ -20,6 +20,7 @@ function Migrations.getDefaultProfile(): PlayerProfileData
 		schemaVersion = Migrations.CURRENT_VERSION,
 		inventory = {},
 		createdAt = os.time(),
+		equipped = {},
 	}
 end
 
@@ -31,6 +32,7 @@ local steps: { [number]: (data: any) -> any } = {
 		data.schemaVersion = 1
 		data.inventory = data.inventory or {}
 		data.createdAt = data.createdAt or os.time()
+		data.equipped = data.equipped or {}
 		return data
 	end,
 }

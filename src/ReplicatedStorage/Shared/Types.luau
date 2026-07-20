@@ -35,6 +35,10 @@ export type PlayerProfileData = {
 	schemaVersion: number,
 	inventory: { string }, -- MUT_* id listesi; 0.1'deki oturum-içi envanterin kalıcı hali
 	createdAt: number, -- os.time(); profil ilk oluşturulduğunda sabitlenir
+	-- MRNG-023/024: Slot -> equip edilmiş MUT_* id. Yeni alan (yapısal değişiklik değil);
+	-- Profile:Reconcile() ile eski profillere otomatik dolar (schemaVersion artışı gerekmez).
+	-- ADR-002: equip hiçbir gameplay etkisi vermez, salt kozmetik/sosyal state.
+	equipped: { [string]: string },
 }
 
 export type Mutation = {

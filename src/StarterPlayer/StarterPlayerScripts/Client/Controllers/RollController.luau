@@ -1,6 +1,7 @@
 --!strict
--- RollController: roll isteği gönderimi + reveal state (D2). Client yalnızca NİYET gönderir;
--- RNG/bakiye/envanter kararları server'dadır (RollService). Bu modül yalnız UI binding yapar.
+-- RollController: roll isteği gönderimi + reveal state + equip/unequip binding (D2).
+-- Client yalnızca NİYET gönderir; RNG/envanter/equip kararları server'dadır (RollService/
+-- EquipService). Bu modül yalnız UI binding yapar.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
@@ -13,14 +14,24 @@ type Handles = UIController.Handles
 
 local RollController = {}
 
-local FAILURE_TEXT: { [string]: string } = {
+local ROLL_FAILURE_TEXT: { [string]: string } = {
 	RATE_LIMITED = "Çok hızlı roll yapıyorsun, biraz bekle.",
 	ROLL_IN_PROGRESS = "Bir roll zaten işleniyor.",
 	COOLDOWN = "Roll bekleme süresi (cooldown) devam ediyor.",
-	INVENTORY_FULL = "Oturum envanteri dolu.",
+	INVENTORY_FULL = "Envanter dolu.",
 	INTERNAL_ERROR = "Beklenmeyen bir hata oluştu.",
+	PROFILE_READ_ONLY = "Profil salt-okunur modda (veri yüklenemedi).",
+}
+local EQUIP_FAILURE_TEXT: { [string]: string } = {
+	INVALID_MUTATION = "Geçersiz mutation.",
+	NOT_OWNED = "Bu mutasyona sahip değilsin.",
+	INCOMPATIBLE = "Bu mutasyon, equip edilmiş başka biriyle çakışıyor.",
+	PROFILE_READ_ONLY = "Profil salt-okunur modda (veri yüklenemedi).",
+	INVALID_SLOT = "Geçersiz slot.",
+	SLOT_EMPTY = "Bu slot zaten boş.",
 }
 local FAILURE_COLOR = Color3.fromRGB(240, 90, 90)
+local SUCCESS_COLOR = Color3.fromRGB(120, 220, 140)
 
 function RollController.init()
 	local player = Players.LocalPlayer
@@ -30,8 +41,28 @@ function RollController.init()
 	local rollRequestEvent = remotes:WaitForChild("RollRequest") :: RemoteEvent
 	local rollResultEvent = remotes:WaitForChild("RollResult") :: RemoteEvent
 	local stateSyncEvent = remotes:WaitForChild("StateSync") :: RemoteEvent
+	local equipRequestEvent = remotes:WaitForChild("EquipRequest") :: RemoteEvent
+	local unequipRequestEvent = remotes:WaitForChild("UnequipRequest") :: RemoteEvent
+	local equipResultEvent = remotes:WaitForChild("EquipResult") :: RemoteEvent
 
-	local handles: Handles = UIController.build(playerGui)
+	-- Sunucudan gelen son equipped durumu (slot -> mutationId); tıklama kararını (equip mi
+	-- unequip mi gönderilecek) belirlemek için client-lokal olarak yansıtılır (yalnız cila —
+	-- karar her zaman sunucuda yeniden doğrulanır, D6).
+	local currentEquipped: { [string]: string } = {}
+
+	local handles: Handles = UIController.build(playerGui, function(mutationId: string)
+		local equippedSlot: string? = nil
+		for slot, id in currentEquipped do
+			if id == mutationId then
+				equippedSlot = slot
+			end
+		end
+		if equippedSlot ~= nil then
+			unequipRequestEvent:FireServer(equippedSlot)
+		else
+			equipRequestEvent:FireServer(mutationId)
+		end
+	end)
 
 	handles.rollButton.MouseButton1Click:Connect(function()
 		rollRequestEvent:FireServer()
@@ -46,12 +77,27 @@ function RollController.init()
 			end
 		else
 			local reason = tostring(payload.reason)
-			UIController.setResultText(handles, FAILURE_TEXT[reason] or "Roll başarısız.", FAILURE_COLOR)
+			UIController.setResultText(handles, ROLL_FAILURE_TEXT[reason] or "Roll başarısız.", FAILURE_COLOR)
+		end
+	end)
+
+	equipResultEvent.OnClientEvent:Connect(function(payload: any)
+		if payload.success then
+			if payload.mutationId ~= nil then
+				local entry = MutationCatalog.ById[payload.mutationId]
+				UIController.setResultText(handles, `Equip edildi: {if entry then entry.displayName else payload.mutationId}`, SUCCESS_COLOR)
+			else
+				UIController.setResultText(handles, `Unequip edildi ({payload.slot})`, SUCCESS_COLOR)
+			end
+		else
+			local reason = tostring(payload.reason)
+			UIController.setResultText(handles, EQUIP_FAILURE_TEXT[reason] or "Equip işlemi başarısız.", FAILURE_COLOR)
 		end
 	end)
 
 	stateSyncEvent.OnClientEvent:Connect(function(payload: any)
-		UIController.setInventory(handles, payload.inventory)
+		currentEquipped = payload.equipped
+		UIController.setInventory(handles, payload.inventory, payload.equipped)
 	end)
 end
 

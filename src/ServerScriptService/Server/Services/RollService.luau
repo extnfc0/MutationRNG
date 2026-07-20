@@ -1,7 +1,9 @@
 --!strict
--- RollService: roll akışı orkestrasyonu (D2 Services). Server-only. Oturum-içi envanter
--- (0.1'de kalıcılık YOK — DataService 0.2'de gelir). TTL'li aktif-roll kilidi + cooldown +
--- rate limit ile istek-frekansı istismar yüzeyi kapatılır (D6: client RNG girdisi göndermez).
+-- RollService: roll akışı orkestrasyonu (D2 Services). Server-only. Roll sonucu KALICI
+-- envantere InventoryService üzerinden yazılır (MRNG-023 — 0.1'deki oturum-içi envanter
+-- tamamen kaldırıldı, tek envanter katmanı kalıcı profildir). TTL'li aktif-roll kilidi +
+-- cooldown + rate limit ile istek-frekansı istismar yüzeyi kapatılır (D6: client RNG
+-- girdisi göndermez).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -11,11 +13,15 @@ local Types = require(ReplicatedStorage.Shared.Types)
 local Validators = require(script.Parent.Parent.Validators)
 local RateLimiter = require(script.Parent.Parent.RateLimiter)
 local RNGEngine = require(script.Parent.Parent.RNGEngine)
+local DataService = require(script.Parent.DataService)
+local InventoryService = require(script.Parent.InventoryService)
+local ProfileSync = require(script.Parent.ProfileSync)
 
 local RollService = {}
 
+-- Yalnız GEÇİCİ/oturum-bazlı roll akışı state'i (cooldown/TTL kilidi). Envanter BURADA
+-- TUTULMAZ — kalıcı veri her zaman DataService.getData(player).inventory üzerinden okunur.
 type Session = {
-	inventory: { string }, -- MUT_* id listesi, roll sırasına göre
 	activeRollUntil: number, -- os.clock() TTL; bu zamandan önce yeni roll REDDEDİLİR
 	lastRollAt: number,
 }
@@ -27,7 +33,6 @@ local engine = RNGEngine.new() -- üretim: seed yok (varsayılan entropi, D8)
 local remotesFolder: Folder
 local rollRequestEvent: RemoteEvent
 local rollResultEvent: RemoteEvent
-local stateSyncEvent: RemoteEvent
 
 local nextRollId = 0
 local function generateRollId(): string
@@ -38,18 +43,10 @@ end
 local function getOrCreateSession(player: Player): Session
 	local session = sessions[player]
 	if session == nil then
-		session = { inventory = {}, activeRollUntil = 0, lastRollAt = 0 }
+		session = { activeRollUntil = 0, lastRollAt = 0 }
 		sessions[player] = session
 	end
 	return session
-end
-
-local function fireStateSync(player: Player)
-	local session = sessions[player]
-	if session == nil then
-		return
-	end
-	stateSyncEvent:FireClient(player, { inventory = table.clone(session.inventory) })
 end
 
 local function handleRollRequest(player: Player, ...: any)
@@ -65,6 +62,19 @@ local function handleRollRequest(player: Player, ...: any)
 		return
 	end
 
+	if DataService.isReadOnly(player) then
+		-- D7: read-only profile yeni kalıcı veri kazanamaz; roll baştan reddedilir (RNG
+		-- sonucu üretilip sonra "kaydedilemedi" denmez — tutarsız/hayalet sonuç önlenir).
+		rollResultEvent:FireClient(player, { success = false, reason = "PROFILE_READ_ONLY", rollId = generateRollId() })
+		return
+	end
+
+	local profileData = DataService.getData(player)
+	if profileData == nil then
+		rollResultEvent:FireClient(player, { success = false, reason = "PROFILE_READ_ONLY", rollId = generateRollId() })
+		return
+	end
+
 	local session = getOrCreateSession(player)
 	local now = os.clock()
 
@@ -76,7 +86,7 @@ local function handleRollRequest(player: Player, ...: any)
 		rollResultEvent:FireClient(player, { success = false, reason = "COOLDOWN", rollId = generateRollId() })
 		return
 	end
-	if #session.inventory >= Config.SESSION_INVENTORY_LIMIT then
+	if #profileData.inventory >= Config.SESSION_INVENTORY_LIMIT then
 		rollResultEvent:FireClient(player, { success = false, reason = "INVENTORY_FULL", rollId = generateRollId() })
 		return
 	end
@@ -96,7 +106,7 @@ local function handleRollRequest(player: Player, ...: any)
 	end
 
 	local mutation = result :: Types.Mutation
-	table.insert(session.inventory, mutation.id)
+	InventoryService.addMutation(player, mutation.id)
 
 	rollResultEvent:FireClient(player, {
 		success = true,
@@ -104,20 +114,18 @@ local function handleRollRequest(player: Player, ...: any)
 		rarityId = mutation.rarityId,
 		rollId = generateRollId(),
 	})
-	fireStateSync(player)
+	ProfileSync.fire(player)
 end
 
 function RollService.init()
 	remotesFolder = ReplicatedStorage:WaitForChild("Remotes") :: Folder
 	rollRequestEvent = remotesFolder:WaitForChild("RollRequest") :: RemoteEvent
 	rollResultEvent = remotesFolder:WaitForChild("RollResult") :: RemoteEvent
-	stateSyncEvent = remotesFolder:WaitForChild("StateSync") :: RemoteEvent
 
 	rollRequestEvent.OnServerEvent:Connect(handleRollRequest)
 
 	Players.PlayerAdded:Connect(function(player: Player)
 		getOrCreateSession(player)
-		fireStateSync(player)
 	end)
 
 	Players.PlayerRemoving:Connect(function(player: Player)
@@ -138,17 +146,15 @@ end
 -- çağrılır. Rate limit/cooldown/TTL production kontrolleri BİLEREK atlanır (QA amaçlı);
 -- bu fonksiyon client'a hiçbir şekilde remote ile açılmaz, yalnız server-side require ile erişilir.
 function RollService.debugForceRoll(player: Player): Types.Mutation
-	assert(rollResultEvent ~= nil, "RollService: init() henüz çağrılmadı (RollService.debugForceRoll çok erken çağrıldı)")
-	local session = getOrCreateSession(player)
 	local mutation = engine:roll()
-	table.insert(session.inventory, mutation.id)
+	InventoryService.addMutation(player, mutation.id)
 	rollResultEvent:FireClient(player, {
 		success = true,
 		mutationId = mutation.id,
 		rarityId = mutation.rarityId,
 		rollId = generateRollId(),
 	})
-	fireStateSync(player)
+	ProfileSync.fire(player)
 	return mutation
 end
 

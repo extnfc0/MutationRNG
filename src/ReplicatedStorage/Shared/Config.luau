@@ -9,7 +9,8 @@ local Config = {
 	ROLL_COOLDOWN_SECONDS = 2, -- ardışık roll'lar arası minimum süre (server tarafında uygulanır)
 	ACTIVE_ROLL_TTL_SECONDS = 10, -- aktif-roll kilidinin TTL'i; takılı kalan roll bu süre sonunda düşer
 
-	-- Oturum-içi envanter (0.1'de kalıcılık YOK; üst sınır yalnız oturum belleğini korur)
+	-- Kalıcı envanter üst sınırı (MRNG-023'ten itibaren DataService/ProfileStore ile kalıcı;
+	-- isim tarihsel, alan artık kalıcı profildeki inventory dizisinin üst sınırıdır).
 	SESSION_INVENTORY_LIMIT = 200,
 
 	-- Rate limit (RateLimiter, MRNG-008; T-01/T-03 yüzeyi)

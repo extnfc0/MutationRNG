@@ -15,6 +15,7 @@ export type Handles = {
 	rollButton: TextButton,
 	resultLabel: TextLabel,
 	inventoryFrame: ScrollingFrame,
+	onInventoryItemClick: (mutationId: string) -> (), -- RollController tarafından atanır
 }
 
 local function makeListRow(parent: Instance, layoutOrder: number, text: string, color: Color3): TextLabel
@@ -32,7 +33,7 @@ local function makeListRow(parent: Instance, layoutOrder: number, text: string, 
 	return label
 end
 
-function UIController.build(playerGui: PlayerGui): Handles
+function UIController.build(playerGui: PlayerGui, onInventoryItemClick: (mutationId: string) -> ()): Handles
 	local screenGui = Instance.new("ScreenGui")
 	screenGui.Name = "MutationRollUI"
 	screenGui.ResetOnSpawn = false
@@ -123,7 +124,7 @@ function UIController.build(playerGui: PlayerGui): Handles
 	inventoryHeader.TextSize = 14
 	inventoryHeader.TextColor3 = Color3.fromRGB(200, 200, 200)
 	inventoryHeader.TextXAlignment = Enum.TextXAlignment.Left
-	inventoryHeader.Text = "Envanter (oturum-içi, kalıcı değil)"
+	inventoryHeader.Text = "Envanter (kalıcı — tıkla: equip/unequip)"
 	inventoryHeader.Parent = main
 
 	local inventoryFrame = Instance.new("ScrollingFrame")
@@ -144,6 +145,7 @@ function UIController.build(playerGui: PlayerGui): Handles
 		rollButton = rollButton,
 		resultLabel = resultLabel,
 		inventoryFrame = inventoryFrame,
+		onInventoryItemClick = onInventoryItemClick,
 	}
 end
 
@@ -152,19 +154,44 @@ function UIController.setResultText(handles: Handles, text: string, color: Color
 	handles.resultLabel.TextColor3 = color
 end
 
-function UIController.setInventory(handles: Handles, mutationIds: { string })
+-- Envanter satırları tıklanabilir (equip/unequip). equipped: slot -> mutationId (server'ın
+-- kalıcı profilinden, ProfileSync/StateSync ile gelir).
+function UIController.setInventory(handles: Handles, mutationIds: { string }, equipped: { [string]: string })
 	for _, child in handles.inventoryFrame:GetChildren() do
-		if child:IsA("TextLabel") then
+		if child:IsA("TextButton") then
 			child:Destroy()
 		end
 	end
+
+	local equippedIds: { [string]: boolean } = {}
+	for _, id in equipped do
+		equippedIds[id] = true
+	end
+
 	local order = 0
 	for _, mutationId in mutationIds do
 		order += 1
 		local entry = MutationCatalog.ById[mutationId]
 		if entry ~= nil then
 			local tier = RarityConfig.ById[entry.rarityId]
-			makeListRow(handles.inventoryFrame, order, `{order}. {entry.displayName} ({entry.rarityId})`, tier.color)
+			local isEquipped = equippedIds[mutationId] == true
+			local prefix = if isEquipped then "[EQUIPPED] " else ""
+			local button = Instance.new("TextButton")
+			button.Name = `Row{order}`
+			button.LayoutOrder = order
+			button.Size = UDim2.new(1, 0, 0, 24)
+			button.BackgroundTransparency = if isEquipped then 0.7 else 1
+			button.BackgroundColor3 = Color3.fromRGB(66, 133, 244)
+			button.AutoButtonColor = true
+			button.TextColor3 = tier.color
+			button.TextXAlignment = Enum.TextXAlignment.Left
+			button.Font = Enum.Font.SourceSans
+			button.TextSize = 16
+			button.Text = `{prefix}{order}. {entry.displayName} ({entry.rarityId})`
+			button.Parent = handles.inventoryFrame
+			button.MouseButton1Click:Connect(function()
+				handles.onInventoryItemClick(mutationId)
+			end)
 		end
 	end
 end

@@ -2,10 +2,17 @@
 -- Bootstrap: servisleri açık sıralı init()/start() ile başlatır (D3; framework kullanılmaz, ADR-006).
 
 local DataService = require(script.Parent.Services.DataService)
+local ProfileSync = require(script.Parent.Services.ProfileSync)
+local EquipService = require(script.Parent.Services.EquipService)
 local RollService = require(script.Parent.Services.RollService)
 
 DataService.init()
 DataService.start()
+
+ProfileSync.init()
+
+EquipService.init()
+EquipService.start()
 
 RollService.init()
 RollService.start()
