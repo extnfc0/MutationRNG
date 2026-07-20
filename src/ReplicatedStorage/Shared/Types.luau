@@ -39,6 +39,19 @@ export type PlayerProfileData = {
 	-- Profile:Reconcile() ile eski profillere otomatik dolar (schemaVersion artışı gerekmez).
 	-- ADR-002: equip hiçbir gameplay etkisi vermez, salt kozmetik/sosyal state.
 	equipped: { [string]: string },
+	-- MRNG-030: oyun içi para birimi (salvage geliri, upgrade harcaması). Yeni alan, Reconcile
+	-- ile eski profillere otomatik 0 dolar.
+	shards: number,
+	-- MRNG-031: üç upgrade hattının seviyesi (0 = yükseltilmemiş taban). ADR-011: bu alan yalnız
+	-- SEVİYE tutar; seviye->etki dönüşümü EconomyConfig'ten okunur, hardcode edilmez.
+	progression: {
+		luckLevel: number,
+		rollSpeedLevel: number,
+		storageLevel: number,
+	},
+	-- MRNG-033: bugüne kadar keşfedilen MUT_* id kümesi. inventory'den BAĞIMSIZ — salvage ile
+	-- envanterden düşse bile keşif kalıcıdır (collection asla küçülmez).
+	collectionDiscovered: { [string]: boolean },
 }
 
 export type Mutation = {

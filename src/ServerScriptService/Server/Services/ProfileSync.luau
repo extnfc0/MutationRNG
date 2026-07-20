@@ -20,6 +20,11 @@ local ProfileSync = {}
 export type SyncPayload = {
 	inventory: { string },
 	equipped: { [string]: string },
+	-- MRNG-030/031/033: ekonomi/progression/collection state'i de aynı senkron kanaldan gider
+	-- (ayrı remote açmak D3 "2'den az tüketicisi olan katman kurulmaz" eşiğini gereksiz aşardı).
+	shards: number,
+	progression: { luckLevel: number, rollSpeedLevel: number, storageLevel: number },
+	collectionDiscovered: { [string]: boolean },
 }
 
 local stateSyncEvent: RemoteEvent
@@ -30,7 +35,13 @@ local function buildPayload(player: Player): SyncPayload?
 	if data == nil then
 		return nil
 	end
-	return { inventory = table.clone(data.inventory), equipped = table.clone(data.equipped) }
+	return {
+		inventory = table.clone(data.inventory),
+		equipped = table.clone(data.equipped),
+		shards = data.shards,
+		progression = table.clone(data.progression),
+		collectionDiscovered = table.clone(data.collectionDiscovered),
+	}
 end
 
 -- Roll/equip/unequip SONRASI anlık güncelleme için (client zaten dinliyor — kayıp riski yok,
@@ -65,7 +76,13 @@ function ProfileSync.init()
 		if payload ~= nil then
 			return payload
 		end
-		return { inventory = {}, equipped = {} }
+		return {
+			inventory = {},
+			equipped = {},
+			shards = 0,
+			progression = { luckLevel = 0, rollSpeedLevel = 0, storageLevel = 0 },
+			collectionDiscovered = {},
+		}
 	end
 end
 

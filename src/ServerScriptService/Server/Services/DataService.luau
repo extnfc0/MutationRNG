@@ -190,6 +190,32 @@ function DataService.start()
 	-- 0.2'de ek başlatma adımı yok; tüm bağlantılar init() sırasında kurulur.
 end
 
+-- MRNG-030+: gerçek DataStore'da açık bir teknik risk var (bkz.
+-- docs/handoffs/0.2_REAL_DATASTORE_TESTS_COMPLETION.md Test 6 — Studio'da StartSessionAsync
+-- bazen çözülmüyor/session-lock takılıyor). Bu fonksiyon PRODUCTION akışını (enqueue/getData/
+-- isReadOnly, InventoryService/EconomyService/EquipService dahil TÜM servisler) gerçek bir
+-- Player için AYNEN çalıştırır — yalnız depolama backend'i store.Mock'tur, gerçek DataStore'a
+-- HİÇ dokunmaz. Ekonomi/progression servislerini uçtan uca test etmek için kullanılır.
+function DataService._debugStartMockSession(player: Player)
+	if not RunService:IsStudio() then
+		error("DataService._debugStartMockSession: yalnızca Studio içinde kullanılabilir")
+	end
+	local profile = store.Mock:StartSessionAsync(profileKeyFor(player), {})
+	if profile == nil then
+		warn("DataService._debugStartMockSession: Mock StartSessionAsync nil döndü")
+		return
+	end
+	profile:Reconcile()
+	local schemaVersion = profile.Data.schemaVersion
+	if type(schemaVersion) ~= "number" then
+		schemaVersion = 0
+	end
+	if schemaVersion < Migrations.CURRENT_VERSION then
+		profile.Data = Migrations.migrate(profile.Data)
+	end
+	sessions[player] = { profile = profile, readOnly = false, queue = {}, processing = false }
+end
+
 -- ============================================================================
 -- YALNIZCA STUDIO + YALNIZCA MOCK (ProfileStore.Mock — kütüphanenin kendi belgelenmiş
 -- test özelliği: "Reflection of ProfileStore methods... queries a mock DataStore with

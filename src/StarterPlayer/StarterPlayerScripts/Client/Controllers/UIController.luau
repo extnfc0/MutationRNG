@@ -14,8 +14,10 @@ local UIController = {}
 export type Handles = {
 	rollButton: TextButton,
 	resultLabel: TextLabel,
+	shardsLabel: TextLabel,
 	inventoryFrame: ScrollingFrame,
-	onInventoryItemClick: (mutationId: string) -> (), -- RollController tarafından atanır
+	onInventoryItemClick: (mutationId: string) -> (), -- RollController tarafından atanır (equip/unequip)
+	onInventoryItemSalvage: (mutationId: string) -> (), -- MRNG-030: sağ tık = salvage niyeti
 }
 
 local function makeListRow(parent: Instance, layoutOrder: number, text: string, color: Color3): TextLabel
@@ -33,7 +35,11 @@ local function makeListRow(parent: Instance, layoutOrder: number, text: string, 
 	return label
 end
 
-function UIController.build(playerGui: PlayerGui, onInventoryItemClick: (mutationId: string) -> ()): Handles
+function UIController.build(
+	playerGui: PlayerGui,
+	onInventoryItemClick: (mutationId: string) -> (),
+	onInventoryItemSalvage: (mutationId: string) -> ()
+): Handles
 	local screenGui = Instance.new("ScreenGui")
 	screenGui.Name = "MutationRollUI"
 	screenGui.ResetOnSpawn = false
@@ -81,9 +87,21 @@ function UIController.build(playerGui: PlayerGui, onInventoryItemClick: (mutatio
 	resultLabel.Text = "Henüz roll yapılmadı."
 	resultLabel.Parent = main
 
+	local shardsLabel = Instance.new("TextLabel")
+	shardsLabel.Name = "ShardsLabel"
+	shardsLabel.LayoutOrder = 3
+	shardsLabel.Size = UDim2.new(1, 0, 0, 20)
+	shardsLabel.BackgroundTransparency = 1
+	shardsLabel.Font = Enum.Font.SourceSansBold
+	shardsLabel.TextSize = 16
+	shardsLabel.TextXAlignment = Enum.TextXAlignment.Left
+	shardsLabel.TextColor3 = Color3.fromRGB(240, 200, 80)
+	shardsLabel.Text = "Shards: 0"
+	shardsLabel.Parent = main
+
 	local oddsHeader = Instance.new("TextLabel")
 	oddsHeader.Name = "OddsHeader"
-	oddsHeader.LayoutOrder = 3
+	oddsHeader.LayoutOrder = 4
 	oddsHeader.Size = UDim2.new(1, 0, 0, 20)
 	oddsHeader.BackgroundTransparency = 1
 	oddsHeader.Font = Enum.Font.SourceSansBold
@@ -95,7 +113,7 @@ function UIController.build(playerGui: PlayerGui, onInventoryItemClick: (mutatio
 
 	local oddsFrame = Instance.new("ScrollingFrame")
 	oddsFrame.Name = "OddsList"
-	oddsFrame.LayoutOrder = 4
+	oddsFrame.LayoutOrder = 5
 	oddsFrame.Size = UDim2.new(1, 0, 0, 140)
 	oddsFrame.BackgroundTransparency = 1
 	oddsFrame.ScrollBarThickness = 4
@@ -117,7 +135,7 @@ function UIController.build(playerGui: PlayerGui, onInventoryItemClick: (mutatio
 
 	local inventoryHeader = Instance.new("TextLabel")
 	inventoryHeader.Name = "InventoryHeader"
-	inventoryHeader.LayoutOrder = 5
+	inventoryHeader.LayoutOrder = 6
 	inventoryHeader.Size = UDim2.new(1, 0, 0, 20)
 	inventoryHeader.BackgroundTransparency = 1
 	inventoryHeader.Font = Enum.Font.SourceSansBold
@@ -129,7 +147,7 @@ function UIController.build(playerGui: PlayerGui, onInventoryItemClick: (mutatio
 
 	local inventoryFrame = Instance.new("ScrollingFrame")
 	inventoryFrame.Name = "InventoryList"
-	inventoryFrame.LayoutOrder = 6
+	inventoryFrame.LayoutOrder = 7
 	inventoryFrame.Size = UDim2.new(1, 0, 0, 140)
 	inventoryFrame.BackgroundTransparency = 1
 	inventoryFrame.ScrollBarThickness = 4
@@ -144,14 +162,20 @@ function UIController.build(playerGui: PlayerGui, onInventoryItemClick: (mutatio
 	return {
 		rollButton = rollButton,
 		resultLabel = resultLabel,
+		shardsLabel = shardsLabel,
 		inventoryFrame = inventoryFrame,
 		onInventoryItemClick = onInventoryItemClick,
+		onInventoryItemSalvage = onInventoryItemSalvage,
 	}
 end
 
 function UIController.setResultText(handles: Handles, text: string, color: Color3)
 	handles.resultLabel.Text = text
 	handles.resultLabel.TextColor3 = color
+end
+
+function UIController.setShards(handles: Handles, shards: number)
+	handles.shardsLabel.Text = `Shards: {shards}`
 end
 
 -- Envanter satırları tıklanabilir (equip/unequip). equipped: slot -> mutationId (server'ın
@@ -187,10 +211,14 @@ function UIController.setInventory(handles: Handles, mutationIds: { string }, eq
 			button.TextXAlignment = Enum.TextXAlignment.Left
 			button.Font = Enum.Font.SourceSans
 			button.TextSize = 16
-			button.Text = `{prefix}{order}. {entry.displayName} ({entry.rarityId})`
+			-- Sol tık: equip/unequip. Sağ tık: salvage (MRNG-030) — Shards'a çevir.
+			button.Text = `{prefix}{order}. {entry.displayName} ({entry.rarityId}) [sağ tık: salvage]`
 			button.Parent = handles.inventoryFrame
 			button.MouseButton1Click:Connect(function()
 				handles.onInventoryItemClick(mutationId)
+			end)
+			button.MouseButton2Click:Connect(function()
+				handles.onInventoryItemSalvage(mutationId)
 			end)
 		end
 	end

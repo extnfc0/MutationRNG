@@ -1,0 +1,47 @@
+--!strict
+-- Ekonomi/monetization değerleri (MRNG-030/031, ADR-011). Gameplay koduna hardcode edilmez;
+-- EconomyService/ProgressionService bu tabloları okur. SALT VERİ; davranış içermez.
+-- Kalibrasyon: tools/economy_sim.luau (MRNG-036) ile playtest verisi olmadan öngörülen
+-- başlangıç değerleri — 0.3 DoD'sinde bilanço bandına göre ayarlanabilir (kod değişikliği
+-- gerektirmez, yalnız bu dosyadaki sayılar).
+
+local Types = require(script.Parent.Types)
+
+export type UpgradeCurve = {
+	baseCost: number, -- seviye 0 -> 1 maliyeti (Shards, pozitif tamsayı)
+	growth: number, -- her seviyede maliyet çarpanı (>1)
+	maxLevel: number, -- bu seviyede PurchaseUpgradeRequest MAX_LEVEL ile reddedilir
+}
+
+export type UpgradeId = "Luck" | "RollSpeed" | "Storage"
+
+local EconomyConfig = {
+	-- Salvage: envanterden bir MUT_* örneği düşer, rarity'ye göre Shards kazandırır.
+	SALVAGE_VALUE_BY_RARITY = {
+		COMMON = 5,
+		UNCOMMON = 15,
+		RARE = 50,
+		EPIC = 200,
+		LEGENDARY = 1000,
+	} :: { [Types.RarityId]: number },
+
+	-- Upgrade maliyet eğrileri: cost(level) = floor(baseCost * growth^level), level = mevcut seviye (0-indexed).
+	UPGRADES = {
+		Luck = { baseCost = 100, growth = 1.15, maxLevel = 20 },
+		RollSpeed = { baseCost = 150, growth = 1.18, maxLevel = 15 },
+		Storage = { baseCost = 200, growth = 1.20, maxLevel = 10 },
+	} :: { [UpgradeId]: UpgradeCurve },
+
+	-- MRNG-032: her Luck seviyesi RNG'ye eklediği ek "etkin ağırlık" oranı (D8 önbellekli
+	-- tablo formülü EconomyService/RNGEngine'de uygulanır; burada yalnız katsayı).
+	LUCK_BONUS_PER_LEVEL = 0.02, -- seviye başına nadir katmanlara %2 göreli kayma
+}
+
+table.freeze(EconomyConfig.SALVAGE_VALUE_BY_RARITY)
+for _, curve in EconomyConfig.UPGRADES do
+	table.freeze(curve)
+end
+table.freeze(EconomyConfig.UPGRADES)
+table.freeze(EconomyConfig)
+
+return EconomyConfig

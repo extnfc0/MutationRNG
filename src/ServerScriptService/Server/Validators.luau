@@ -5,7 +5,9 @@
 -- Kapsanan remote'lar ve threat model satırları: RollRequest (T-01 spam, T-03 malformed payload,
 -- T-14/T-15 fuzz matrisi), EquipRequest/UnequipRequest (T-03 malformed payload, tip/uzunluk
 -- doğrulaması; sahiplik kontrolü Validators'ın DIŞINDA InventoryService'te yapılır — burada
--- yalnız payload ŞEKLİ doğrulanır) — 04_SECURITY_THREAT_MODEL.md.
+-- yalnız payload ŞEKLİ doğrulanır), SalvageRequest (T-06 çift harcama — sahiplik/equipped-son-
+-- kopya kontrolü EconomyService'te, T-11 payload fuzz), PurchaseUpgradeRequest (T-06 çift
+-- harcama/bakiye race — kontrol ProgressionService'te, T-11 payload fuzz) — 04_SECURITY_THREAT_MODEL.md.
 
 local Validators = {}
 
@@ -42,6 +44,24 @@ end
 function Validators.validateUnequipRequest(args: { any }): ValidationResult
 	if #args ~= 1 or type(args[1]) ~= "string" then
 		return fail("UnequipRequest: tek argüman (slot: string) gerekli")
+	end
+	return ok()
+end
+
+-- SalvageRequest: yalnız mutationId (string). Sahiplik/equipped-son-kopya kontrolü
+-- EconomyService'te yapılır (burada yalnız payload ŞEKLİ) — 04_SECURITY_THREAT_MODEL.md T-06/T-11.
+function Validators.validateSalvageRequest(args: { any }): ValidationResult
+	if #args ~= 1 or type(args[1]) ~= "string" then
+		return fail("SalvageRequest: tek argüman (mutationId: string) gerekli")
+	end
+	return ok()
+end
+
+-- PurchaseUpgradeRequest: yalnız upgradeId (string: "Luck"|"RollSpeed"|"Storage"). Geçerli
+-- upgradeId olup olmadığı ProgressionService'te EconomyConfig.UPGRADES'e karşı doğrulanır.
+function Validators.validatePurchaseUpgradeRequest(args: { any }): ValidationResult
+	if #args ~= 1 or type(args[1]) ~= "string" then
+		return fail("PurchaseUpgradeRequest: tek argüman (upgradeId: string) gerekli")
 	end
 	return ok()
 end

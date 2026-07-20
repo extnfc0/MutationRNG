@@ -21,6 +21,9 @@ function Migrations.getDefaultProfile(): PlayerProfileData
 		inventory = {},
 		createdAt = os.time(),
 		equipped = {},
+		shards = 0,
+		progression = { luckLevel = 0, rollSpeedLevel = 0, storageLevel = 0 },
+		collectionDiscovered = {},
 	}
 end
 
@@ -36,6 +39,16 @@ local steps: { [number]: (data: any) -> any } = {
 		return data
 	end,
 }
+
+-- MRNG-030/031/033: v1 içi alan genişlemesi (yapısal migration DEĞİL — schemaVersion sabit
+-- kalır, Profile:Reconcile() eski v1 profillere bu alanları otomatik doldurur). Bu fonksiyon
+-- yalnız Mock/manuel test yollarında Reconcile'ın yapamadığı elle-oluşturulmuş veriler için.
+function Migrations.ensureV1EconomyFields(data: any): any
+	data.shards = data.shards or 0
+	data.progression = data.progression or { luckLevel = 0, rollSpeedLevel = 0, storageLevel = 0 }
+	data.collectionDiscovered = data.collectionDiscovered or {}
+	return data
+end
 
 -- Ham/eski veriyi CURRENT_VERSION'a taşır (yalnız YUKARI doğru). Karantina kararı
 -- (schemaVersion > CURRENT — gelecek sürüm verisi) burada DEĞİL, DataService'te verilir.

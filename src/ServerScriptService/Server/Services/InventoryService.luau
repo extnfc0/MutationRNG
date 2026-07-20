@@ -13,6 +13,8 @@ local InventoryService = {}
 -- Envantere mutation ekler (roll sonucu). Katalogda olmayan ID assert ile reddedilir —
 -- çağıran taraf (RollService) zaten yalnız RNGEngine'den gelen geçerli ID gönderir; bu
 -- savunma katmanıdır (anlamsız/uydurma ID'nin sessizce kalıcı hale gelmesini engeller).
+-- MRNG-033: aynı işlemde collectionDiscovered işaretlenir — collection, salvage ile envanterden
+-- düşse bile KÜÇÜLMEZ (keşif kalıcı; bkz. Types.PlayerProfileData.collectionDiscovered).
 function InventoryService.addMutation(player: Player, mutationId: string)
 	assert(MutationCatalog.ById[mutationId] ~= nil, `InventoryService: geçersiz mutationId ({mutationId})`)
 	DataService.enqueue(player, function()
@@ -21,6 +23,7 @@ function InventoryService.addMutation(player: Player, mutationId: string)
 			return
 		end
 		table.insert(data.inventory, mutationId)
+		data.collectionDiscovered[mutationId] = true
 	end)
 end
 
