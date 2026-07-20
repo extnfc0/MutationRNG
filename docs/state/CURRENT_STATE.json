@@ -19,7 +19,7 @@
     "Gercek DataStore StartSessionAsync bu oturumda 300sn+ cozulmedi (0.2'den kalma acik risk, commit 54c85fa) - Mock-backed test yoluyla calisildi, calisan koda etkisi yok.",
     "Bu Play test oturumunda Main.server.luau'nun init() zincirini otomatik calistirmadigi gozlemlendi (RollService/EconomyService/ProfileSync/EquipService.init() elle cagrilarak dogrulandi, hepsi hatasiz calisti) - muhtemelen MCP otomasyon/Play gecis zamanlamasina ozgu; 0.2'de gercek insan Play testinde ayni servisler UI uzerinden calisti. Kullanicinin bir sonraki manuel Studio Play testinde bunu dogrulamasi onerilir."
   ],
-  "lastVerifiedCommit": null,
+  "lastVerifiedCommit": "f6a0767c267d3bd9087da7879f274169f27f325b",
   "nextAction": "MRNG-031 ProgressionService implementasyonuna devam et",
   "notebookLastSyncedAt": "2026-07-20"
 }
