@@ -1,34 +1,36 @@
 --!strict
 -- SALT odds hesaplama/gösterim matematiği (ADR-005 / 03 §D8). Seçim YAPMAZ.
--- Gösterilen odds = gerçek odds: bu modül ve RNGEngine (server-only, aynı katman/weight
--- verisinden) AYNI formülü kullanır. Client ve server bu dosyayı require eder.
--- P(tier) = tierWeight / TOTAL_TIER_WEIGHT ; P(m) = P(tier) * weight(m) / Σ weight(katman üyeleri).
+-- Gösterilen odds = gerçek odds: bu modül ve RNGEngine (server-only) AYNI kaynaktan —
+-- LuckMath'in önbellekli luck-ayarlı tablosundan — beslenir. Client ve server bu dosyayı require eder.
+-- P(tier) = tierWeight(luck-ayarlı) / totalWeight(luck-ayarlı) ; P(m) = P(tier) * weight(m) / Σ weight(katman üyeleri).
 
-local RarityConfig = require(script.Parent.RarityConfig)
 local MutationCatalog = require(script.Parent.MutationCatalog)
 local Types = require(script.Parent.Types)
+local LuckMath = require(script.Parent.LuckMath)
 
 local RNGShared = {}
 
--- Katman içi toplam weight (bir kez hesaplanır; katalog frozen olduğundan değişmez).
+-- Katman içi toplam weight (bir kez hesaplanır; katalog frozen olduğundan değişmez). Luck yalnız
+-- KATMANLAR ARASI ağırlığı etkiler (LuckMath); katman İÇİ dağılım luck'tan bağımsızdır.
 local tierWeightSum: { [Types.RarityId]: number } = {}
 for _, entry in MutationCatalog.Entries do
 	tierWeightSum[entry.rarityId] = (tierWeightSum[entry.rarityId] or 0) + entry.weight
 end
 table.freeze(tierWeightSum)
 
-function RNGShared.getTierProbability(rarityId: Types.RarityId): number
-	local tier = RarityConfig.ById[rarityId]
-	assert(tier ~= nil, `RNGShared: geçersiz rarityId ({rarityId})`)
-	return tier.tierWeight / RarityConfig.TOTAL_TIER_WEIGHT
+function RNGShared.getTierProbability(rarityId: Types.RarityId, luckLevel: number?): number
+	local adjusted = LuckMath.getAdjustedTiers(luckLevel or 0)
+	local weight = adjusted.weightById[rarityId]
+	assert(weight ~= nil, `RNGShared: geçersiz rarityId ({rarityId})`)
+	return weight / adjusted.totalWeight
 end
 
-function RNGShared.getMutationProbability(mutationId: string): number
+function RNGShared.getMutationProbability(mutationId: string, luckLevel: number?): number
 	local entry = MutationCatalog.ById[mutationId]
 	assert(entry ~= nil, `RNGShared: geçersiz mutationId ({mutationId})`)
 	local sumInTier = tierWeightSum[entry.rarityId]
 	assert(sumInTier ~= nil and sumInTier > 0, `RNGShared: katman toplam weight'i yok ({entry.rarityId})`)
-	return RNGShared.getTierProbability(entry.rarityId) * (entry.weight / sumInTier)
+	return RNGShared.getTierProbability(entry.rarityId, luckLevel) * (entry.weight / sumInTier)
 end
 
 export type OddsRow = {
@@ -39,14 +41,14 @@ export type OddsRow = {
 }
 
 -- UI'nin odds ekranında göstereceği tam liste; seçimle AYNI ağırlık verisinden türetilir.
-function RNGShared.getAllOdds(): { OddsRow }
+function RNGShared.getAllOdds(luckLevel: number?): { OddsRow }
 	local rows: { OddsRow } = {}
 	for _, entry in MutationCatalog.Entries do
 		table.insert(rows, {
 			mutationId = entry.id,
 			displayName = entry.displayName,
 			rarityId = entry.rarityId,
-			probability = RNGShared.getMutationProbability(entry.id),
+			probability = RNGShared.getMutationProbability(entry.id, luckLevel),
 		})
 	end
 	table.sort(rows, function(a, b)

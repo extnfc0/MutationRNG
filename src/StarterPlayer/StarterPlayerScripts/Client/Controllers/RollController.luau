@@ -141,6 +141,7 @@ function RollController.init()
 		UIController.setInventory(handles, payload.inventory, payload.equipped)
 		UIController.setShards(handles, payload.shards)
 		UIController.setProgression(handles, payload.progression)
+		UIController.setOdds(handles, payload.progression.luckLevel)
 	end)
 
 	-- İlk durum: StateSync'e (push) güvenmek yerine SENKRON çekilir — sunucu, oyuncu için
@@ -154,6 +155,7 @@ function RollController.init()
 			UIController.setInventory(handles, initialState.inventory, initialState.equipped)
 			UIController.setShards(handles, initialState.shards)
 			UIController.setProgression(handles, initialState.progression)
+			UIController.setOdds(handles, initialState.progression.luckLevel)
 		end
 	end)
 end

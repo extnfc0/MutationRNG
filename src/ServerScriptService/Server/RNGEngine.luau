@@ -6,9 +6,9 @@
 -- 0.1'de yalnız BASE uygulanır; sonraki sürüm sistemleri bu sırayı bozmadan seam'lere eklenir.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RarityConfig = require(ReplicatedStorage.Shared.RarityConfig)
 local MutationCatalog = require(ReplicatedStorage.Shared.MutationCatalog)
 local Types = require(ReplicatedStorage.Shared.Types)
+local LuckMath = require(ReplicatedStorage.Shared.LuckMath)
 
 type Mutation = Types.Mutation
 
@@ -45,10 +45,13 @@ function RNGEngine.new(seed: number?): RNGEngineInstance
 end
 
 -- Katman seçimi: kümülatif tamsayı aralığından (taşma güvenliği: TOTAL_TIER_WEIGHT=10000 << 2^53).
-function RNGEngine.selectTier(self: RNGEngineInstance): Types.RarityId
-	local roll = self.random:NextInteger(1, RarityConfig.TOTAL_TIER_WEIGHT)
+-- luckLevel (MRNG-032): LuckMath'in önbellekli ağırlık tablosundan okunur (D8) — luckLevel=0
+-- iken RarityConfig.Tiers ile birebir aynı sonucu üretir.
+function RNGEngine.selectTier(self: RNGEngineInstance, luckLevel: number?): Types.RarityId
+	local adjusted = LuckMath.getAdjustedTiers(luckLevel or 0)
+	local roll = self.random:NextInteger(1, adjusted.totalWeight)
 	local cumulative = 0
-	for _, tier in RarityConfig.Tiers do
+	for _, tier in adjusted.orderedWeights do
 		cumulative += tier.tierWeight
 		if roll <= cumulative then
 			return tier.id
@@ -73,14 +76,14 @@ function RNGEngine.selectMutationInTier(self: RNGEngineInstance, rarityId: Types
 	error(`RNGEngine: katman içi seçim başarısız ({rarityId})`)
 end
 
--- Tam roll: SABİT modifier sırası. 0.1'de yalnız [base] aktif; diğerleri no-op seam.
-function RNGEngine.roll(self: RNGEngineInstance): Mutation
-	-- [base]
-	local rarityId = self:selectTier()
-	-- [zone pool filtresi] -- 0.4+ (zone içerik pipeline); 0.1'de no-op
-	-- [event modifier]     -- 0.3+ (event sistemi); 0.1'de no-op
-	-- [luck]               -- 0.2+ (progression Luck); 0.1'de no-op
-	-- [pity override]      -- 0.5+ (pity sistemi); 0.1'de no-op
+-- Tam roll: SABİT modifier sırası. luckLevel MRNG-032'den itibaren [base]+[luck] birleşik
+-- uygulanır (selectTier içinde, LuckMath önbellekli tablosu üzerinden); diğer seam'ler no-op.
+function RNGEngine.roll(self: RNGEngineInstance, luckLevel: number?): Mutation
+	-- [base] + [luck]
+	local rarityId = self:selectTier(luckLevel)
+	-- [zone pool filtresi] -- 0.4+ (zone içerik pipeline); 0.3'te no-op
+	-- [event modifier]     -- 0.3+ (event sistemi); henüz no-op
+	-- [pity override]      -- 0.5+ (pity sistemi); 0.3'te no-op
 	return self:selectMutationInTier(rarityId)
 end
 

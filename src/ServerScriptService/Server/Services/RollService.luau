@@ -95,7 +95,7 @@ local function handleRollRequest(player: Player, ...: any)
 	session.lastRollAt = now
 
 	local didRoll, result = pcall(function()
-		return engine:roll()
+		return engine:roll(profileData.progression.luckLevel)
 	end)
 
 	session.activeRollUntil = 0 -- roll senkron tamamlandı; kilidi hemen serbest bırak
@@ -146,7 +146,9 @@ end
 -- çağrılır. Rate limit/cooldown/TTL production kontrolleri BİLEREK atlanır (QA amaçlı);
 -- bu fonksiyon client'a hiçbir şekilde remote ile açılmaz, yalnız server-side require ile erişilir.
 function RollService.debugForceRoll(player: Player): Types.Mutation
-	local mutation = engine:roll()
+	local profileData = DataService.getData(player)
+	local luckLevel = if profileData then profileData.progression.luckLevel else 0
+	local mutation = engine:roll(luckLevel)
 	InventoryService.addMutation(player, mutation.id)
 	rollResultEvent:FireClient(player, {
 		success = true,

@@ -1,15 +1,15 @@
 {
-  "productVersion": "0.3 devam ediyor (kullanici onayladi) - MRNG-030/031 tamamlandi (Mock testle dogrulandi)",
+  "productVersion": "0.3 devam ediyor (kullanici onayladi) - MRNG-030/031/032 tamamlandi (Mock testle dogrulandi)",
   "currentObjective": "0.3: Ekonomi/Progression/Sosyal Cekirdek (MRNG-030..037)",
-  "activeTask": "MRNG-031 TAMAMLANDI. Sirada MRNG-032 Luck->RNG baglama (D8 onbellekli tablolar + odds UI guncelleme).",
+  "activeTask": "MRNG-032 TAMAMLANDI. Sirada MRNG-033 Collection Index UI listesi (backend zaten var) veya MRNG-034 SocialService.announce.",
   "completedInCurrentVersion": [
-    "MRNG-030 EconomyService: salvage (Shards), EconomyConfig (salvage degerleri + upgrade egrileri), SalvageRequest/SalvageResult remote, Validators (T-06/T-11), ProfileSync payload genisletildi (shards/progression/collectionDiscovered)",
-    "MRNG-030 acceptance PASS (Mock testle): normal salvage, equipped-son-kopya korumasi, cift-salvage race testi temiz, bakiye matematigi dogru",
-    "MRNG-031 ProgressionService: Luck/RollSpeed/Storage upgrade hatlari, cost(level)=floor(baseCost*growth^level), PurchaseUpgradeRequest/Result remote, DevTools.testUpgradeCeilingAndBalance",
-    "MRNG-031 acceptance PASS (Mock testle): Storage Lv.10'da MAX_LEVEL reddi doğru, Luck Lv.18'de INSUFFICIENT_SHARDS reddi dogru, gecersiz upgradeId INVALID_UPGRADE ile reddedildi",
-    "MRNG-033 kismi: InventoryService.addMutation artik collectionDiscovered isaretliyor (collection UI listesi henuz yok, ayri is)",
-    "Client: shards etiketi + envanterde sag-tik salvage + 3 upgrade butonu (Lv./maliyet gosterimi) placeholder UI",
-    "Test altyapisi: DataService._debugStartMockSession + DevTools.startMockSession - gercek DataStore session-lock riski acikken (0.2 Test 6) ekonomi/progression servislerini Mock-backed gercek Player session'i ile uctan uca test etmeyi saglar"
+    "MRNG-030 EconomyService: salvage, EconomyConfig, SalvageRequest/Result, Validators T-06/T-11, ProfileSync genisletildi. Acceptance PASS.",
+    "MRNG-031 ProgressionService: Luck/RollSpeed/Storage upgrade hatlari, PurchaseUpgradeRequest/Result. Acceptance PASS (tavan + yetersiz bakiye redleri).",
+    "MRNG-032 Luck->RNG baglama: LuckMath.luau (D8 onbellekli tablo, rank bazli luck bonus formulu), RNGEngine.roll(luckLevel)/RNGShared.getAllOdds(luckLevel) AYNI kaynaktan besleniyor, RollService luckLevel'i DataService'ten okuyup engine'e geciriyor, client odds listesi Luck degisince yeniden ciziliyor (UIController.setOdds)",
+    "MRNG-032 acceptance PASS: deterministik LuckMath dogrulamasi (Common %60->%49.1, Legendary %0.5->%1.06 @ Lv.20), izole RNGEngine 20k roll istatistigi teorikle uyumlu, tam entegrasyon (DataService.progression.luckLevel->RollService->RNGEngine) 3000 roll ile dogrulandi (%1.17 legendary, beklenen %1.06)",
+    "MRNG-033 kismi: InventoryService.addMutation collectionDiscovered isaretliyor (UI listesi henuz yok)",
+    "Client: shards etiketi, sag-tik salvage, 3 upgrade butonu, Luck'a duyarli odds listesi",
+    "Test altyapisi: DataService._debugStartMockSession + DevTools.startMockSession - gercek DataStore session-lock riski acikken (0.2 Test 6) ekonomi/progression/RNG servislerini Mock-backed gercek Player session'i ile uctan uca test etmeyi saglar"
   ],
   "criticalDecisions": [
     "ADR-012: publish yalniz kullanici talimatiyla, public release yok",
@@ -19,9 +19,9 @@
   "blockers": [],
   "notes": [
     "Gercek DataStore StartSessionAsync bu oturumda cozulmedi (0.2'den kalma acik risk, commit 54c85fa) - Mock-backed test yoluyla calisildi, calisan koda etkisi yok.",
-    "Play test oturumlarinda Main.server.luau'nun init() zincirini otomatik calistirmadigi gozlemlendi (tum servis init()'leri elle cagrilarak dogrulandi, hepsi hatasiz calisti) - muhtemelen MCP otomasyon/Play gecis zamanlamasina ozgu; 0.2'de gercek insan Play testinde ayni servisler UI uzerinden calisti. Kullanicinin bir sonraki manuel Studio Play testinde bunu dogrulamasi onerilir."
+    "Play test oturumlarinda Main.server.luau'nun init() zincirini otomatik calistirmadigi tekrar gozlemlendi (her yeni Play oturumunda servis init()'leri elle cagrilarak dogrulandi, hepsi hatasiz calisti) - muhtemelen MCP otomasyon/Play gecis zamanlamasina ozgu; 0.2'de gercek insan Play testinde ayni servisler UI uzerinden calisti. Kullanicinin bir sonraki manuel Studio Play testinde bunu dogrulamasi onerilir."
   ],
-  "lastVerifiedCommit": "0d8fff11ba48a0322327036481c25dec8c8ee85d",
-  "nextAction": "MRNG-032 (Luck->RNG baglama) implementasyonuna devam et",
+  "lastVerifiedCommit": null,
+  "nextAction": "MRNG-033 (Collection Index UI) veya MRNG-034 (SocialService.announce) implementasyonuna devam et",
   "notebookLastSyncedAt": "2026-07-20"
 }

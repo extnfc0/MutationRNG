@@ -25,6 +25,7 @@ export type Handles = {
 	resultLabel: TextLabel,
 	shardsLabel: TextLabel,
 	upgradeButtons: { [string]: TextButton },
+	oddsFrame: ScrollingFrame,
 	inventoryFrame: ScrollingFrame,
 	onInventoryItemClick: (mutationId: string) -> (), -- RollController tarafından atanır (equip/unequip)
 	onInventoryItemSalvage: (mutationId: string) -> (), -- MRNG-030: sağ tık = salvage niyeti
@@ -171,14 +172,6 @@ function UIController.build(
 	oddsLayout.SortOrder = Enum.SortOrder.LayoutOrder
 	oddsLayout.Parent = oddsFrame
 
-	-- Gösterilen odds = gerçek odds (ADR-005): RNGShared, seçimle aynı ağırlık verisinden türetilir.
-	local order = 0
-	for _, row in RNGShared.getAllOdds() do
-		order += 1
-		local tier = RarityConfig.ById[row.rarityId]
-		makeListRow(oddsFrame, order, `{row.displayName} ({row.rarityId}) — {RNGShared.formatOneInN(row.probability)}`, tier.color)
-	end
-
 	local inventoryHeader = Instance.new("TextLabel")
 	inventoryHeader.Name = "InventoryHeader"
 	inventoryHeader.LayoutOrder = upgradeOrder + 3
@@ -205,15 +198,18 @@ function UIController.build(
 	inventoryLayout.SortOrder = Enum.SortOrder.LayoutOrder
 	inventoryLayout.Parent = inventoryFrame
 
-	return {
+	local handles: Handles = {
 		rollButton = rollButton,
 		resultLabel = resultLabel,
 		shardsLabel = shardsLabel,
 		upgradeButtons = upgradeButtons,
+		oddsFrame = oddsFrame,
 		inventoryFrame = inventoryFrame,
 		onInventoryItemClick = onInventoryItemClick,
 		onInventoryItemSalvage = onInventoryItemSalvage,
 	}
+	UIController.setOdds(handles, 0)
+	return handles
 end
 
 function UIController.setResultText(handles: Handles, text: string, color: Color3)
@@ -223,6 +219,23 @@ end
 
 function UIController.setShards(handles: Handles, shards: number)
 	handles.shardsLabel.Text = `Shards: {shards}`
+end
+
+-- Odds listesini luckLevel'e göre yeniden çizer. Gösterilen odds = gerçek odds (ADR-005):
+-- RNGShared, RNGEngine'in seçimde kullandığı AYNI LuckMath önbellekli tablosundan türetilir —
+-- bu yüzden Luck seviyesi değiştikçe burası da güncellenmelidir (MRNG-032).
+function UIController.setOdds(handles: Handles, luckLevel: number)
+	for _, child in handles.oddsFrame:GetChildren() do
+		if child:IsA("TextLabel") then
+			child:Destroy()
+		end
+	end
+	local order = 0
+	for _, row in RNGShared.getAllOdds(luckLevel) do
+		order += 1
+		local tier = RarityConfig.ById[row.rarityId]
+		makeListRow(handles.oddsFrame, order, `{row.displayName} ({row.rarityId}) — {RNGShared.formatOneInN(row.probability)}`, tier.color)
+	end
 end
 
 -- Her upgrade butonunun metnini mevcut seviye + bir sonraki maliyetle günceller (tavana
