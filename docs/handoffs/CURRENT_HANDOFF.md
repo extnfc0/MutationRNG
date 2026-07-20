@@ -22,9 +22,10 @@ MRNG-002 (build/deploy akışı). Ondan önce MRNG-001 (git/GitHub kurulumu).
 
 ## 4. Mevcut repository ve Studio durumu
 
-- Repo: `D:\MutationRNG`, branch `main`. GitHub remote durumu: bu belgenin commit'i sırasındaki son duruma bakın (§16 sonrası rapor); `gh` CLI kuruldu, kullanıcı login'i gerekiyordu.
-- Studio: `Place1.rbxl` açık (Edit modu). MRNG-002 testi geçici modül oluşturup SİLDİ; Studio'da kalıcı hiçbir değişiklik yok, place dosyası kaydedilmedi/değişmedi.
-- Place yedeği: `builds/Place1_pre_0_1.rbxl` hedefleniyor — Studio kapatılmadan alınamaz (V-9); durumu §8'e bakın.
+- Repo: `D:\MutationRNG`, branch `main`; remote `origin` = https://github.com/extnfc0/MutationRNG (private), push edildi ve doğrulandı.
+- Studio: kullanıcı kapattı (2026-07-20). MRNG-002 testi geçici modül oluşturup SİLDİ; Studio'da kalıcı hiçbir değişiklik yok, place dosyası kaydedilmedi/değişmedi.
+- Place yedeği ALINDI: `builds/Place1_pre_0_1.rbxl` (SHA256 `BD7DB2CB...75DEB9`, 60046 bayt, hash doğrulamalı; git dışı).
+- NotebookLM: "Mutation RNG - Master Plan" not defterine 9 kaynak yüklendi (CLAUDE.md, planning README, 03, 06, 07, 10, 12, 13, CURRENT_HANDOFF).
 
 ## 5. Güncel mimari
 
@@ -50,10 +51,9 @@ Henüz hiçbir gameplay modülü yazılmadı.
 
 ## 8. Açık riskler
 
-- Place dosyasının git dışı olması: tek kopya + `builds/` yedeğine bağımlı; GitHub'a place yedeği itilmiyor (kullanıcı kararı bekliyor, §15).
-- Place yedeği Studio açıkken alınamıyor; Studio kapatılmadan MRNG-001'in yedek maddesi tamamlanamaz (§15).
-- GitHub push kullanıcı `gh auth login` yapmadan gerçekleşemez (§15).
+- Place dosyası git dışı: tek yerel kopya + `builds/` yedeği; GitHub'da place yedeği YOK (offsite yedek kararı kullanıcıda, §15).
 - R-15 (deploy drift): round-trip kanıtlandı ama süreç disiplinle korunmalı — her deploy sonrası doğrulama zorunlu.
+- NotebookLM kaynakları elle yüklendi; belgeler değiştikçe kaynaklar güncellenmezse bayatlar (her milestone'da yeniden senkron gerekir).
 
 ## 9. Teknik borçlar
 
@@ -84,15 +84,13 @@ CLAUDE.md → bu belge → 07_IMPLEMENTATION_BACKLOG.md (ilgili satır) → 03_T
 
 ## 15. Kullanıcıdan karar/aksiyon bekleyen noktalar
 
-1. Place yedeği için Studio'nun kapatılması (sonra `tools\backup-place.ps1 -Label pre_0_1`).
-2. GitHub push için `gh auth login` (kullanıcı hesabıyla; repo `MutationRNG` private oluşturulacak).
-3. Place yedeklerinin GitHub'a da itilip itilmeyeceği (şu an: itilmiyor, ADR-001).
-4. MRNG-003 implementasyon yetkisi.
-5. Publish zamanı (ADR-012 çerçevesinde, ayrı açık talimat gerekli).
+1. Place yedeklerinin GitHub'a (veya başka offsite konuma) da itilip itilmeyeceği (şu an: itilmiyor, ADR-001).
+2. MRNG-003 implementasyon yetkisi.
+3. Publish zamanı (ADR-012 çerçevesinde, ayrı açık talimat gerekli).
 
 ## 16. Son commit hash'i
 
-`a26e0f7` (MRNG-001). Bu belge ve MRNG-002 çıktılarının commit'i onu takip eder — güncel için `git log --oneline -3`.
+`a26e0f7` (MRNG-001) → `6166f6a` (MRNG-002 + ilk handoff). Bu güncellemenin commit'i onları takip eder — güncel için `git log --oneline -3`.
 
 ## 17. Son build sonucu
 
