@@ -1,12 +1,14 @@
 {
-  "productVersion": "0.3 devam ediyor (kullanici onayladi) - MRNG-030 tamamlandi (Mock testle dogrulandi)",
+  "productVersion": "0.3 devam ediyor (kullanici onayladi) - MRNG-030/031 tamamlandi (Mock testle dogrulandi)",
   "currentObjective": "0.3: Ekonomi/Progression/Sosyal Cekirdek (MRNG-030..037)",
-  "activeTask": "MRNG-030 TAMAMLANDI. Sirada MRNG-031 ProgressionService (Luck/RollSpeed/Storage upgrade hatlari + PurchaseUpgradeRequest).",
+  "activeTask": "MRNG-031 TAMAMLANDI. Sirada MRNG-032 Luck->RNG baglama (D8 onbellekli tablolar + odds UI guncelleme).",
   "completedInCurrentVersion": [
     "MRNG-030 EconomyService: salvage (Shards), EconomyConfig (salvage degerleri + upgrade egrileri), SalvageRequest/SalvageResult remote, Validators (T-06/T-11), ProfileSync payload genisletildi (shards/progression/collectionDiscovered)",
-    "MRNG-030 acceptance testi Mock-backed session ile PASS: normal salvage (+5/+15 Shards), equipped-son-kopya korumasi (EQUIPPED_LAST_COPY reddi), cift-salvage race testi temiz (ikinci cagri NOT_OWNED ile reddedildi, cift odul yok), bakiye matematigi dogrulandi (5+15+200=220)",
+    "MRNG-030 acceptance PASS (Mock testle): normal salvage, equipped-son-kopya korumasi, cift-salvage race testi temiz, bakiye matematigi dogru",
+    "MRNG-031 ProgressionService: Luck/RollSpeed/Storage upgrade hatlari, cost(level)=floor(baseCost*growth^level), PurchaseUpgradeRequest/Result remote, DevTools.testUpgradeCeilingAndBalance",
+    "MRNG-031 acceptance PASS (Mock testle): Storage Lv.10'da MAX_LEVEL reddi doğru, Luck Lv.18'de INSUFFICIENT_SHARDS reddi dogru, gecersiz upgradeId INVALID_UPGRADE ile reddedildi",
     "MRNG-033 kismi: InventoryService.addMutation artik collectionDiscovered isaretliyor (collection UI listesi henuz yok, ayri is)",
-    "Client: shards etiketi + envanterde sag-tik salvage placeholder UI",
+    "Client: shards etiketi + envanterde sag-tik salvage + 3 upgrade butonu (Lv./maliyet gosterimi) placeholder UI",
     "Test altyapisi: DataService._debugStartMockSession + DevTools.startMockSession - gercek DataStore session-lock riski acikken (0.2 Test 6) ekonomi/progression servislerini Mock-backed gercek Player session'i ile uctan uca test etmeyi saglar"
   ],
   "criticalDecisions": [
@@ -16,10 +18,10 @@
   "requiredApprovals": [],
   "blockers": [],
   "notes": [
-    "Gercek DataStore StartSessionAsync bu oturumda 300sn+ cozulmedi (0.2'den kalma acik risk, commit 54c85fa) - Mock-backed test yoluyla calisildi, calisan koda etkisi yok.",
-    "Bu Play test oturumunda Main.server.luau'nun init() zincirini otomatik calistirmadigi gozlemlendi (RollService/EconomyService/ProfileSync/EquipService.init() elle cagrilarak dogrulandi, hepsi hatasiz calisti) - muhtemelen MCP otomasyon/Play gecis zamanlamasina ozgu; 0.2'de gercek insan Play testinde ayni servisler UI uzerinden calisti. Kullanicinin bir sonraki manuel Studio Play testinde bunu dogrulamasi onerilir."
+    "Gercek DataStore StartSessionAsync bu oturumda cozulmedi (0.2'den kalma acik risk, commit 54c85fa) - Mock-backed test yoluyla calisildi, calisan koda etkisi yok.",
+    "Play test oturumlarinda Main.server.luau'nun init() zincirini otomatik calistirmadigi gozlemlendi (tum servis init()'leri elle cagrilarak dogrulandi, hepsi hatasiz calisti) - muhtemelen MCP otomasyon/Play gecis zamanlamasina ozgu; 0.2'de gercek insan Play testinde ayni servisler UI uzerinden calisti. Kullanicinin bir sonraki manuel Studio Play testinde bunu dogrulamasi onerilir."
   ],
-  "lastVerifiedCommit": "f6a0767c267d3bd9087da7879f274169f27f325b",
-  "nextAction": "MRNG-031 ProgressionService implementasyonuna devam et",
+  "lastVerifiedCommit": null,
+  "nextAction": "MRNG-032 (Luck->RNG baglama) implementasyonuna devam et",
   "notebookLastSyncedAt": "2026-07-20"
 }

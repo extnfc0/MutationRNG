@@ -36,6 +36,12 @@ local SALVAGE_FAILURE_TEXT: { [string]: string } = {
 	EQUIPPED_LAST_COPY = "Kuşandığın son kopyayı bozamazsın.",
 	PROFILE_READ_ONLY = "Profil salt-okunur modda (veri yüklenemedi).",
 }
+local UPGRADE_FAILURE_TEXT: { [string]: string } = {
+	INVALID_UPGRADE = "Geçersiz upgrade.",
+	MAX_LEVEL = "Bu upgrade zaten maksimum seviyede.",
+	INSUFFICIENT_SHARDS = "Yetersiz Shards.",
+	PROFILE_READ_ONLY = "Profil salt-okunur modda (veri yüklenemedi).",
+}
 local FAILURE_COLOR = Color3.fromRGB(240, 90, 90)
 local SUCCESS_COLOR = Color3.fromRGB(120, 220, 140)
 
@@ -52,6 +58,8 @@ function RollController.init()
 	local equipResultEvent = remotes:WaitForChild("EquipResult") :: RemoteEvent
 	local salvageRequestEvent = remotes:WaitForChild("SalvageRequest") :: RemoteEvent
 	local salvageResultEvent = remotes:WaitForChild("SalvageResult") :: RemoteEvent
+	local purchaseUpgradeRequestEvent = remotes:WaitForChild("PurchaseUpgradeRequest") :: RemoteEvent
+	local purchaseUpgradeResultEvent = remotes:WaitForChild("PurchaseUpgradeResult") :: RemoteEvent
 	local getProfileStateFunction = remotes:WaitForChild("GetProfileState") :: RemoteFunction
 
 	-- Sunucudan gelen son equipped durumu (slot -> mutationId); tıklama kararını (equip mi
@@ -73,6 +81,8 @@ function RollController.init()
 		end
 	end, function(mutationId: string)
 		salvageRequestEvent:FireServer(mutationId)
+	end, function(upgradeId: string)
+		purchaseUpgradeRequestEvent:FireServer(upgradeId)
 	end)
 
 	handles.rollButton.MouseButton1Click:Connect(function()
@@ -117,10 +127,20 @@ function RollController.init()
 		end
 	end)
 
+	purchaseUpgradeResultEvent.OnClientEvent:Connect(function(payload: any)
+		if payload.success then
+			UIController.setResultText(handles, `{payload.upgradeId} Lv.{payload.newLevel} satın alındı (-{payload.cost} Shards)`, SUCCESS_COLOR)
+		else
+			local reason = tostring(payload.reason)
+			UIController.setResultText(handles, UPGRADE_FAILURE_TEXT[reason] or "Upgrade satın alma başarısız.", FAILURE_COLOR)
+		end
+	end)
+
 	stateSyncEvent.OnClientEvent:Connect(function(payload: any)
 		currentEquipped = payload.equipped
 		UIController.setInventory(handles, payload.inventory, payload.equipped)
 		UIController.setShards(handles, payload.shards)
+		UIController.setProgression(handles, payload.progression)
 	end)
 
 	-- İlk durum: StateSync'e (push) güvenmek yerine SENKRON çekilir — sunucu, oyuncu için
@@ -133,6 +153,7 @@ function RollController.init()
 			currentEquipped = initialState.equipped
 			UIController.setInventory(handles, initialState.inventory, initialState.equipped)
 			UIController.setShards(handles, initialState.shards)
+			UIController.setProgression(handles, initialState.progression)
 		end
 	end)
 end

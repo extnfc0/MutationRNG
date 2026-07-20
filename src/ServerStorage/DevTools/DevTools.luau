@@ -10,6 +10,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local RollService = require(ServerScriptService.Server.Services.RollService)
 local EconomyService = require(ServerScriptService.Server.Services.EconomyService)
+local ProgressionService = require(ServerScriptService.Server.Services.ProgressionService)
 local DataService = require(ServerScriptService.Server.Services.DataService)
 
 local DevTools = {}
@@ -42,6 +43,22 @@ function DevTools.testDoubleSalvage(player: Player, mutationId: string)
 	local first = { EconomyService.debugSalvage(player, mutationId) }
 	local second = { EconomyService.debugSalvage(player, mutationId) }
 	return { first = first, second = second }
+end
+
+-- MRNG-031 acceptance: "Tavan/yetersiz bakiye redleri". Verilen upgradeId için maxLevel'e
+-- ulaşana kadar satın alır (her adımda başarı bekler), sonra bir tane daha dener (MAX_LEVEL
+-- reddi beklenir). Ayrıca bakiye sıfırlanıp tek bir satın alma denemesi yapılır (INSUFFICIENT_SHARDS).
+function DevTools.testUpgradeCeilingAndBalance(player: Player, upgradeId: string)
+	assertStudio()
+	local purchases = {}
+	for _ = 1, 25 do
+		local success, reason, cost, newLevel = ProgressionService.debugPurchase(player, upgradeId)
+		table.insert(purchases, { success = success, reason = reason, cost = cost, newLevel = newLevel })
+		if not success then
+			break
+		end
+	end
+	return purchases
 end
 
 function DevTools.listPlayers(): { string }

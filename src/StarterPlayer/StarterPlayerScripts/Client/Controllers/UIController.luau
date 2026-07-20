@@ -8,13 +8,23 @@ local RarityConfig = require(ReplicatedStorage.Shared.RarityConfig)
 local MutationCatalog = require(ReplicatedStorage.Shared.MutationCatalog)
 local RNGShared = require(ReplicatedStorage.Shared.RNGShared)
 local Types = require(ReplicatedStorage.Shared.Types)
+local EconomyConfig = require(ReplicatedStorage.Shared.EconomyConfig)
 
 local UIController = {}
+
+-- Sabit sıra: ProgressionService.LEVEL_FIELD_BY_UPGRADE ile birebir eşleşir.
+local UPGRADE_IDS: { EconomyConfig.UpgradeId } = { "Luck", "RollSpeed", "Storage" }
+local UPGRADE_LEVEL_FIELD: { [EconomyConfig.UpgradeId]: string } = {
+	Luck = "luckLevel",
+	RollSpeed = "rollSpeedLevel",
+	Storage = "storageLevel",
+}
 
 export type Handles = {
 	rollButton: TextButton,
 	resultLabel: TextLabel,
 	shardsLabel: TextLabel,
+	upgradeButtons: { [string]: TextButton },
 	inventoryFrame: ScrollingFrame,
 	onInventoryItemClick: (mutationId: string) -> (), -- RollController tarafından atanır (equip/unequip)
 	onInventoryItemSalvage: (mutationId: string) -> (), -- MRNG-030: sağ tık = salvage niyeti
@@ -38,7 +48,8 @@ end
 function UIController.build(
 	playerGui: PlayerGui,
 	onInventoryItemClick: (mutationId: string) -> (),
-	onInventoryItemSalvage: (mutationId: string) -> ()
+	onInventoryItemSalvage: (mutationId: string) -> (),
+	onUpgradeClick: (upgradeId: string) -> ()
 ): Handles
 	local screenGui = Instance.new("ScreenGui")
 	screenGui.Name = "MutationRollUI"
@@ -47,8 +58,8 @@ function UIController.build(
 
 	local main = Instance.new("Frame")
 	main.Name = "Main"
-	main.Size = UDim2.new(0, 340, 0, 460)
-	main.Position = UDim2.new(0, 16, 0.5, -230)
+	main.Size = UDim2.new(0, 340, 0, 620)
+	main.Position = UDim2.new(0, 16, 0.5, -310)
 	main.BackgroundColor3 = Color3.fromRGB(24, 24, 24)
 	main.BackgroundTransparency = 0.1
 	main.Parent = screenGui
@@ -99,9 +110,44 @@ function UIController.build(
 	shardsLabel.Text = "Shards: 0"
 	shardsLabel.Parent = main
 
+	local upgradesHeader = Instance.new("TextLabel")
+	upgradesHeader.Name = "UpgradesHeader"
+	upgradesHeader.LayoutOrder = 4
+	upgradesHeader.Size = UDim2.new(1, 0, 0, 20)
+	upgradesHeader.BackgroundTransparency = 1
+	upgradesHeader.Font = Enum.Font.SourceSansBold
+	upgradesHeader.TextSize = 14
+	upgradesHeader.TextColor3 = Color3.fromRGB(200, 200, 200)
+	upgradesHeader.TextXAlignment = Enum.TextXAlignment.Left
+	upgradesHeader.Text = "Upgrades"
+	upgradesHeader.Parent = main
+
+	local upgradeButtons: { [string]: TextButton } = {}
+	local upgradeOrder = 4
+	for _, upgradeId in UPGRADE_IDS do
+		upgradeOrder += 1
+		local button = Instance.new("TextButton")
+		button.Name = `Upgrade{upgradeId}`
+		button.LayoutOrder = upgradeOrder
+		button.Size = UDim2.new(1, 0, 0, 28)
+		button.BackgroundTransparency = 0.3
+		button.BackgroundColor3 = Color3.fromRGB(80, 80, 80)
+		button.AutoButtonColor = true
+		button.TextColor3 = Color3.new(1, 1, 1)
+		button.TextXAlignment = Enum.TextXAlignment.Left
+		button.Font = Enum.Font.SourceSans
+		button.TextSize = 16
+		button.Text = `{upgradeId} Lv.0 — {EconomyConfig.UPGRADES[upgradeId].baseCost} Shards`
+		button.Parent = main
+		button.MouseButton1Click:Connect(function()
+			onUpgradeClick(upgradeId)
+		end)
+		upgradeButtons[upgradeId] = button
+	end
+
 	local oddsHeader = Instance.new("TextLabel")
 	oddsHeader.Name = "OddsHeader"
-	oddsHeader.LayoutOrder = 4
+	oddsHeader.LayoutOrder = upgradeOrder + 1
 	oddsHeader.Size = UDim2.new(1, 0, 0, 20)
 	oddsHeader.BackgroundTransparency = 1
 	oddsHeader.Font = Enum.Font.SourceSansBold
@@ -113,7 +159,7 @@ function UIController.build(
 
 	local oddsFrame = Instance.new("ScrollingFrame")
 	oddsFrame.Name = "OddsList"
-	oddsFrame.LayoutOrder = 5
+	oddsFrame.LayoutOrder = upgradeOrder + 2
 	oddsFrame.Size = UDim2.new(1, 0, 0, 140)
 	oddsFrame.BackgroundTransparency = 1
 	oddsFrame.ScrollBarThickness = 4
@@ -135,7 +181,7 @@ function UIController.build(
 
 	local inventoryHeader = Instance.new("TextLabel")
 	inventoryHeader.Name = "InventoryHeader"
-	inventoryHeader.LayoutOrder = 6
+	inventoryHeader.LayoutOrder = upgradeOrder + 3
 	inventoryHeader.Size = UDim2.new(1, 0, 0, 20)
 	inventoryHeader.BackgroundTransparency = 1
 	inventoryHeader.Font = Enum.Font.SourceSansBold
@@ -147,7 +193,7 @@ function UIController.build(
 
 	local inventoryFrame = Instance.new("ScrollingFrame")
 	inventoryFrame.Name = "InventoryList"
-	inventoryFrame.LayoutOrder = 7
+	inventoryFrame.LayoutOrder = upgradeOrder + 4
 	inventoryFrame.Size = UDim2.new(1, 0, 0, 140)
 	inventoryFrame.BackgroundTransparency = 1
 	inventoryFrame.ScrollBarThickness = 4
@@ -163,6 +209,7 @@ function UIController.build(
 		rollButton = rollButton,
 		resultLabel = resultLabel,
 		shardsLabel = shardsLabel,
+		upgradeButtons = upgradeButtons,
 		inventoryFrame = inventoryFrame,
 		onInventoryItemClick = onInventoryItemClick,
 		onInventoryItemSalvage = onInventoryItemSalvage,
@@ -176,6 +223,23 @@ end
 
 function UIController.setShards(handles: Handles, shards: number)
 	handles.shardsLabel.Text = `Shards: {shards}`
+end
+
+-- Her upgrade butonunun metnini mevcut seviye + bir sonraki maliyetle günceller (tavana
+-- ulaşmışsa maliyet gösterilmez). Gösterilen maliyet = gerçek maliyet: EconomyConfig'ten
+-- aynı formülle türetilir (ProgressionService.costForLevel ile aynı formül).
+function UIController.setProgression(handles: Handles, progression: { [string]: number })
+	for _, upgradeId in UPGRADE_IDS do
+		local button = handles.upgradeButtons[upgradeId]
+		local curve = EconomyConfig.UPGRADES[upgradeId]
+		local level = progression[UPGRADE_LEVEL_FIELD[upgradeId]] or 0
+		if level >= curve.maxLevel then
+			button.Text = `{upgradeId} Lv.{level} — MAX`
+		else
+			local cost = math.floor(curve.baseCost * curve.growth ^ level)
+			button.Text = `{upgradeId} Lv.{level} — {cost} Shards`
+		end
+	end
 end
 
 -- Envanter satırları tıklanabilir (equip/unequip). equipped: slot -> mutationId (server'ın
