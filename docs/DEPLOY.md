@@ -54,10 +54,10 @@ ModuleScript / Script / LocalScript.
 
 | Alan | Değer | Not |
 |---|---|---|
-| Dosya | `D:\MutationRNG\Place1.rbxl` | |
-| DataModel adı | `Place1.rbxl` | MRNG-002 doğrulamasında teyit edildi (2026-07-20) |
-| PlaceId | `0` | Henüz publish edilmedi; S-1/ADR-012 publish'i sonrası burası güncellenecek |
-| GameId | `0` | Publish sonrası güncellenecek |
+| Dosya | `D:\MutationRNG\Place1.rbxl` | Publish sonrası yerel dosya senkron sorunu için aşağıdaki "Bilinen Kısıtlar"a bakın |
+| DataModel adı | `MUTATION RNG` (deneyim adı) | Publish sonrası değişti (önceden `Place1.rbxl`) |
+| PlaceId | `133182605380088` | Publish edildi (2026-07-20, MRNG-021 gerçek DataStore testi öncesi); private/unlisted, geliştirme amaçlı (ADR-012, S-1) |
+| GameId | `10537415330` | Publish ile birlikte doğrulandı |
 
 ## Rollback
 
@@ -77,3 +77,18 @@ ModuleScript / Script / LocalScript.
   Studio KAPALI olmalıdır (V-9). İkisi aynı anda yapılamaz.
 - Studio'da açık dosya kaydedilmeden place'e yansımaz; deploy sonrası kalıcılık için
   kullanıcı Studio'da Save (Ctrl+S) yapmalıdır — MCP dosyaya kaydetme yapamaz.
+- **YENİ (2026-07-20, MRNG-021 sonrası) — Publish sonrası yerel dosya senkron sorunu:**
+  Place publish edildikten sonra Studio'nun Ctrl+S davranışı değişti; pencere başlığı artık
+  dosya adı yerine deneyim adını (`MUTATION RNG - Roblox Studio`) gösteriyor ve yerel
+  `Place1.rbxl` dosyası birden fazla Ctrl+S denemesine rağmen GÜNCELLENMEDİ (mtime sabit
+  kaldı). Bu, Studio'nun publish sonrası kaydetmeyi yayınlanmış deneyime (buluta) yönlendirip
+  yerel dosyaya yazmayı bıraktığını düşündürüyor — doğrulanmış kök neden değil, gözlemlenen
+  davranış. **Etki:** ADR-001'in "place dosyası = world source of truth" modeli artık nüanslı:
+  publish SONRASI asıl kalıcı durum Roblox bulutunda yayınlanmış deneyimdedir (PlaceId
+  `133182605380088`); yerel `Place1.rbxl` bu noktadan itibaren BAYAT bir anlık görüntü olabilir.
+  `Place1.rbxl` zaten `.gitignore`'da olduğundan git iş akışını ETKİLEMEZ (kod source-of-truth
+  hep `src/` kalır). **Açık risk:** yerel dosyaya güvenen `tools/backup-place.ps1` yedekleme
+  akışı artık güncelliğini kaybetmiş olabilir; bir sonraki oturumda place'i "Open from Roblox"
+  ile (yerel dosyadan değil) açmak daha güvenilir olabilir. Kesin çözüm/kök neden ayrı bir
+  task'ta araştırılmalı (Studio menüsünde "Save to File As..." seçeneğinin neden görünmediği
+  dahil).

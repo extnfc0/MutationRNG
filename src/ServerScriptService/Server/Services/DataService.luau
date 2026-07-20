@@ -87,6 +87,21 @@ function DataService.isReadOnly(player: Player): boolean
 	return session == nil or session.readOnly
 end
 
+-- Yalnızca Studio/test amaçlı: değişiklikleri hemen DataStore'a yazdırır (normalde
+-- ProfileStore periyodik/otomatik kaydeder + shutdown'da kaydeder — bkz. AUTO_SAVE_PERIOD).
+-- Rejoin/kill-server testleri için elle Save tetiklemek gerekir.
+function DataService._debugForceSave(player: Player)
+	if not RunService:IsStudio() then
+		error("DataService._debugForceSave: yalnızca Studio içinde kullanılabilir")
+	end
+	local session = sessions[player]
+	if session == nil or session.readOnly or session.profile == nil then
+		warn("DataService._debugForceSave: oturum yok veya read-only, kaydedilmedi")
+		return
+	end
+	session.profile:Save()
+end
+
 local function markReadOnly(player: Player, profile: any, reason: string)
 	sessions[player] = { profile = profile, readOnly = true, queue = {}, processing = false }
 	warn(`DataService: {player.Name} READ-ONLY moda alındı — {reason}`)
