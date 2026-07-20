@@ -84,5 +84,8 @@ Hiçbir veri yazılmadı.
 ## 26. PROJECT_STATE.json güncelleme özeti
 lastCompletedTask=MRNG-003; nextPlannedTask=MRNG-004 (nextTaskAuthorized=false); stateBasedOnCommit=4dcc6c2 (state hazırlanmadan önce doğrulanan commit); deployStatus=verified_and_saved; studioSessionSynced=true; placeFilePersisted=true; build/test=pass.
 
+## EK — Cold-reopen doğrulaması (2026-07-20, MRNG-004 preflight)
+Studio oturumu kapatılıp Place1.rbxl soğuk yeniden açıldı (yeni oturum id aefecaf4). Sonuç: **PASS** — `ReplicatedStorage.Shared` Folder + Types/Config/RarityConfig ModuleScript'leri kalıcı; checksum'lar src ile birebir (1340/1801876629, 1051/82187521, 2172/402905577); require testi yeniden geçti (5 katman, toplam 10000, LEGENDARY=50, LUCK_SCALE_FACTOR=10000). Place dosyası kalıcılığı kesin olarak kanıtlandı.
+
 ## 27. NotebookLM'e aktarılacak kısa gerçek durum güncellemesi
 "MRNG-003 tamamlandı (base 4dcc6c2): ReplicatedStorage/Shared altında Types/Config/RarityConfig --!strict modülleri oluşturuldu ve Studio'ya bayt-eşitlik kanıtıyla deploy edildi. RarityConfig: 5 katman (Common 6000, Uncommon 2800, Rare 900, Epic 250, Legendary 50; toplam 10000; rank 1..5; Color3; Epic+ announceGlobal). Kabul kriterlerinin tamamı PASS; konsol temiz; publish yok; DataStore yazımı yok. Sıradaki task MRNG-004 veya MRNG-005 (backlog'a göre MRNG-004 bağımsız/XS) — kullanıcı yetkisi bekliyor."
