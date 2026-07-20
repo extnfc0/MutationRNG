@@ -5,7 +5,6 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -19,7 +18,6 @@ type Session = {
 	inventory: { string }, -- MUT_* id listesi, roll sırasına göre
 	activeRollUntil: number, -- os.clock() TTL; bu zamandan önce yeni roll REDDEDİLİR
 	lastRollAt: number,
-	hasEnteredZone: boolean, -- FTUE: RollZone'a bir kez dokunulmadan roll KABUL EDİLMEZ (T-anti-AFK-only kimlik ilkesi)
 }
 
 local sessions: { [Player]: Session } = {}
@@ -40,7 +38,7 @@ end
 local function getOrCreateSession(player: Player): Session
 	local session = sessions[player]
 	if session == nil then
-		session = { inventory = {}, activeRollUntil = 0, lastRollAt = 0, hasEnteredZone = false }
+		session = { inventory = {}, activeRollUntil = 0, lastRollAt = 0 }
 		sessions[player] = session
 	end
 	return session
@@ -51,10 +49,7 @@ local function fireStateSync(player: Player)
 	if session == nil then
 		return
 	end
-	stateSyncEvent:FireClient(player, {
-		inventory = table.clone(session.inventory),
-		hasEnteredZone = session.hasEnteredZone,
-	})
+	stateSyncEvent:FireClient(player, { inventory = table.clone(session.inventory) })
 end
 
 local function handleRollRequest(player: Player, ...: any)
@@ -71,12 +66,6 @@ local function handleRollRequest(player: Player, ...: any)
 	end
 
 	local session = getOrCreateSession(player)
-
-	if not session.hasEnteredZone then
-		rollResultEvent:FireClient(player, { success = false, reason = "NOT_IN_ZONE", rollId = generateRollId() })
-		return
-	end
-
 	local now = os.clock()
 
 	if now < session.activeRollUntil then
@@ -125,26 +114,6 @@ function RollService.init()
 	stateSyncEvent = remotesFolder:WaitForChild("StateSync") :: RemoteEvent
 
 	rollRequestEvent.OnServerEvent:Connect(handleRollRequest)
-
-	-- FTUE: RollZone'a dokunma, roll yeteneğini açar (oyun salt AFK auto-roll ekranı DEĞİLDİR,
-	-- CLAUDE.md kimlik ilkesi). Server-side doğrulanır; client bayrağı yalnız bilgilendirme amaçlıdır.
-	local map = Workspace:WaitForChild("Map")
-	local rollZone = map:WaitForChild("RollZone") :: BasePart
-	rollZone.Touched:Connect(function(hit: BasePart)
-		local character = hit.Parent
-		if character == nil then
-			return
-		end
-		local touchingPlayer = Players:GetPlayerFromCharacter(character)
-		if touchingPlayer == nil then
-			return
-		end
-		local session = getOrCreateSession(touchingPlayer)
-		if not session.hasEnteredZone then
-			session.hasEnteredZone = true
-			fireStateSync(touchingPlayer)
-		end
-	end)
 
 	Players.PlayerAdded:Connect(function(player: Player)
 		getOrCreateSession(player)

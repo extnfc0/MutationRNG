@@ -65,9 +65,7 @@ function UIController.build(playerGui: PlayerGui): Handles
 	rollButton.Text = "Roll"
 	rollButton.Font = Enum.Font.SourceSansBold
 	rollButton.TextSize = 22
-	rollButton.BackgroundColor3 = Color3.fromRGB(90, 90, 90) -- RollZone'a girilene dek pasif (FTUE)
-	rollButton.Active = false
-	rollButton.AutoButtonColor = false
+	rollButton.BackgroundColor3 = Color3.fromRGB(66, 133, 244)
 	rollButton.TextColor3 = Color3.new(1, 1, 1)
 	rollButton.Parent = main
 
@@ -79,7 +77,7 @@ function UIController.build(playerGui: PlayerGui): Handles
 	resultLabel.Font = Enum.Font.SourceSansBold
 	resultLabel.TextSize = 18
 	resultLabel.TextColor3 = Color3.new(1, 1, 1)
-	resultLabel.Text = "Roll yapmak için ışıklı bölgeye gir."
+	resultLabel.Text = "Henüz roll yapılmadı."
 	resultLabel.Parent = main
 
 	local oddsHeader = Instance.new("TextLabel")
@@ -152,19 +150,6 @@ end
 function UIController.setResultText(handles: Handles, text: string, color: Color3)
 	handles.resultLabel.Text = text
 	handles.resultLabel.TextColor3 = color
-end
-
--- FTUE: RollZone'a girilmeden roll butonu pasif görünür (oyun salt AFK auto-roll ekranı DEĞİLDİR).
-function UIController.setZoneState(handles: Handles, hasEnteredZone: boolean)
-	handles.rollButton.Active = hasEnteredZone
-	handles.rollButton.AutoButtonColor = hasEnteredZone
-	handles.rollButton.BackgroundColor3 = if hasEnteredZone
-		then Color3.fromRGB(66, 133, 244)
-		else Color3.fromRGB(90, 90, 90)
-	if not hasEnteredZone then
-		handles.resultLabel.Text = "Roll yapmak için ışıklı bölgeye gir."
-		handles.resultLabel.TextColor3 = Color3.fromRGB(200, 200, 200)
-	end
 end
 
 function UIController.setInventory(handles: Handles, mutationIds: { string })

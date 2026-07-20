@@ -19,7 +19,6 @@ local FAILURE_TEXT: { [string]: string } = {
 	COOLDOWN = "Roll bekleme süresi (cooldown) devam ediyor.",
 	INVENTORY_FULL = "Oturum envanteri dolu.",
 	INTERNAL_ERROR = "Beklenmeyen bir hata oluştu.",
-	NOT_IN_ZONE = "Roll yapmak için ışıklı bölgeye gir.",
 }
 local FAILURE_COLOR = Color3.fromRGB(240, 90, 90)
 
@@ -53,7 +52,6 @@ function RollController.init()
 
 	stateSyncEvent.OnClientEvent:Connect(function(payload: any)
 		UIController.setInventory(handles, payload.inventory)
-		UIController.setZoneState(handles, payload.hasEnteredZone == true)
 	end)
 end
 
