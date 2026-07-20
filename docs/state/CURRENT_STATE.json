@@ -21,7 +21,7 @@
     "Gercek DataStore StartSessionAsync bu oturumda cozulmedi (0.2'den kalma acik risk, commit 54c85fa) - Mock-backed test yoluyla calisildi, calisan koda etkisi yok.",
     "Play test oturumlarinda Main.server.luau'nun init() zincirini otomatik calistirmadigi gozlemlendi (tum servis init()'leri elle cagrilarak dogrulandi, hepsi hatasiz calisti) - muhtemelen MCP otomasyon/Play gecis zamanlamasina ozgu; 0.2'de gercek insan Play testinde ayni servisler UI uzerinden calisti. Kullanicinin bir sonraki manuel Studio Play testinde bunu dogrulamasi onerilir."
   ],
-  "lastVerifiedCommit": null,
+  "lastVerifiedCommit": "0d8fff11ba48a0322327036481c25dec8c8ee85d",
   "nextAction": "MRNG-032 (Luck->RNG baglama) implementasyonuna devam et",
   "notebookLastSyncedAt": "2026-07-20"
 }
