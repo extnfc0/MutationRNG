@@ -28,6 +28,7 @@ Durumlar: ÖNERİLDİ (kullanıcı onayı bekliyor) · KABUL · İPTAL · REVİZ
 - Sonuç: 0.1-0.5'te body part replacement yasak; FullForm placeholder tekniği shell+şeffaflık.
 - Açık alt karar (ADR-003-R1, 0.6 başı): FullForm final tekniği.
 - Geri dönüş: R15 katman tekniği 0.2 testlerinde animasyon bozarsa alternatif (yalnız accessory + scale) daraltması.
+- **MRNG-004 Doğrulama Notu (2026-07-20):** Solo Play testinde rig **R15 teyit edildi** (`Humanoid.RigType = Enum.HumanoidRigType.R15`; karakter 16 BasePart — R15 anatomisiyle tutarlı). V-1 varsayımı kapandı. Respawn davranışı: `Players.CharacterAutoLoads=true`, `Players.RespawnTime=3.0` (varsayılan); Health=0 sonrası yeni Character instance'ı ~3.45 sn'de sorunsuz R15 olarak yeniden doğdu (eski≠yeni instance; HumanoidRootPart mevcut; Health=100; konsolda 0 hata). 0.2 EquipService için çıkarım: respawn'da equip reapply `CharacterAdded` üzerinden kurulmalı ve idempotent olmalı (yeni Character tamamen taze instance geliyor); R-04 erken sinyali YOK.
 
 ## ADR-004 — Persistence: ProfileStore (vendorlanmış)
 - Tarih: 2026-07-20 · Durum: KABUL (2026-07-20 genel plan onayı; kütüphane kesinleşmesi 0.2 başı, MRNG-020)
