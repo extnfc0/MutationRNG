@@ -26,10 +26,14 @@ local EconomyConfig = {
 	} :: { [Types.RarityId]: number },
 
 	-- Upgrade maliyet eğrileri: cost(level) = floor(baseCost * growth^level), level = mevcut seviye (0-indexed).
+	-- Kalibrasyon (MRNG-036, tools/economy_sim.luau): Luck BİLEREK 1 saatlik üst-sınır (cooldown-
+	-- bound maksimum roll oranı) senaryosunda bile maxLevel'a ulaşmaz — RNG'yi doğrudan güçlendiren
+	-- "prestij" hattı, çok oturumlu bir hedef olarak tasarlandı. RollSpeed/Storage QoL hatları
+	-- olduğundan aynı üst-sınır senaryoda maxlanabilir (kabul edilebilir — bkz. economy_sim raporu).
 	UPGRADES = {
-		Luck = { baseCost = 100, growth = 1.15, maxLevel = 20 },
-		RollSpeed = { baseCost = 150, growth = 1.18, maxLevel = 15 },
-		Storage = { baseCost = 200, growth = 1.20, maxLevel = 10 },
+		Luck = { baseCost = 100, growth = 1.30, maxLevel = 20 },
+		RollSpeed = { baseCost = 150, growth = 1.22, maxLevel = 15 },
+		Storage = { baseCost = 200, growth = 1.24, maxLevel = 10 },
 	} :: { [UpgradeId]: UpgradeCurve },
 
 	-- MRNG-032: her Luck seviyesi RNG'ye eklediği ek "etkin ağırlık" oranı (D8 önbellekli

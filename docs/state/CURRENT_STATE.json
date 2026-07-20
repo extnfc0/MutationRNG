@@ -1,25 +1,28 @@
 {
-  "productVersion": "0.3 devam ediyor (kullanici onayladi) - MRNG-030..035 tamamlandi (Mock testle dogrulandi)",
+  "productVersion": "0.3 devam ediyor (kullanici onayladi) - MRNG-030..036 tamamlandi (Mock testle dogrulandi)",
   "currentObjective": "0.3: Ekonomi/Progression/Sosyal Cekirdek (MRNG-030..037)",
-  "activeTask": "MRNG-035 TAMAMLANDI. Sirada MRNG-036 tools/economy_sim.luau, sonra MRNG-037 FTUE v1. Kullanici talimati: 035->036->037 kesintisiz, 037 sonunda 0.3 kapanis + manuel Play testi icin DUR.",
+  "activeTask": "MRNG-036 TAMAMLANDI. Sirada MRNG-037 FTUE yonlendirme v1 (son 0.3 gorevi). Kullanici talimati: 037 sonunda 0.3 kapanis + manuel Play testi icin DUR.",
   "completedInCurrentVersion": [
-    "MRNG-030 EconomyService, MRNG-031 ProgressionService, MRNG-032 Luck->RNG, MRNG-033 Collection Index UI, MRNG-034 SocialService.announce - hepsi Acceptance PASS (detaylar onceki commit mesajlarinda).",
-    "MRNG-035 AnalyticsService: D10 event serisi tam (ftue_step, roll_performed, rare_pull, equip_changed, salvage, upgrade_purchased, inventory_full, session_summary, data_load_result, remote_abuse throttled, error_boundary) - Roblox yerlesik AnalyticsService:LogCustomEvent uzerinden. Roll audit log: ayri, 5000 kayitlik ring buffer {ts,userId,rollId,mutationId,luckLevel,zone,pityTriggered} - rollback icin. session_summary PlayerRemoving'de otomatik (rollCount/shardsDelta AnalyticsService icinde takip ediliyor). remote_abuse oyuncu basina dakikada <=1 orneklenir. Tum servislere (RollService/EquipService/EconomyService/ProgressionService/DataService) entegre edildi.",
-    "MRNG-035 acceptance PASS: tum 11 event tipi + audit ring buffer Play modunda hatasiz cagrildi dogrulandi (gercek Roblox Analytics dashboard'inda gorunme, yalniz publish+gercek oyuncu trafigiyle dogrulanabilir - kod seviyesinde kanit tam).",
+    "MRNG-030..035 - hepsi Acceptance PASS (detaylar onceki commit mesajlarinda).",
+    "MRNG-036 tools/economy_sim.luau: 1 saatlik (3600sn) cooldown-bound ust-sinir senaryo simulasyonu - roll->duplicate salvage (D9 AutoShards varsayimi)->greedy en-ucuz-upgrade satin alma. Deterministik seed=20260721.",
+    "MRNG-036 kalibrasyon: ilk calistirmada TUM upgrade hatlari (Luck/RollSpeed/Storage) 1800 rollde maxlaniyordu (progression trivialize) - EconomyConfig.UPGRADES growth degerleri kalibre edildi (Luck 1.15->1.30, RollSpeed 1.18->1.22, Storage 1.20->1.24). Luck BILEREK cok-oturumlu prestij hatti (bu senaryoda bile maxlanmiyor); RollSpeed/Storage kucuk QoL hatlari oldugundan maxlanabilir kabul edildi.",
+    "MRNG-036 acceptance PASS (final rapor): bakiye_negatif_degil OK (4573), en_az_bir_satin_alma OK (42), luck_prestij_hatti_trivialize_olmadi OK (Lv.17/20), net_akis_hedef_bantta OK (ratio=0.088, bant [-0.05,0.60])",
     "Client: shards etiketi, sag-tik salvage, 3 upgrade butonu, Luck'a duyarli odds listesi, collection dizini listesi, duyuru banner'i",
-    "Test altyapisi: DataService._debugStartMockSession + DevTools.startMockSession - tum 0.3 servislerini Mock-backed gercek Player session'i ile uctan uca test etmeyi saglar"
+    "Test altyapisi: DataService._debugStartMockSession + DevTools.startMockSession + tools/economy_sim.luau + tools/rng_simulation.luau"
   ],
   "criticalDecisions": [
     "ADR-012: publish yalniz kullanici talimatiyla, public release yok",
-    "ADR-017: token-minimum lean executor, sürüm-ici otomatik ilerleme, CURRENT_STATE.json minimum durum"
+    "ADR-017: token-minimum lean executor, sürüm-ici otomatik ilerleme, CURRENT_STATE.json minimum durum",
+    "EconomyConfig.UPGRADES kalibrasyonu (MRNG-036): kod degisikligi degil veri kalibrasyonu, plan onceden yetki vermisti - yeni ADR gerekmedi"
   ],
   "requiredApprovals": [],
   "blockers": [],
   "notes": [
     "Gercek DataStore StartSessionAsync bu oturumda cozulmedi (0.2'den kalma acik risk, commit 54c85fa) - Mock-backed test yoluyla calisildi, calisan koda etkisi yok.",
-    "Play test oturumlarinda Main.server.luau'nun init() zincirini otomatik calistirmadigi tekrar gozlemlendi (her yeni Play oturumunda servis init()'leri elle cagrilarak dogrulandi, hepsi hatasiz calisti) - muhtemelen MCP otomasyon/Play gecis zamanlamasina ozgu; kullanicinin bir sonraki manuel Studio Play testinde bunu dogrulamasi onerilir."
+    "Play test oturumlarinda Main.server.luau'nun init() zincirini otomatik calistirmadigi tekrar gozlemlendi - kullanicinin bir sonraki manuel Studio Play testinde bunu dogrulamasi onerilir.",
+    "Studio Edit-mode execute_luau require() cache'i dosya degisikliklerini yansitmiyor (ayni VM icinde) - EconomyConfig kalibrasyonu test ederken bu yuzden Play/Server datamodeline gecmek gerekti. Gelecekte kod degisikligi sonrasi Edit modunda test ederken bu unutulmamali."
   ],
-  "lastVerifiedCommit": "1e3d598c2e2cad89398943ad2f97a5e1a6872956",
-  "nextAction": "MRNG-036 (tools/economy_sim.luau) implementasyonuna devam et",
+  "lastVerifiedCommit": null,
+  "nextAction": "MRNG-037 (FTUE yonlendirme v1) implementasyonuna devam et - 0.3'un son gorevi",
   "notebookLastSyncedAt": "2026-07-20"
 }
