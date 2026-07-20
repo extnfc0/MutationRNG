@@ -15,7 +15,7 @@
   "profileStoreSourceCommit": "45c9847cbcf1fc260369c50eb335aba7c35aecdd",
   "schemaVersion": 1,
   "dataServiceWiredToBootstrap": true,
-  "realDataStoreTests": "1-5 PASS (ilk profil, rejoin, BindToClose, migration v0->v1, karantina); 6 (session-lock cross-server) Studio tek-sunucu kisiti nedeniyle tam test edilemedi - kod incelemesiyle guvenli kabul edildi, kullanici onayladi",
+  "realDataStoreTests": "1-5 PASS (ilk profil, rejoin, BindToClose, migration v0->v1, karantina). 6 (session-lock cross-server): PASS DEGIL - acik teknik risk olarak kayitli. Studio ortaminda gercek capraz-sunucu cakismasi dogrulanamadi; veri kaybi gozlenmedi; uretim-benzeri test ileride gerekli.",
   "testDataCleanedUp": true,
   "deployStatus": "verified_live_not_disk_confirmed",
   "placePublished": true,
