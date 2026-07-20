@@ -1,0 +1,94 @@
+# 10 — Karar Kayıtları (ADR)
+
+Format: Karar / Tarih / Durum / Bağlam / Seçenekler / Seçim / Neden / Sonuçlar / Geri dönüş koşulu.
+Durumlar: ÖNERİLDİ (kullanıcı onayı bekliyor) · KABUL · İPTAL · REVİZE (yerine geçen ADR belirtilir).
+
+> 2026-07-20: Kullanıcı planlama paketini ve validation sonuçlarını genel olarak onayladı; S-1/S-2/S-4/S-6 kararlarını verdi. ADR-001, 003, 004, 005, 006, 007, 010 bu genel onayla KABUL'e geçti. ADR-002 revize edilerek KABUL (S-2), ADR-008 İPTAL edilip yerini ADR-011 aldı (S-4). Yeni: ADR-011 (monetization), ADR-012 (publish, S-1), ADR-013 (GitHub, S-6), ADR-014 (NotebookLM/handoff süreci).
+
+---
+
+## ADR-001 — Source of truth: Hibrit (git `src/` = kod, place = world)
+- Tarih: 2026-07-20 · Durum: KABUL (2026-07-20 genel plan onayı)
+- Bağlam: Repo yok; place binary ve tek kopya; MCP proxy mevcut; Rojo kurulu değil.
+- Seçenekler: Studio-first / Rojo filesystem-first / Hibrit (03 §D1).
+- Seçim: Hibrit. Neden: solo+Claude Code akışında en az sürtünme; kod git güvencesinde; Rojo'ya geçiş kapısı açık (0.3 başı, kriter: >40 script veya tekrarlayan deploy hatası).
+- Sonuç: `src/`, `tools/`, `builds/` yapısı; deploy komutu MRNG-002; Studio'daki script'lere elle dokunma yasağı.
+- Geri dönüş: deploy akışı 0.1'de güvenilir çalışmazsa Rojo'ya erken geçiş.
+
+## ADR-002 — Mutation modeli: hibrit slot + nadir FullForm; kozmetik-öncelikli
+- Tarih: 2026-07-20 · Durum: KABUL (S-2 kullanıcı kararı, 2026-07-20 — revize edilmiş haliyle)
+- Seçenekler ve analiz: 02 §C1.
+- Sonuç: hibrit slot sistemi + yalnızca çok nadir mutasyonlarda FullForm. Katalog `slot` alanı; ilerleme Luck/Speed/Storage ekseninde. Mutasyonlar temel olarak görünüm, koleksiyon, prestij, nadirlik ve sosyal gösterim sağlar.
+- REVİZYON (S-2): "güç veren mutation ASLA olmaz" hükmü kaldırıldı. İleride bazı mutasyonlara **kontrollü gameplay etkileri** verilmesi ihtimali yasak değildir; ancak böyle bir etki YALNIZCA açık bir tasarım kararı + ekonomi dengesi incelemesi + yeni ADR ile eklenebilir. Varsayılan durum kozmetiktir; 0.1-0.5 kapsamında hiçbir mutation gameplay etkisi taşımaz.
+- Geri dönüş: gameplay etkisi eklenirse ekonomi/denge incelemesi zorunlu; inceleme olmadan katalogda `gameplayEffect` benzeri alan açılamaz.
+
+## ADR-003 — Rig: R15 + HumanoidDescription; yıkıcı olmayan görsel katman
+- Tarih: 2026-07-20 · Durum: KABUL (2026-07-20 genel plan onayı)
+- Bağlam: 03 §D5. MeshPart replacement kırılganlığı vs üretim gücü.
+- Sonuç: 0.1-0.5'te body part replacement yasak; FullForm placeholder tekniği shell+şeffaflık.
+- Açık alt karar (ADR-003-R1, 0.6 başı): FullForm final tekniği.
+- Geri dönüş: R15 katman tekniği 0.2 testlerinde animasyon bozarsa alternatif (yalnız accessory + scale) daraltması.
+
+## ADR-004 — Persistence: ProfileStore (vendorlanmış)
+- Tarih: 2026-07-20 · Durum: KABUL (2026-07-20 genel plan onayı; kütüphane kesinleşmesi 0.2 başı, MRNG-020)
+- Seçenekler: ProfileStore / özel wrapper. Analiz: 03 §D7.
+- Neden: session locking + kanıtlanmış üretim geçmişi; özel wrapper'ın edge-case maliyeti 0.2 bütçesini aşar. Lisans: MIT. Lock-in düşük (düz tablo şema).
+- Geri dönüş: kütüphane bakımsız kalırsa şema taşınarak wrapper yazılır (veri formatı bağımsız).
+
+## ADR-005 — RNG: tamsayı weight, katman-önce-seçim, sabit modifier zinciri
+- Tarih: 2026-07-20 · Durum: KABUL (2026-07-20 genel plan onayı)
+- Analiz: 03 §D8. Gösterilen odds = gerçek odds ilkesinin yapısal güvencesi: UI ve seçim aynı fonksiyon ailesinden.
+- Geri dönüş: yok (etik ilke); yalnızca zincire yeni halka eklenmesi ADR gerektirir.
+
+## ADR-006 — Framework kullanılmaması (Knit vb. yok)
+- Tarih: 2026-07-20 · Durum: KABUL (2026-07-20 genel plan onayı)
+- Neden: ölçek küçük; açık `init/start` sıralaması hata ayıklamada üstün; bağımlılık riski sıfır.
+- Geri dönüş: servis sayısı >15 ve yaşam döngüsü karmaşası kanıtlanırsa yeniden değerlendirme.
+
+## ADR-007 — Trading/gifting 0.x kapsamı dışı
+- Tarih: 2026-07-20 · Durum: KABUL (2026-07-20 genel plan onayı)
+- Neden: dupe/dolandırıcılık yüzeyi (T-08) alpha öncesi taşınamaz; ekonomi önce tek-oyuncu döngüsünde kanıtlanmalı.
+- Geri dönüş: post-launch, ayrı threat model + escrow tasarımıyla YENİ ADR.
+
+## ADR-008 — Monetization: teknik temel 0.5, ürün oluşturma yalnız kullanıcı talimatıyla
+- Tarih: 2026-07-20 · Durum: İPTAL — yerine ADR-011 (S-4 kullanıcı kararı, 2026-07-20)
+- İlkeler: 02 §C6 (kalıcı luck satışı RED dahil) — bu ilkeler S-4 ile GEÇERSİZ kılındı.
+- Korunan kısım: "ürün oluşturma yalnız kullanıcı talimatıyla" kuralı ADR-011'de devam eder.
+
+## ADR-009 — Sürüm disiplini: 0.1-0.5 teknik / 0.6 presentation; görsel agent kilidi
+- Tarih: 2026-07-20 · Durum: KABUL (kullanıcı talimatının doğrudan kaydı)
+- Sonuç: CLAUDE.md'de zorunlu kural; hook freeze 0.5 çıkış kriteri; 0.6'ya severity high/critical borç taşınamaz.
+
+## ADR-010 — Analytics: yerleşik AnalyticsService, üçüncü taraf HTTP yok (0.x)
+- Tarih: 2026-07-20 · Durum: KABUL (2026-07-20 genel plan onayı)
+- Neden: HttpEnabled kapalı kalabilir; privacy yüzeyi dar; kurulum maliyeti sıfır. Analiz: 03 §D10.
+- Geri dönüş: panel yetersizliği kanıtlanırsa post-launch değerlendirme.
+
+## ADR-011 — Monetization modeli: P2W'ye açık, kalıcı Luck satışı ONAYLI, config-driven değerler
+- Tarih: 2026-07-20 · Durum: KABUL (S-4 kullanıcı kararı — ADR-008'in yerine geçer)
+- Bağlam: Kullanıcı, 02 §C6'daki "kalıcı luck satışı RED" ve "potion tavanı ×2" ilkelerini geçersiz kıldı.
+- Karar:
+  - Oyun pay-to-win / pay-to-progress unsurları içerebilir. Kalıcı Luck avantajı satışı ONAYLI.
+  - Desteklenmesi gereken ürün contract'ları (0.5 teknik temeli genişletilebilir hazırlanır): Permanent Luck Gamepass, Roll Speed Gamepass, Storage Gamepass, Auto Roll Gamepass, Premium Pass, Seasonal Pass, Temporary Boost Products (Luck potion/boost), Currency Products (premium para birimi), Starter Bundle, Limited-Time Products, özel kozmetikler, title/aura/sosyal prestij ödülleri, pass içi kalıcı+geçici progression ödülleri.
+  - **Değerler şimdi belirlenmez ve gameplay koduna HARDCODE EDİLMEZ**; ayrı economy/monetization config dosyalarından yönetilir.
+  - **Luck hesaplama contract'ı** açıkça tanımlanmalıdır: Base Luck, Progression Luck, Permanent Gamepass Luck, Temporary Boost Luck, Premium Pass Luck, Event Luck, Pity etkisi, stack sırası, toplama/çarpma kuralları, soft/hard cap (varsa), server tarafındaki nihai Luck hesaplama fonksiyonu. Luck avantajları birbiriyle KURALLI biçimde stack olur.
+  - **Güvenlik:** nihai roll sonucu tamamen server-authoritative; client Luck değerini, satın alma sahipliğini, roll sonucunu veya ödülü belirleyemez. Gamepass sahipliği server'da doğrulanır. Developer Product işlemleri idempotent; ProcessReceipt replay'de ikinci kez ödül vermez; receipt geçmişi güvenli/kalıcı tutulur — güvensiz LRU budamasıyla eski receipt yeniden kullanılabilir hâle GELEMEZ.
+  - Premium/sezonluk pass tam içeriği sonra kararlaştırılır; şimdilik mimari, veri modeli, ödül claim güvenliği ve genişletilebilir contract hazırlanır.
+  - Korunan kural (ADR-008'den): GamePass/Developer Product OLUŞTURMA yalnız açık kullanıcı talimatıyla.
+- Etki: 02 §C6 bu ADR ile revize edilmiş sayılır; MRNG-051 ürün tablosu bu contract listesine göre yazılır.
+- Geri dönüş: ürün listesi genişletilebilir; ilke değişikliği yine kullanıcı kararı + ADR ister.
+
+## ADR-012 — Publish planı: MRNG-001/002 sonrası geliştirme amaçlı publish; public release YOK
+- Tarih: 2026-07-20 · Durum: KABUL (S-1 kullanıcı kararı)
+- Karar: Önce MRNG-001 (git/GitHub) ve MRNG-002 (build/deploy) tamamlanır. Git deposu, ilk güvenli commit, place yedeği ve doğrulanmış deploy akışı kurulmadan gameplay implementasyonuna BAŞLANMAZ. Bu ön koşullar tamamlandıktan sonra oyun, geliştirme + MarketplaceService + DataStore testleri amacıyla publish EDİLEBİLİR (kullanıcının ayrı publish talimatıyla). Public release yapılmaz.
+- Etki: CLAUDE.md publish yasağı "geliştirme amaçlı publish, kullanıcı talimatıyla" istisnasını içerir; 0.2 DataStore işleri publish sonrası açılır.
+
+## ADR-013 — GitHub: `MutationRNG`, private
+- Tarih: 2026-07-20 · Durum: KABUL (S-6 kullanıcı kararı)
+- Karar: Repository adı `MutationRNG`, görünürlük private. Branch stratejisi: `main` tek kalıcı branch (solo geliştirme); sürüm kapıları ve task tamamlarında commit; riskli/deneysel işler kısa ömürlü `feature/mrng-xxx` branch'lerinde yapılıp `main`'e merge edilir. Rollback: git revert + son sürüm place kopyası. Detay: `docs/GIT_WORKFLOW.md`.
+
+## ADR-014 — NotebookLM: uzun vadeli planlama hafızası + kanonik handoff belgesi
+- Tarih: 2026-07-20 · Durum: KABUL (kullanıcı talimatının doğrudan kaydı)
+- Karar: NotebookLM projenin aşamalar arası devir sistemi olarak kullanılır. Her milestone sonunda `docs/handoffs/CURRENT_HANDOFF.md` (tek kanonik handoff) güncellenir; her task sonunda NotebookLM için hazır prompt üretilir. NotebookLM'e ham repo dump/kod tabanı/sohbet geçmişi YÜKLENMEZ; kaynaklar: planning README, ilgili sürüm planı, task listesi, risk register, validation raporu, karar kayıtları, task raporları, contract/architecture belgeleri, CLAUDE.md.
+- Hiyerarşi: NotebookLM önerisi planning belgeleriyle çelişirse planning belgeleri + açık kullanıcı kararları ÜSTÜNDÜR. NotebookLM yeni kapsam icat edemez, 0.6 sınırlarını değiştiremez; belgelerde olmayan mimari değişiklik kullanıcı onayı olmadan uygulanamaz.
+- Token disiplini: yeni task başında minimum okuma sırası: CLAUDE.md → CURRENT_HANDOFF.md → ilgili task belgesi → ilgili contract/architecture belgesi → (gerekirse) risk register/validation ilgili bölümü. Güvenlik, veri kaybı, ödeme, receipt, DataStore migration, networking contract veya source-of-truth konularında handoff özeti yetersizse kanonik belge okunur.

@@ -1,0 +1,33 @@
+# --- Roblox place dosyaları (world source-of-truth git DIŞINDA tutulur; ADR-001) ---
+*.rbxl
+*.rbxlx
+*.rbxl.lock
+*.rbxlx.lock
+*.rbxm
+*.rbxmx
+
+# Place yedekleri ve build çıktıları (ADR-001: builds/ git'e girmez)
+/builds/
+
+# --- Gizli bilgiler / yerel dosyalar ---
+cookies.txt
+*.cookies
+.env
+.env.*
+.claude/settings.local.json
+
+# --- Rojo / araç çıktıları (ileride 0.3 Rojo kapısı için) ---
+/sourcemap.json
+/Packages/
+/DevPackages/
+
+# --- OS / editör ---
+Thumbs.db
+Desktop.ini
+.DS_Store
+*.swp
+~$*
+
+# --- Log / geçici ---
+*.log
+*.tmp

@@ -1,0 +1,16 @@
+# Luau kaynakları her platformda LF: Studio Source ile bayt-eşitlik doğrulaması
+# (docs/DEPLOY.md round-trip kuralı) CRLF farkına takılmasın.
+*.luau text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+
+# PowerShell scriptleri Windows'ta CRLF kalabilir
+*.ps1 text eol=crlf
+
+# Binary
+*.rbxl binary
+*.rbxlx binary
+*.rbxm binary
+*.docx binary
+*.png binary
+*.jpg binary
