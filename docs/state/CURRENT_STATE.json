@@ -1,0 +1,21 @@
+{
+  "productVersion": "0.2 TAMAMLANDI (QA onaylandi) - 0.3 icin kullanici onayi bekleniyor",
+  "currentObjective": "0.3 kapsami icin kullanici onayi bekleniyor; su an aktif gelistirme yok",
+  "activeTask": null,
+  "completedInCurrentVersion": [
+    "InventoryService + EquipService (MRNG-023/024)",
+    "Rejoin race-condition QA duzeltmesi (GetProfileState RemoteFunction, DataService.hasResolvedSession)",
+    "Gercek DataStore testleri: equip/unequip/ownership/incompatibleWith/FullForm/rejoin 9/9 PASS"
+  ],
+  "criticalDecisions": [
+    "ADR-012: publish yalniz kullanici talimatiyla, public release yok",
+    "ADR-017: token-minimum lean executor, sürüm-ici otomatik ilerleme, CURRENT_STATE.json minimum durum"
+  ],
+  "requiredApprovals": [
+    "0.3'e gecis onayi"
+  ],
+  "blockers": [],
+  "lastVerifiedCommit": "00f5326407797ac6ea628586ab2d78c9ee7b2360",
+  "nextAction": "Kullanici 0.3 kapsamini onaylayinca NotebookLM'den sürüm talimati al",
+  "notebookLastSyncedAt": "2026-07-20"
+}

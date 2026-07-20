@@ -1,4 +1,5 @@
 {
+  "_status": "ARCHIVED (ADR-017, 2026-07-20) — bu dosya artik guncel state degildir, bkz. docs/state/CURRENT_STATE.json. Yalniz tarihsel kayit olarak tutuluyor, varsayilan olarak okunmaz.",
   "project": "MutationRNG",
   "currentVersion": "0.2 TAMAMLANDI (kullanıcı QA onayı alındı, düzeltme uygulandı)",
   "lastCompletedTask": "MRNG-023/024 + QA duzeltmesi (rejoin ilk-state race condition duzeltildi: GetProfileState RemoteFunction + DataService.hasResolvedSession)",

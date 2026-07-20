@@ -1,5 +1,10 @@
 # Mutation RNG — Planlama Belgeleri İndeksi
 
+> **ARŞİV (ADR-017, 2026-07-20):** Bu klasördeki tüm belgeler (bu dosya dahil) varsayılan
+> olarak oturum başında OKUNMAZ. Güncel görev bağlamı: NotebookLM'in sürüm talimatı +
+> `docs/state/CURRENT_STATE.json`. Buradaki belgeler yalnız kullanıcı açıkça isterse veya
+> somut bir çelişki çözülmesi gerekiyorsa açılır. Silinmedi, yalnız okuma kapsamı dışında.
+
 **Current version: Planning / Pre-0.1 → 0.1 hazırlık (MRNG-001/002 yetkili)**
 Son güncelleme: 2026-07-20
 Onay durumu: **PLAN ONAYLANDI (2026-07-20)** — kullanıcı planlama paketini ve validation sonuçlarını genel olarak onayladı; S-1/S-2/S-4/S-6 karara bağlandı (ADR-011..014). Şimdilik yalnızca MRNG-001 ve MRNG-002 için implementasyon yetkisi verildi; gameplay implementasyonu bu ikisi doğrulanmadan başlamaz.
