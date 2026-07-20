@@ -1,8 +1,9 @@
-# CURRENT_HANDOFF — NotebookLM Ingestion Index + Task Durum Göstergesi
+# CURRENT_HANDOFF — İnsan-Okur İndeks / Kurtarma Özeti
 
-> **ADR-015:** Bu dosya Claude için zorunlu başlangıç okuması DEĞİLDİR. Yalnızca (a) NotebookLM
-> kaynak senkron listesi, (b) güncel task durum göstergesi ve (c) acil kurtarma/audit girişidir.
-> Task bağlamı NotebookLM execution packet'ından alınır.
+> **ADR-016:** Bu dosya Claude için zorunlu başlangıç okuması DEĞİLDİR ve büyüyen hafıza
+> dosyası olarak kullanılmaz. Yalnızca insan tarafından okunabilir indeks + kurtarma özetidir.
+> Makine-okunur durum: `docs/state/PROJECT_STATE.json`. Task bağlamı: NotebookLM execution
+> packet'ı. Teknik gerçeklik kaynağı: repository + commit geçmişi + test sonuçları.
 
 ## Durum Göstergesi
 
@@ -28,12 +29,13 @@ Not defteri: "Mutation RNG - Master Plan" (id: 9bdffb2e-6d36-43f4-a1e8-aa97b33b2
 
 | Kaynak | Yüklenen sürüm |
 |---|---|
-| CLAUDE.md | 2026-07-20 (ADR-015 sonrası güncel sürüm yüklendi) |
+| CLAUDE.md | 2026-07-20 (ADR-016 sonrası güncel sürüm yüklendi) |
 | docs/planning/README.md | 2026-07-20 |
 | 03_TECHNICAL_ARCHITECTURE_OPTIONS.md | 2026-07-20 |
 | 06_VERSION_ROADMAP_0_1_TO_0_6.md | 2026-07-20 |
 | 07_IMPLEMENTATION_BACKLOG.md | 2026-07-20 |
-| 10_DECISION_LOG.md | 2026-07-20 (ADR-015 sonrası güncel sürüm yüklendi) |
+| 10_DECISION_LOG.md | 2026-07-20 (ADR-016 sonrası güncel sürüm yüklendi) |
+| PROJECT_STATE.json | 2026-07-20 (text kaynağı olarak) |
 | 12_RISK_REGISTER.md | 2026-07-20 |
 | 13_PLAN_VALIDATION_REPORT.md | 2026-07-20 |
 | MRNG-001_COMPLETION.md | 2026-07-20 |

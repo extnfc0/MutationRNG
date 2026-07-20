@@ -1,0 +1,20 @@
+{
+  "project": "MutationRNG",
+  "currentVersion": "pre-0.1",
+  "lastCompletedTask": "MRNG-002",
+  "nextPlannedTask": "MRNG-003",
+  "nextTaskAuthorized": false,
+  "repositoryHead": "PENDING_COMMIT",
+  "branch": "main",
+  "remote": "https://github.com/extnfc0/MutationRNG",
+  "buildStatus": "pass",
+  "testStatus": "pass",
+  "deployStatus": "roundtrip_verified_no_permanent_deploy",
+  "studioSynced": true,
+  "placePublished": false,
+  "placeId": 0,
+  "dataStoreWritten": false,
+  "placeBackup": "builds/Place1_pre_0_1.rbxl",
+  "notebookUpdatedThroughTask": "MRNG-002",
+  "lastUpdatedAt": "2026-07-20T02:49:13Z"
+}
