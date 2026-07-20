@@ -26,6 +26,8 @@ export type Handles = {
 	shardsLabel: TextLabel,
 	upgradeButtons: { [string]: TextButton },
 	oddsFrame: ScrollingFrame,
+	collectionHeader: TextLabel,
+	collectionFrame: ScrollingFrame,
 	inventoryFrame: ScrollingFrame,
 	onInventoryItemClick: (mutationId: string) -> (), -- RollController tarafından atanır (equip/unequip)
 	onInventoryItemSalvage: (mutationId: string) -> (), -- MRNG-030: sağ tık = salvage niyeti
@@ -59,8 +61,8 @@ function UIController.build(
 
 	local main = Instance.new("Frame")
 	main.Name = "Main"
-	main.Size = UDim2.new(0, 340, 0, 620)
-	main.Position = UDim2.new(0, 16, 0.5, -310)
+	main.Size = UDim2.new(0, 340, 0, 780)
+	main.Position = UDim2.new(0, 16, 0.5, -390)
 	main.BackgroundColor3 = Color3.fromRGB(24, 24, 24)
 	main.BackgroundTransparency = 0.1
 	main.Parent = screenGui
@@ -172,9 +174,35 @@ function UIController.build(
 	oddsLayout.SortOrder = Enum.SortOrder.LayoutOrder
 	oddsLayout.Parent = oddsFrame
 
+	local collectionHeader = Instance.new("TextLabel")
+	collectionHeader.Name = "CollectionHeader"
+	collectionHeader.LayoutOrder = upgradeOrder + 3
+	collectionHeader.Size = UDim2.new(1, 0, 0, 20)
+	collectionHeader.BackgroundTransparency = 1
+	collectionHeader.Font = Enum.Font.SourceSansBold
+	collectionHeader.TextSize = 14
+	collectionHeader.TextColor3 = Color3.fromRGB(200, 200, 200)
+	collectionHeader.TextXAlignment = Enum.TextXAlignment.Left
+	collectionHeader.Text = `Collection (0/{MutationCatalog.TOTAL_COUNT} keşfedildi)`
+	collectionHeader.Parent = main
+
+	local collectionFrame = Instance.new("ScrollingFrame")
+	collectionFrame.Name = "CollectionList"
+	collectionFrame.LayoutOrder = upgradeOrder + 4
+	collectionFrame.Size = UDim2.new(1, 0, 0, 140)
+	collectionFrame.BackgroundTransparency = 1
+	collectionFrame.ScrollBarThickness = 4
+	collectionFrame.CanvasSize = UDim2.new(0, 0, 0, 0)
+	collectionFrame.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	collectionFrame.Parent = main
+
+	local collectionLayout = Instance.new("UIListLayout")
+	collectionLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	collectionLayout.Parent = collectionFrame
+
 	local inventoryHeader = Instance.new("TextLabel")
 	inventoryHeader.Name = "InventoryHeader"
-	inventoryHeader.LayoutOrder = upgradeOrder + 3
+	inventoryHeader.LayoutOrder = upgradeOrder + 5
 	inventoryHeader.Size = UDim2.new(1, 0, 0, 20)
 	inventoryHeader.BackgroundTransparency = 1
 	inventoryHeader.Font = Enum.Font.SourceSansBold
@@ -186,7 +214,7 @@ function UIController.build(
 
 	local inventoryFrame = Instance.new("ScrollingFrame")
 	inventoryFrame.Name = "InventoryList"
-	inventoryFrame.LayoutOrder = upgradeOrder + 4
+	inventoryFrame.LayoutOrder = upgradeOrder + 6
 	inventoryFrame.Size = UDim2.new(1, 0, 0, 140)
 	inventoryFrame.BackgroundTransparency = 1
 	inventoryFrame.ScrollBarThickness = 4
@@ -204,6 +232,8 @@ function UIController.build(
 		shardsLabel = shardsLabel,
 		upgradeButtons = upgradeButtons,
 		oddsFrame = oddsFrame,
+		collectionHeader = collectionHeader,
+		collectionFrame = collectionFrame,
 		inventoryFrame = inventoryFrame,
 		onInventoryItemClick = onInventoryItemClick,
 		onInventoryItemSalvage = onInventoryItemSalvage,
@@ -253,6 +283,30 @@ function UIController.setProgression(handles: Handles, progression: { [string]: 
 			button.Text = `{upgradeId} Lv.{level} — {cost} Shards`
 		end
 	end
+end
+
+-- MRNG-033: koleksiyon dizini. TÜM katalog gösterilir — keşfedilmemiş kayıtlar "???" ile
+-- gizlenir (ad/rarity spoiler değil), keşfedilenler gerçek isim+rarity ile. collectionDiscovered
+-- inventory'den BAĞIMSIZ (salvage ile envanterden düşse bile keşif kalıcıdır).
+function UIController.setCollection(handles: Handles, collectionDiscovered: { [string]: boolean })
+	for _, child in handles.collectionFrame:GetChildren() do
+		if child:IsA("TextLabel") then
+			child:Destroy()
+		end
+	end
+	local discoveredCount = 0
+	local order = 0
+	for _, entry in MutationCatalog.Entries do
+		order += 1
+		if collectionDiscovered[entry.id] == true then
+			discoveredCount += 1
+			local tier = RarityConfig.ById[entry.rarityId]
+			makeListRow(handles.collectionFrame, order, `{entry.displayName} ({entry.rarityId})`, tier.color)
+		else
+			makeListRow(handles.collectionFrame, order, "??? (henüz keşfedilmedi)", Color3.fromRGB(90, 90, 90))
+		end
+	end
+	handles.collectionHeader.Text = `Collection ({discoveredCount}/{MutationCatalog.TOTAL_COUNT} keşfedildi)`
 end
 
 -- Envanter satırları tıklanabilir (equip/unequip). equipped: slot -> mutationId (server'ın

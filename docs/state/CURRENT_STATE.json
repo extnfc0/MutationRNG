@@ -1,15 +1,14 @@
 {
-  "productVersion": "0.3 devam ediyor (kullanici onayladi) - MRNG-030/031/032 tamamlandi (Mock testle dogrulandi)",
+  "productVersion": "0.3 devam ediyor (kullanici onayladi) - MRNG-030/031/032/033 tamamlandi (Mock testle dogrulandi)",
   "currentObjective": "0.3: Ekonomi/Progression/Sosyal Cekirdek (MRNG-030..037)",
-  "activeTask": "MRNG-032 TAMAMLANDI. Sirada MRNG-033 Collection Index UI listesi (backend zaten var) veya MRNG-034 SocialService.announce.",
+  "activeTask": "MRNG-033 TAMAMLANDI. Sirada MRNG-034 SocialService.announce (Epic+ duyuru, 1/sn throttle + coalescing).",
   "completedInCurrentVersion": [
     "MRNG-030 EconomyService: salvage, EconomyConfig, SalvageRequest/Result, Validators T-06/T-11, ProfileSync genisletildi. Acceptance PASS.",
     "MRNG-031 ProgressionService: Luck/RollSpeed/Storage upgrade hatlari, PurchaseUpgradeRequest/Result. Acceptance PASS (tavan + yetersiz bakiye redleri).",
-    "MRNG-032 Luck->RNG baglama: LuckMath.luau (D8 onbellekli tablo, rank bazli luck bonus formulu), RNGEngine.roll(luckLevel)/RNGShared.getAllOdds(luckLevel) AYNI kaynaktan besleniyor, RollService luckLevel'i DataService'ten okuyup engine'e geciriyor, client odds listesi Luck degisince yeniden ciziliyor (UIController.setOdds)",
-    "MRNG-032 acceptance PASS: deterministik LuckMath dogrulamasi (Common %60->%49.1, Legendary %0.5->%1.06 @ Lv.20), izole RNGEngine 20k roll istatistigi teorikle uyumlu, tam entegrasyon (DataService.progression.luckLevel->RollService->RNGEngine) 3000 roll ile dogrulandi (%1.17 legendary, beklenen %1.06)",
-    "MRNG-033 kismi: InventoryService.addMutation collectionDiscovered isaretliyor (UI listesi henuz yok)",
-    "Client: shards etiketi, sag-tik salvage, 3 upgrade butonu, Luck'a duyarli odds listesi",
-    "Test altyapisi: DataService._debugStartMockSession + DevTools.startMockSession - gercek DataStore session-lock riski acikken (0.2 Test 6) ekonomi/progression/RNG servislerini Mock-backed gercek Player session'i ile uctan uca test etmeyi saglar"
+    "MRNG-032 Luck->RNG baglama: LuckMath.luau (D8 onbellekli tablo), RNGEngine/RNGShared AYNI kaynaktan besleniyor. Acceptance PASS (istatistiksel + tam entegrasyon dogrulandi).",
+    "MRNG-033 Collection Index UI: UIController.setCollection - TUM katalog gosterilir, kesfedilmemis kayitlar '???' ile gizlenir, kesfedilenler gercek isim+rarity ile. Acceptance PASS: bir mutation'in TUM kopyalari salvage edilse bile collectionDiscovered true kaliyor (envanter 0'a dustu, collection kalici kaldi)",
+    "Client: shards etiketi, sag-tik salvage, 3 upgrade butonu, Luck'a duyarli odds listesi, collection dizini listesi",
+    "Test altyapisi: DataService._debugStartMockSession + DevTools.startMockSession - gercek DataStore session-lock riski acikken (0.2 Test 6) ekonomi/progression/RNG/collection servislerini Mock-backed gercek Player session'i ile uctan uca test etmeyi saglar"
   ],
   "criticalDecisions": [
     "ADR-012: publish yalniz kullanici talimatiyla, public release yok",
@@ -21,7 +20,7 @@
     "Gercek DataStore StartSessionAsync bu oturumda cozulmedi (0.2'den kalma acik risk, commit 54c85fa) - Mock-backed test yoluyla calisildi, calisan koda etkisi yok.",
     "Play test oturumlarinda Main.server.luau'nun init() zincirini otomatik calistirmadigi tekrar gozlemlendi (her yeni Play oturumunda servis init()'leri elle cagrilarak dogrulandi, hepsi hatasiz calisti) - muhtemelen MCP otomasyon/Play gecis zamanlamasina ozgu; 0.2'de gercek insan Play testinde ayni servisler UI uzerinden calisti. Kullanicinin bir sonraki manuel Studio Play testinde bunu dogrulamasi onerilir."
   ],
-  "lastVerifiedCommit": "c331f59795d120f5c358afb7132640201fc94e43",
-  "nextAction": "MRNG-033 (Collection Index UI) veya MRNG-034 (SocialService.announce) implementasyonuna devam et",
+  "lastVerifiedCommit": null,
+  "nextAction": "MRNG-034 (SocialService.announce) implementasyonuna devam et",
   "notebookLastSyncedAt": "2026-07-20"
 }
