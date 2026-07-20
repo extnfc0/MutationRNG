@@ -51,7 +51,7 @@ Uygulanamaz (salt veri/tip modülleri; packet §17 uyarınca).
 PASS (build = src↔Studio bayt-eşitliği; üç modülde kanıtlı).
 
 ## 17. Deploy sonucu
-BAŞARILI ve KALICI: `ReplicatedStorage.Shared.{Types,Config,RarityConfig}` deploy edildi, geri okumayla doğrulandı. Kalıcılık notu: kullanıcının Studio'da Save (Ctrl+S) yapması gerekir (MCP place dosyasına kaydedemez).
+BAŞARILI ve KALICI (verified_and_saved): `ReplicatedStorage.Shared.{Types,Config,RarityConfig}` deploy edildi, geri okumayla doğrulandı; kullanıcı Studio'da manuel Save yaptı (2026-07-20) — Place1.rbxl dosya boyutu 60046→64180 bayt, mtime güncellendi (dosya sisteminden teyitli). placeFilePersisted=true.
 
 ## 18. Başarısız kontroller
 Yok. (Gecikme: Studio'yu iki otomatik başlatma denemesi süreç ölümüyle sonuçlandı; kullanıcı Studio'yu elle açtı.)
@@ -60,13 +60,13 @@ Yok. (Gecikme: Studio'yu iki otomatik başlatma denemesi süreç ölümüyle son
 Yok.
 
 ## 20. Açık riskler
-Kullanıcı Studio'yu kaydetmeden kapatırsa deploy edilen instance'lar place'e yansımaz (src source-of-truth olduğundan yeniden deploy ile telafi edilir; veri kaybı yok). tierWeight kalibrasyonu geçicidir — MRNG-010 simülasyonu ve playtest ile doğrulanacak. Packet'ın rollback önerisi (`git reset --hard`) kanonik GIT_WORKFLOW ile çelişiyordu; ADR-016 öncelik sırası gereği kanonik kural uygulandı (commit öncesi: working tree temizliği; commit sonrası: git revert).
+tierWeight kalibrasyonu geçicidir — MRNG-010 simülasyonu ve playtest ile doğrulanacak. Packet'ın rollback önerisi (`git reset --hard`) kanonik GIT_WORKFLOW ile çelişiyordu; ADR-016 öncelik sırası gereği kanonik kural uygulandı (commit öncesi: working tree temizliği; commit sonrası: git revert). (Önceki "Save bekliyor" riski kapandı: place dosyası kaydedildi.)
 
 ## 21. Ertelenen maddeler
 Katman ağırlıklarının nihai kalibrasyonu (MRNG-010 + playtest); MutationCatalog (MRNG-005); duyuru eşiğinin kullanımı (SocialService, 0.3).
 
 ## 22. Studio/repository senkronizasyon durumu
-SENKRON (bayt-eşitlik kanıtlı): Studio'da Shared altında 3 modül = src'deki 3 dosya. DeployCheck.luau kasıtlı olarak deploy edilmemiş durumda (yalnız src'de). Save bekliyor (bkz. §17).
+SENKRON (bayt-eşitlik kanıtlı): Studio'da Shared altında 3 modül = src'deki 3 dosya; studioSessionSynced=true, placeFilePersisted=true (manuel Save teyitli). DeployCheck.luau kasıtlı olarak deploy edilmemiş durumda (yalnız src'de).
 
 ## 23. Place publish durumu
 Publish EDİLMEDİ (PlaceId=0).
@@ -82,7 +82,7 @@ Hiçbir veri yazılmadı.
 - Backlog task-özel kriteri "--!strict": **PASS**
 
 ## 26. PROJECT_STATE.json güncelleme özeti
-lastCompletedTask=MRNG-003; nextPlannedTask=MRNG-004 (nextTaskAuthorized=false); stateBasedOnCommit=4dcc6c2 (state hazırlanmadan önce doğrulanan commit); deployStatus=shared_modules_deployed_byte_verified; studioSynced=true (+Save notu); build/test=pass.
+lastCompletedTask=MRNG-003; nextPlannedTask=MRNG-004 (nextTaskAuthorized=false); stateBasedOnCommit=4dcc6c2 (state hazırlanmadan önce doğrulanan commit); deployStatus=verified_and_saved; studioSessionSynced=true; placeFilePersisted=true; build/test=pass.
 
 ## 27. NotebookLM'e aktarılacak kısa gerçek durum güncellemesi
 "MRNG-003 tamamlandı (base 4dcc6c2): ReplicatedStorage/Shared altında Types/Config/RarityConfig --!strict modülleri oluşturuldu ve Studio'ya bayt-eşitlik kanıtıyla deploy edildi. RarityConfig: 5 katman (Common 6000, Uncommon 2800, Rare 900, Epic 250, Legendary 50; toplam 10000; rank 1..5; Color3; Epic+ announceGlobal). Kabul kriterlerinin tamamı PASS; konsol temiz; publish yok; DataStore yazımı yok. Sıradaki task MRNG-004 veya MRNG-005 (backlog'a göre MRNG-004 bağımsız/XS) — kullanıcı yetkisi bekliyor."
