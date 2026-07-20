@@ -92,6 +92,8 @@ function RollController.init()
 
 	rollResultEvent.OnClientEvent:Connect(function(payload: any)
 		if payload.success then
+			-- MRNG-037: ilk başarılı roll'da FTUE rehberliğini (glow+ok) kapat.
+			UIController.setFtueHighlight(handles, false)
 			local entry = MutationCatalog.ById[payload.mutationId]
 			local tier = RarityConfig.ById[payload.rarityId]
 			if entry ~= nil and tier ~= nil then
@@ -173,6 +175,10 @@ function RollController.init()
 			UIController.setProgression(handles, initialState.progression)
 			UIController.setOdds(handles, initialState.progression.luckLevel)
 			UIController.setCollection(handles, initialState.collectionDiscovered)
+			-- MRNG-037: envanteri boş olan (hiç roll yapmamış) yeni oyunculara FTUE rehberliği göster.
+			if #initialState.inventory == 0 then
+				UIController.setFtueHighlight(handles, true)
+			end
 		end
 	end)
 end

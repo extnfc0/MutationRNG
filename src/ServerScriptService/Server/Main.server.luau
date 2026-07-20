@@ -3,6 +3,7 @@
 
 local AnalyticsService = require(script.Parent.Services.AnalyticsService)
 local DataService = require(script.Parent.Services.DataService)
+local FTUEService = require(script.Parent.Services.FTUEService)
 local ProfileSync = require(script.Parent.Services.ProfileSync)
 local EquipService = require(script.Parent.Services.EquipService)
 local RollService = require(script.Parent.Services.RollService)
@@ -15,6 +16,9 @@ AnalyticsService.start()
 
 DataService.init()
 DataService.start()
+
+FTUEService.init()
+FTUEService.start()
 
 ProfileSync.init()
 

@@ -17,6 +17,7 @@ local DataService = require(script.Parent.DataService)
 local InventoryService = require(script.Parent.InventoryService)
 local ProfileSync = require(script.Parent.ProfileSync)
 local AnalyticsService = require(script.Parent.AnalyticsService)
+local FTUEService = require(script.Parent.FTUEService)
 
 local EquipService = {}
 
@@ -83,6 +84,11 @@ local function handleEquipRequest(player: Player, ...: any)
 		equipResultEvent:FireClient(player, { success = false, reason = "INCOMPATIBLE", conflictMutationId = conflict })
 		return
 	end
+
+	-- MRNG-037: "first_equip" funnel adımı — bu equip ÖNCESİ equipped tablosu boş muydu
+	-- (hayattaki ilk equip).
+	local wasEquippedEmpty = next(data.equipped) == nil
+	FTUEService.markFirstEquip(player, wasEquippedEmpty)
 
 	-- Slot exclusivity: ayni slotta yalniz 1 mutation (yeni deger eskisinin UZERINE yazar).
 	DataService.enqueue(player, function()

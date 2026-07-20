@@ -14,6 +14,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local DataService = require(script.Parent.DataService)
+local FTUEService = require(script.Parent.FTUEService)
 
 local ProfileSync = {}
 
@@ -72,6 +73,9 @@ function ProfileSync.init()
 			end
 			task.wait(0.1)
 		end
+		-- MRNG-037: client ilk state'i çekti — "roll zone'a giriş" (UI hazır, roll butonu
+		-- görünür) funnel adımının 0.3'teki en yakın karşılığı.
+		FTUEService.markRollZoneEntered(player)
 		local payload = buildPayload(player)
 		if payload ~= nil then
 			return payload

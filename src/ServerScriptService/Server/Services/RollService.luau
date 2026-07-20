@@ -19,6 +19,7 @@ local InventoryService = require(script.Parent.InventoryService)
 local ProfileSync = require(script.Parent.ProfileSync)
 local SocialService = require(script.Parent.SocialService)
 local AnalyticsService = require(script.Parent.AnalyticsService)
+local FTUEService = require(script.Parent.FTUEService)
 
 local RollService = {}
 
@@ -66,6 +67,11 @@ local function afterRoll(player: Player, mutation: Types.Mutation, luckLevel: nu
 	local session = getOrCreateSession(player)
 	local tier = RarityConfig.ById[mutation.rarityId]
 	local isRare = tier ~= nil and tier.announceGlobal
+
+	-- MRNG-037: "first_roll" funnel adımı — bu roll ÖNCESİ envanter boş muydu (hayattaki ilk roll).
+	local preRollData = DataService.getData(player)
+	local wasInventoryEmpty = preRollData ~= nil and #preRollData.inventory == 0
+	FTUEService.markFirstRoll(player, wasInventoryEmpty)
 
 	InventoryService.addMutation(player, mutation.id)
 

@@ -4,6 +4,7 @@
 -- Yalnızca yerel cila/state binding; oyun mantığı içermez (D2: UIController).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 local RarityConfig = require(ReplicatedStorage.Shared.RarityConfig)
 local MutationCatalog = require(ReplicatedStorage.Shared.MutationCatalog)
 local RNGShared = require(ReplicatedStorage.Shared.RNGShared)
@@ -30,6 +31,8 @@ export type Handles = {
 	collectionFrame: ScrollingFrame,
 	inventoryFrame: ScrollingFrame,
 	announceBanner: TextLabel,
+	ftueGlow: UIStroke,
+	ftueArrow: TextLabel,
 	onInventoryItemClick: (mutationId: string) -> (), -- RollController tarafından atanır (equip/unequip)
 	onInventoryItemSalvage: (mutationId: string) -> (), -- MRNG-030: sağ tık = salvage niyeti
 }
@@ -105,6 +108,28 @@ function UIController.build(
 	rollButton.BackgroundColor3 = Color3.fromRGB(66, 133, 244)
 	rollButton.TextColor3 = Color3.new(1, 1, 1)
 	rollButton.Parent = main
+
+	-- MRNG-037: FTUE rehberliği — yeni oyuncu ilk roll'unu yapana kadar Roll butonunda parlayan
+	-- glow (UIStroke) + üstünde "↓" oku (placeholder sunum, ADR-009). RollController, ilk state
+	-- boş envanterse gösterir; ilk roll sonucunda gizler.
+	local ftueGlow = Instance.new("UIStroke")
+	ftueGlow.Name = "FtueGlow"
+	ftueGlow.Thickness = 3
+	ftueGlow.Color = Color3.fromRGB(255, 215, 0)
+	ftueGlow.Enabled = false
+	ftueGlow.Parent = rollButton
+
+	local ftueArrow = Instance.new("TextLabel")
+	ftueArrow.Name = "FtueArrow"
+	ftueArrow.Size = UDim2.new(1, 0, 0, 20)
+	ftueArrow.Position = UDim2.new(0, 0, 0, -22)
+	ftueArrow.BackgroundTransparency = 1
+	ftueArrow.Font = Enum.Font.SourceSansBold
+	ftueArrow.TextSize = 16
+	ftueArrow.TextColor3 = Color3.fromRGB(255, 215, 0)
+	ftueArrow.Text = "↓ İlk roll'unu yap!"
+	ftueArrow.Visible = false
+	ftueArrow.Parent = rollButton
 
 	local resultLabel = Instance.new("TextLabel")
 	resultLabel.Name = "ResultLabel"
@@ -252,6 +277,8 @@ function UIController.build(
 		collectionFrame = collectionFrame,
 		inventoryFrame = inventoryFrame,
 		announceBanner = announceBanner,
+		ftueGlow = ftueGlow,
+		ftueArrow = ftueArrow,
 		onInventoryItemClick = onInventoryItemClick,
 		onInventoryItemSalvage = onInventoryItemSalvage,
 	}
@@ -270,6 +297,28 @@ function UIController.showAnnouncement(handles: Handles, text: string)
 			handles.announceBanner.Visible = false
 		end
 	end)
+end
+
+local ftuePulseTween: Tween? = nil
+
+-- MRNG-037: Roll butonundaki glow+ok rehberliğini aç/kapat. Yeni oyuncu ilk roll'a kadar
+-- gösterilir (RollController: initialState.inventory boşsa aç, ilk başarılı roll'da kapat).
+function UIController.setFtueHighlight(handles: Handles, active: boolean)
+	handles.ftueGlow.Enabled = active
+	handles.ftueArrow.Visible = active
+	if active then
+		if ftuePulseTween == nil then
+			ftuePulseTween = TweenService:Create(
+				handles.ftueGlow,
+				TweenInfo.new(0.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+				{ Transparency = 0.6 }
+			)
+		end
+		ftuePulseTween:Play()
+	elseif ftuePulseTween ~= nil then
+		ftuePulseTween:Cancel()
+		handles.ftueGlow.Transparency = 0
+	end
 end
 
 function UIController.setResultText(handles: Handles, text: string, color: Color3)
