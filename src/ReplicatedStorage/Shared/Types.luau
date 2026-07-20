@@ -23,6 +23,13 @@ export type MutationAssets = {
 	texture: number,
 }
 
+export type MutationHooks = {
+	-- HookRegistry'de kayıtlı ID'ler (MRNG-013). API sözleşmesi DEĞİL, kelime hazinesi
+	-- referansı; gerçek event davranışı 0.5'te HookBus ile dondurulur (MRNG-053).
+	reveal: string, -- HookRegistry.RevealHooks üyesi
+	equip: { string }, -- HookRegistry.EquipHooks alt kümesi (boş olabilir)
+}
+
 export type Mutation = {
 	id: string, -- "MUT_*" kalıcı stable ID; asla değişmez
 	displayName: string,
@@ -32,6 +39,7 @@ export type Mutation = {
 	slot: Slot,
 	incompatibleWith: { string }, -- slot dışı özel çakışma listesi (MUT_* ID'leri)
 	assets: MutationAssets,
+	hooks: MutationHooks,
 }
 
 local Types = {}

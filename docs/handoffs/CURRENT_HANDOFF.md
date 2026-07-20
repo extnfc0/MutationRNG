@@ -9,9 +9,9 @@
 
 | Alan | Değer |
 |---|---|
-| Sürüm | 0.1 geliştirme (E2 başladı) |
-| Son tamamlanan task | MRNG-005 (MutationCatalog v1: 14 mutation) — 2026-07-20 |
-| Sonraki task | MRNG-006 — **kullanıcı yetkisi ve NotebookLM execution packet'ı bekliyor** |
+| Sürüm | 0.1 çekirdek döngü TAMAMLANDI (MRNG-001..013) — kullanıcı QA'sı bekliyor |
+| Son tamamlanan task | MRNG-006..013 (RNGEngine/RollService/UI/RollZone/DevTools/araçlar) — 2026-07-20 |
+| Sonraki task | 0.1 QA turu → MRNG-020 (0.2 persistence) veya kullanıcı geri bildirimine göre düzeltmeler |
 | Son commit | bkz. `git log --oneline -1` (bu dosyanın commit'i) |
 | Remote | https://github.com/extnfc0/MutationRNG (private) |
 | Place yedeği | `builds/Place1_pre_0_1.rbxl` (SHA256 BD7DB2CB...75DEB9) |
@@ -25,6 +25,7 @@
 - `docs/handoffs/MRNG-003_COMPLETION.md`
 - `docs/handoffs/MRNG-004_COMPLETION.md`
 - `docs/handoffs/MRNG-005_COMPLETION.md`
+- `docs/handoffs/0.1_CORE_LOOP_COMPLETION.md` (MRNG-006..013 konsolide rapor — yeni otonom protokol)
 
 ## NotebookLM Kaynak Senkron Listesi
 

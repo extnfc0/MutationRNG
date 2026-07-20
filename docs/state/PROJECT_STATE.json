@@ -1,16 +1,18 @@
 {
   "project": "MutationRNG",
-  "currentVersion": "pre-0.1",
-  "lastCompletedTask": "MRNG-005",
-  "nextPlannedTask": "MRNG-006",
-  "nextTaskAuthorized": false,
-  "stateBasedOnCommit": "709a67094a22e4105c7d535029c500976869773d",
+  "currentVersion": "0.1",
+  "lastCompletedTask": "MRNG-006..013 (0.1 core loop: RNGEngine/RNGShared, Validators, RateLimiter, RollService+Remotes, placeholder UI, RollZone FTUE, validate_catalog+rng_simulation, DevTools)",
+  "nextPlannedTask": "0.1 QA + kullanıcı kabul turu",
+  "nextTaskAuthorized": true,
+  "stateBasedOnCommit": "97b41ff809b19b43c7a1aa85beb2c11a366e7db2",
   "stateBasedOnCommitNote": "State dosyasinin hazirlanmasindan hemen once dogrulanan commit. Guncel HEAD icin bağlayici kaynak: git rev-parse HEAD. Bu dosya yalnizca yardimci tutarlilik kontroludur.",
   "repositoryHeadSource": "git rev-parse HEAD",
   "branch": "main",
   "remote": "https://github.com/extnfc0/MutationRNG",
   "buildStatus": "pass",
   "testStatus": "pass",
+  "rngSimulation": "pass (N=1e6, seed=20260720, worst relError=0.0251 on MUT_OBSIDIAN_COLOSSUS within Poisson tolerance)",
+  "rollStabilityTest": "pass (50 DevTools rolls + 1 real roll; inventoryCount=51=rollCount, 0 console error, 0 uncaught pcall)",
   "deployStatus": "verified_and_saved",
   "studioSessionSynced": true,
   "placeFilePersisted": true,
@@ -20,6 +22,6 @@
   "placeBackup": "builds/Place1_pre_0_1.rbxl",
   "rigVerified": "R15",
   "catalogMutationCount": 14,
-  "notebookUpdatedThroughTask": "MRNG-005",
-  "lastUpdatedAt": "2026-07-20T04:22:15Z"
+  "notebookUpdatedThroughTask": "MRNG-013",
+  "lastUpdatedAt": "2026-07-20T16:12:30Z"
 }
