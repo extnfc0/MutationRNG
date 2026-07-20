@@ -1,28 +1,35 @@
 {
-  "productVersion": "0.3 devam ediyor (kullanici onayladi) - MRNG-030..036 tamamlandi (Mock testle dogrulandi)",
-  "currentObjective": "0.3: Ekonomi/Progression/Sosyal Cekirdek (MRNG-030..037)",
-  "activeTask": "MRNG-036 TAMAMLANDI. Sirada MRNG-037 FTUE yonlendirme v1 (son 0.3 gorevi). Kullanici talimati: 037 sonunda 0.3 kapanis + manuel Play testi icin DUR.",
+  "productVersion": "0.3 teknik implementasyonu TAMAMLANDI (MRNG-030..037) - kullanici onayi bekliyor: 0.3 kapanis + manuel Studio Play testi",
+  "currentObjective": "0.3: Ekonomi/Progression/Sosyal Cekirdek (MRNG-030..037) - TUM gorevler tamamlandi",
+  "activeTask": "YOK. Kullanici talimatiyla DURULDU: MRNG-037 tamamlaninca 0.3 kapanis dogrulamalari ve manuel Studio Play testi icin dur (kullanici kendi Play testini yapacak).",
   "completedInCurrentVersion": [
     "MRNG-030..035 - hepsi Acceptance PASS (detaylar onceki commit mesajlarinda).",
-    "MRNG-036 tools/economy_sim.luau: 1 saatlik (3600sn) cooldown-bound ust-sinir senaryo simulasyonu - roll->duplicate salvage (D9 AutoShards varsayimi)->greedy en-ucuz-upgrade satin alma. Deterministik seed=20260721.",
-    "MRNG-036 kalibrasyon: ilk calistirmada TUM upgrade hatlari (Luck/RollSpeed/Storage) 1800 rollde maxlaniyordu (progression trivialize) - EconomyConfig.UPGRADES growth degerleri kalibre edildi (Luck 1.15->1.30, RollSpeed 1.18->1.22, Storage 1.20->1.24). Luck BILEREK cok-oturumlu prestij hatti (bu senaryoda bile maxlanmiyor); RollSpeed/Storage kucuk QoL hatlari oldugundan maxlanabilir kabul edildi.",
-    "MRNG-036 acceptance PASS (final rapor): bakiye_negatif_degil OK (4573), en_az_bir_satin_alma OK (42), luck_prestij_hatti_trivialize_olmadi OK (Lv.17/20), net_akis_hedef_bantta OK (ratio=0.088, bant [-0.05,0.60])",
-    "Client: shards etiketi, sag-tik salvage, 3 upgrade butonu, Luck'a duyarli odds listesi, collection dizini listesi, duyuru banner'i",
+    "MRNG-036 tools/economy_sim.luau + EconomyConfig.UPGRADES kalibrasyonu - Acceptance PASS (bakiye_negatif_degil, en_az_bir_satin_alma, luck_prestij_hatti_trivialize_olmadi, net_akis_hedef_bantta).",
+    "MRNG-037 FTUEService.luau (yeni): funnel spawn->first_roll_zone->first_roll->first_equip, D10 ftue_step event'i, yalniz YENI oyuncular (envanter bos) icin tetiklenir, session-local dedup.",
+    "MRNG-037 entegrasyon: ProfileSync (first_roll_zone=ilk GetProfileState cekilisi), RollService (first_roll=roll-oncesi envanter bos muydu), EquipService (first_equip=equip-oncesi equipped bos muydu), Main.server.luau (FTUEService.init/start bootstrap sirasi).",
+    "MRNG-037 client: UIController Roll butonunda glow(UIStroke)+ok(TextLabel) FTUE rehberligi, TweenService pulse animasyonu; RollController ilk state bos envanterse gosterir, ilk basarili roll'da gizler.",
+    "MRNG-037 test kaniti (Play modu, gercek remote/servis akisi uzerinden, DataService._debugStartMockSession ile yeni-oyuncu senaryosu): monkeypatch ile AnalyticsService.logFtueStep yakalandi - sira dogru (first_roll_zone, first_roll, first_equip), her adim TAM BIR KEZ atesledi, tekrar eden aksiyonlarda (2. zone-entry cagrisi, 2. roll, 2. equip - EquipRequest gercek remote uzerinden FireServer ile) YENIDEN ATESLENMEDI (dedup dogru). Konsolda hicbir safeLog hatasi/warn yok.",
+    "Butun 7 degisen/yeni dosya (FTUEService yeni + ProfileSync/RollService/EquipService/Main/UIController/RollController) Studio deploy sonrasi script_read ile local src/ ile byte-birebir dogrulandi.",
     "Test altyapisi: DataService._debugStartMockSession + DevTools.startMockSession + tools/economy_sim.luau + tools/rng_simulation.luau"
   ],
   "criticalDecisions": [
     "ADR-012: publish yalniz kullanici talimatiyla, public release yok",
     "ADR-017: token-minimum lean executor, sürüm-ici otomatik ilerleme, CURRENT_STATE.json minimum durum",
-    "EconomyConfig.UPGRADES kalibrasyonu (MRNG-036): kod degisikligi degil veri kalibrasyonu, plan onceden yetki vermisti - yeni ADR gerekmedi"
+    "EconomyConfig.UPGRADES kalibrasyonu (MRNG-036): kod degisikligi degil veri kalibrasyonu, plan onceden yetki vermisti - yeni ADR gerekmedi",
+    "MRNG-037: 0.3'te fiziksel zone sistemi yok (0.4+) - 'first_roll_zone' funnel adiminin en yakin karsiligi olarak client'in ilk state cekmesi (GetProfileState) kullanildi, bu bir varsayimdi ve yeni ADR gerektirmedi (plan kapsaminda)"
   ],
-  "requiredApprovals": [],
+  "requiredApprovals": [
+    "0.3 kapanis (DoD) dogrulamalari - kullanicinin manuel Studio Play testi bekleniyor",
+    "0.3 -> 0.4 gecisi"
+  ],
   "blockers": [],
   "notes": [
-    "Gercek DataStore StartSessionAsync bu oturumda cozulmedi (0.2'den kalma acik risk, commit 54c85fa) - Mock-backed test yoluyla calisildi, calisan koda etkisi yok.",
-    "Play test oturumlarinda Main.server.luau'nun init() zincirini otomatik calistirmadigi tekrar gozlemlendi - kullanicinin bir sonraki manuel Studio Play testinde bunu dogrulamasi onerilir.",
-    "Studio Edit-mode execute_luau require() cache'i dosya degisikliklerini yansitmiyor (ayni VM icinde) - EconomyConfig kalibrasyonu test ederken bu yuzden Play/Server datamodeline gecmek gerekti. Gelecekte kod degisikligi sonrasi Edit modunda test ederken bu unutulmamali."
+    "Gercek DataStore StartSessionAsync bu MRNG-037 test oturumunda BEKLENMEDIK sekilde hizli cozuldu (onceki 300+sn stall gozlemlenmemisti, bkz. commit 54c85fa acik risk) - bu, riskin kapandigi anlamina GELMEZ, yalniz bu oturumda tekrarlanmadi. Kullanicinin manuel Play testinde bu davranisi da gozlemlemesi faydali olur.",
+    "Play test oturumlarinda Main.server.luau'nun init() zincirini otomatik calistirmadigi tekrar gozlemlendi (bu oturumda da servisler execute_luau ile elle init edildi) - kullanicinin kendi manuel Studio Play testinde bunu (butonun/UI'in Play'e girer girmez calisip calismadigini) dogrulamasi ONERILIR, cunku bu MCP-otomasyonuna ozgu bir kisitlama olabilir.",
+    "Studio Edit-mode execute_luau require() cache'i dosya degisikliklerini yansitmiyor (ayni VM icinde) - kod degisikligi sonrasi Edit modunda test ederken bu unutulmamali, Play/Server datamodeline gecmek gerekir.",
+    "0.3 KAPSAMINDAKI TUM GOREVLER (MRNG-030..037) TEKNIK OLARAK TAMAMLANDI. Kullanici talimati geregi burada DURULDU: 0.3 kapanis dokumantasyonu (docs/handoffs/0.3_COMPLETION.md) YAZILMADI, QA turu YAPILMADI, NotebookLM'e ozet GONDERILMEDI, 0.4 BASLATILMADI. Sira kullanicinin kendi manuel Studio Play testinde."
   ],
-  "lastVerifiedCommit": "6c52827012cf6e4b6bd13078f3c98a575c948c8c",
-  "nextAction": "MRNG-037 (FTUE yonlendirme v1) implementasyonuna devam et - 0.3'un son gorevi",
+  "lastVerifiedCommit": "1b91bb4633e930df66ac1f58d8a94a2a30f3230c",
+  "nextAction": "Kullanici manuel Studio Play testini tamamladiktan sonra: (1) 0.3 kapanis dogrulamalari + kisa QA turu, (2) docs/handoffs/0.3_COMPLETION.md yaz, (3) NotebookLM'e ozet gonder, (4) siradaki surum kapsamini iste. Bunlarin hicbiri kullanici onayi/talimati olmadan baslatilmaz.",
   "notebookLastSyncedAt": "2026-07-20"
 }
