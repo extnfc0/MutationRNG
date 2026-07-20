@@ -1,8 +1,8 @@
 {
   "project": "MutationRNG",
-  "currentVersion": "0.2 (InventoryService + EquipService tamamlandı, QA bekliyor)",
-  "lastCompletedTask": "MRNG-023/024 (InventoryService + EquipService, gerçek DataStore testleri PASS)",
-  "nextPlannedTask": "Kullanıcı QA turu -> gerekirse düzeltmeler -> 0.2 kapanışı -> 0.3",
+  "currentVersion": "0.2 TAMAMLANDI (kullanıcı QA onayı alındı, düzeltme uygulandı)",
+  "lastCompletedTask": "MRNG-023/024 + QA duzeltmesi (rejoin ilk-state race condition duzeltildi: GetProfileState RemoteFunction + DataService.hasResolvedSession)",
+  "nextPlannedTask": "0.3 gecisi icin kullanici onayi bekleniyor",
   "nextTaskAuthorized": false,
   "stateBasedOnCommit": "54c85fa633d106bda76f34729335da3106a6f519",
   "stateBasedOnCommitNote": "State dosyasinin hazirlanmasindan hemen once dogrulanan commit. Guncel HEAD icin bağlayici kaynak: git rev-parse HEAD. Bu dosya yalnizca yardimci tutarlilik kontroludur.",
@@ -30,6 +30,7 @@
   "rigVerified": "R15",
   "catalogMutationCount": 14,
   "ftueZoneRemoved": true,
-  "notebookUpdatedThroughTask": "MRNG-024",
-  "lastUpdatedAt": "2026-07-20T18:23:24Z"
+  "qaFeedback": "Equip/unequip/genel his onaylandi. Tek bulgu: rejoin sonrasi ilk state gormek icin roll'a basmak gerekiyordu - duzeltildi (GetProfileState RemoteFunction, DataService.hasResolvedSession).",
+  "notebookUpdatedThroughTask": "MRNG-024-qa-fix",
+  "lastUpdatedAt": "2026-07-20T18:47:43Z"
 }

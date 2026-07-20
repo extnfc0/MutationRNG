@@ -44,6 +44,7 @@ function RollController.init()
 	local equipRequestEvent = remotes:WaitForChild("EquipRequest") :: RemoteEvent
 	local unequipRequestEvent = remotes:WaitForChild("UnequipRequest") :: RemoteEvent
 	local equipResultEvent = remotes:WaitForChild("EquipResult") :: RemoteEvent
+	local getProfileStateFunction = remotes:WaitForChild("GetProfileState") :: RemoteFunction
 
 	-- Sunucudan gelen son equipped durumu (slot -> mutationId); tıklama kararını (equip mi
 	-- unequip mi gönderilecek) belirlemek için client-lokal olarak yansıtılır (yalnız cila —
@@ -98,6 +99,18 @@ function RollController.init()
 	stateSyncEvent.OnClientEvent:Connect(function(payload: any)
 		currentEquipped = payload.equipped
 		UIController.setInventory(handles, payload.inventory, payload.equipped)
+	end)
+
+	-- İlk durum: StateSync'e (push) güvenmek yerine SENKRON çekilir — sunucu, oyuncu için
+	-- ilk state'i client bu dinleyiciye bağlanmadan ÖNCE gönderirse RemoteEvent'in kaybolma
+	-- riski vardı (rejoin sonrası envanterin "roll'a basana kadar" görünmemesi bulgusu, bu
+	-- düzeltmenin nedenidir). RemoteFunction çağrısı kayıp riski taşımaz.
+	task.spawn(function()
+		local initialState = getProfileStateFunction:InvokeServer()
+		if initialState ~= nil then
+			currentEquipped = initialState.equipped
+			UIController.setInventory(handles, initialState.inventory, initialState.equipped)
+		end
 	end)
 end
 

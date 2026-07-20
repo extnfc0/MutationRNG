@@ -87,6 +87,14 @@ function DataService.isReadOnly(player: Player): boolean
 	return session == nil or session.readOnly
 end
 
+-- Oyuncu için bir session KAYDI oluştu mu (aktif VEYA read-only, farketmez). "Henüz hiç kayıt
+-- yok" (StartSessionAsync hâlâ yield ediyor) durumunu "read-only kesinleşti" durumundan ayırt
+-- etmek için — ProfileSync gibi bekleyen çağıranlar isReadOnly() yerine BUNU pollar (aksi halde
+-- session==nil anında isReadOnly() yanlışlıkla true döner ve erken/boş sonuca düşülür).
+function DataService.hasResolvedSession(player: Player): boolean
+	return sessions[player] ~= nil
+end
+
 -- Yalnızca Studio/test amaçlı: değişiklikleri hemen DataStore'a yazdırır (normalde
 -- ProfileStore periyodik/otomatik kaydeder + shutdown'da kaydeder — bkz. AUTO_SAVE_PERIOD).
 -- Rejoin/kill-server testleri için elle Save tetiklemek gerekir.

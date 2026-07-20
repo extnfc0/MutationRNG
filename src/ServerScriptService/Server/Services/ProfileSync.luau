@@ -1,53 +1,72 @@
 --!strict
--- ProfileSync: StateSync remote'unu tetikleyen ortak yardımcı (MRNG-023/024). Server-only.
--- RollService VE EquipService ikisi de kullanır — D3 "2'den az tüketicisi olan katman
--- kurulmaz" eşiğini bilerek aşar (ortak bir sync noktası olmadan iki serviste aynı kod
--- tekrarlanırdı). DataService'in kendisi network'ten habersiz kalır (D2 sorumluluk ayrımı);
--- bu modül DataService ile Remotes arasındaki tek köprüdür.
+-- ProfileSync: StateSync/GetProfileState remote'larını yöneten ortak yardımcı (MRNG-023/024,
+-- düzeltme: rejoin sonrası ilk state kaybı). Server-only. RollService VE EquipService ikisi
+-- de `fire` kullanır — D3 "2'den az tüketicisi olan katman kurulmaz" eşiğini bilerek aşar.
+-- DataService'in kendisi network'ten habersiz kalır (D2 sorumluluk ayrımı); bu modül
+-- DataService ile Remotes arasındaki tek köprüdür.
+--
+-- KÖK NEDEN NOTU: RemoteEvent tabanlı "sunucu PlayerAdded'da otomatik StateSync push eder"
+-- yaklaşımı race condition'a açıktı — sunucu, client'ın StateSync.OnClientEvent'e henüz
+-- bağlanmadığı bir anda gönderirse olay KAYBOLUR (RemoteEvent buffer'lamaz). Bu yüzden ilk
+-- state artık client'ın kendi hazır olduğunda ÇEKTİĞİ bir RemoteFunction (GetProfileState)
+-- ile senkronize edilir; StateSync yalnızca SONRAKİ (roll/equip sonrası) güncellemeler içindir.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Players = game:GetService("Players")
 
 local DataService = require(script.Parent.DataService)
 
 local ProfileSync = {}
 
-local stateSyncEvent: RemoteEvent
+export type SyncPayload = {
+	inventory: { string },
+	equipped: { [string]: string },
+}
 
--- Kalıcı profildeki (inventory + equipped) güncel durumu client'a gönderir. Profil hazır
--- değilse (read-only/yüklenmedi) sessizce hiçbir şey yapmaz — client varsayılan boş state'te kalır.
-function ProfileSync.fire(player: Player)
+local stateSyncEvent: RemoteEvent
+local getProfileStateFunction: RemoteFunction
+
+local function buildPayload(player: Player): SyncPayload?
 	local data = DataService.getData(player)
 	if data == nil then
+		return nil
+	end
+	return { inventory = table.clone(data.inventory), equipped = table.clone(data.equipped) }
+end
+
+-- Roll/equip/unequip SONRASI anlık güncelleme için (client zaten dinliyor — kayıp riski yok,
+-- çünkü bu noktada RollController.init() çoktan tamamlanmış olur).
+function ProfileSync.fire(player: Player)
+	local payload = buildPayload(player)
+	if payload == nil then
 		return
 	end
-	stateSyncEvent:FireClient(player, {
-		inventory = table.clone(data.inventory),
-		equipped = table.clone(data.equipped),
-	})
+	stateSyncEvent:FireClient(player, payload)
 end
 
 function ProfileSync.init()
 	local remotes = ReplicatedStorage:WaitForChild("Remotes")
 	stateSyncEvent = remotes:WaitForChild("StateSync") :: RemoteEvent
+	getProfileStateFunction = remotes:WaitForChild("GetProfileState") :: RemoteFunction
 
-	-- DataService:StartSessionAsync yield edebilir (gerçek DataStore çağrısı); profil
-	-- hazır olana (veya read-only'ye düşene) kadar kısa aralıklarla kontrol edip ilk
-	-- StateSync'i gönderir. Üst sınır ~20sn (güvenlik payı; normalde çok daha hızlı biter).
-	Players.PlayerAdded:Connect(function(player: Player)
-		task.spawn(function()
-			for _ = 1, 200 do
-				if not player:IsDescendantOf(Players) then
-					return
-				end
-				if DataService.getData(player) ~= nil or DataService.isReadOnly(player) then
-					break
-				end
-				task.wait(0.1)
+	-- Client kendi init()'inde bunu çağırır (senkron); DataService:StartSessionAsync yield
+	-- edebileceğinden bir session KAYDI oluşana (aktif veya read-only, hasResolvedSession)
+	-- kadar beklenir — DataService.isReadOnly() BURADA KULLANILMAZ: session henüz hiç
+	-- oluşmamışken (sessions[player]==nil) isReadOnly() yanlışlıkla true döner ve polling
+	-- erken/boş sonuçla çıkardı (gerçek bulgu: rejoin sonrası envanterin ilk anda boş
+	-- görünmesi). Üst sınır ~20sn güvenlik payı (normalde çok daha hızlı biter).
+	getProfileStateFunction.OnServerInvoke = function(player: Player): SyncPayload
+		for _ = 1, 200 do
+			if DataService.hasResolvedSession(player) then
+				break
 			end
-			ProfileSync.fire(player)
-		end)
-	end)
+			task.wait(0.1)
+		end
+		local payload = buildPayload(player)
+		if payload ~= nil then
+			return payload
+		end
+		return { inventory = {}, equipped = {} }
+	end
 end
 
 return ProfileSync
