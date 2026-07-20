@@ -9,9 +9,9 @@
 
 | Alan | Değer |
 |---|---|
-| Sürüm | Pre-0.1 (altyapı tamam; gameplay yetkisi yok) |
-| Son tamamlanan task | MRNG-002 (öncesinde MRNG-001) — 2026-07-20 |
-| Sonraki task | MRNG-003 — **kullanıcı yetkisi ve NotebookLM execution packet'ı bekliyor** |
+| Sürüm | 0.1 geliştirme (E2 başladı) |
+| Son tamamlanan task | MRNG-003 (Types/Config/RarityConfig) — 2026-07-20 |
+| Sonraki task | MRNG-004 — **kullanıcı yetkisi ve NotebookLM execution packet'ı bekliyor** |
 | Son commit | bkz. `git log --oneline -1` (bu dosyanın commit'i) |
 | Remote | https://github.com/extnfc0/MutationRNG (private) |
 | Place yedeği | `builds/Place1_pre_0_1.rbxl` (SHA256 BD7DB2CB...75DEB9) |
@@ -22,6 +22,7 @@
 
 - `docs/handoffs/MRNG-001_COMPLETION.md`
 - `docs/handoffs/MRNG-002_COMPLETION.md`
+- `docs/handoffs/MRNG-003_COMPLETION.md`
 
 ## NotebookLM Kaynak Senkron Listesi
 

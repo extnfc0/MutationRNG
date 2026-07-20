@@ -1,0 +1,39 @@
+--!strict
+-- Paylaşılan Luau tip tanımları (MRNG-003). Salt tip modülü; çalışma zamanı davranışı içermez.
+-- Sahiplik: ReplicatedStorage/Shared — hem server hem client görür (03 §D2).
+
+export type RarityId = "COMMON" | "UNCOMMON" | "RARE" | "EPIC" | "LEGENDARY"
+
+export type Slot = "Head" | "Torso" | "Arms" | "Legs" | "Aura" | "FullForm"
+
+export type RarityConfigEntry = {
+	id: RarityId,
+	displayName: string,
+	-- Ordinal sıra: 1 = en yaygın, artan değer = daha nadir. Pity eşik hesapları bu alanı kullanır.
+	rank: number,
+	-- POZİTİF TAMSAYI (ADR-005: float yasak). Katman seçimi kümülatif tierWeight aralığından yapılır.
+	tierWeight: number,
+	color: Color3,
+	-- Bu katman ve üstündeki sonuçlar sunucu genelinde duyurulur mu (RarityConfig duyuru eşiği).
+	announceGlobal: boolean,
+}
+
+export type MutationAssets = {
+	accessory: number, -- 0 = placeholder (0.6'da dolar)
+	texture: number,
+}
+
+export type Mutation = {
+	id: string, -- "MUT_*" kalıcı stable ID; asla değişmez
+	displayName: string,
+	rarityId: RarityId,
+	-- POZİTİF TAMSAYI; katman İÇİ ağırlık (ADR-005: P(m) = P(tier) * weight / Σ katman weight).
+	weight: number,
+	slot: Slot,
+	incompatibleWith: { string }, -- slot dışı özel çakışma listesi (MUT_* ID'leri)
+	assets: MutationAssets,
+}
+
+local Types = {}
+
+return Types
