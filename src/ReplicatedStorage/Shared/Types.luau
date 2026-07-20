@@ -30,6 +30,13 @@ export type MutationHooks = {
 	equip: { string }, -- HookRegistry.EquipHooks alt kümesi (boş olabilir)
 }
 
+export type PlayerProfileData = {
+	-- Şema v1 (MRNG-022, D7). Migrations.luau bu sürümü CURRENT_VERSION ile karşılaştırır.
+	schemaVersion: number,
+	inventory: { string }, -- MUT_* id listesi; 0.1'deki oturum-içi envanterin kalıcı hali
+	createdAt: number, -- os.time(); profil ilk oluşturulduğunda sabitlenir
+}
+
 export type Mutation = {
 	id: string, -- "MUT_*" kalıcı stable ID; asla değişmez
 	displayName: string,
