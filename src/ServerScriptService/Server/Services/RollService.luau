@@ -10,12 +10,14 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Types = require(ReplicatedStorage.Shared.Types)
+local RarityConfig = require(ReplicatedStorage.Shared.RarityConfig)
 local Validators = require(script.Parent.Parent.Validators)
 local RateLimiter = require(script.Parent.Parent.RateLimiter)
 local RNGEngine = require(script.Parent.Parent.RNGEngine)
 local DataService = require(script.Parent.DataService)
 local InventoryService = require(script.Parent.InventoryService)
 local ProfileSync = require(script.Parent.ProfileSync)
+local SocialService = require(script.Parent.SocialService)
 
 local RollService = {}
 
@@ -47,6 +49,15 @@ local function getOrCreateSession(player: Player): Session
 		sessions[player] = session
 	end
 	return session
+end
+
+-- MRNG-034: RarityConfig.announceGlobal=true olan katmanlar (EPIC/LEGENDARY) sunucu geneline
+-- duyurulur (SocialService kendi 1/sn throttle + coalescing'ini uygular).
+local function announceIfRare(player: Player, mutation: Types.Mutation)
+	local tier = RarityConfig.ById[mutation.rarityId]
+	if tier ~= nil and tier.announceGlobal then
+		SocialService.announceRare(player, mutation.id, mutation.rarityId)
+	end
 end
 
 local function handleRollRequest(player: Player, ...: any)
@@ -107,6 +118,7 @@ local function handleRollRequest(player: Player, ...: any)
 
 	local mutation = result :: Types.Mutation
 	InventoryService.addMutation(player, mutation.id)
+	announceIfRare(player, mutation)
 
 	rollResultEvent:FireClient(player, {
 		success = true,
@@ -150,6 +162,7 @@ function RollService.debugForceRoll(player: Player): Types.Mutation
 	local luckLevel = if profileData then profileData.progression.luckLevel else 0
 	local mutation = engine:roll(luckLevel)
 	InventoryService.addMutation(player, mutation.id)
+	announceIfRare(player, mutation)
 	rollResultEvent:FireClient(player, {
 		success = true,
 		mutationId = mutation.id,

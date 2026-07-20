@@ -11,6 +11,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local RollService = require(ServerScriptService.Server.Services.RollService)
 local EconomyService = require(ServerScriptService.Server.Services.EconomyService)
 local ProgressionService = require(ServerScriptService.Server.Services.ProgressionService)
+local SocialService = require(ServerScriptService.Server.Services.SocialService)
 local DataService = require(ServerScriptService.Server.Services.DataService)
 
 local DevTools = {}
@@ -59,6 +60,19 @@ function DevTools.testUpgradeCeilingAndBalance(player: Player, upgradeId: string
 		end
 	end
 	return purchases
+end
+
+-- MRNG-034 acceptance: "Flood testi (3 eşzamanlı)". Aynı anda 3 rare announceRare çağrısı yapar
+-- ve hemen ardından pending kuyruk uzunluğunu döner — throttle+coalescing'in 3 olayı TEK
+-- pencerede biriktirdiğini (3 ayrı FireAllClients spam'i OLMADIĞINI) doğrulamak için.
+function DevTools.testAnnounceFlood(player: Player, mutationId: string, rarityId: string)
+	assertStudio()
+	SocialService.announceRare(player, mutationId, rarityId)
+	local pendingAfterFirst = SocialService._debugPendingCount()
+	SocialService.announceRare(player, mutationId, rarityId)
+	SocialService.announceRare(player, mutationId, rarityId)
+	local pendingAfterFlood = SocialService._debugPendingCount()
+	return { pendingAfterFirst = pendingAfterFirst, pendingAfterFlood = pendingAfterFlood }
 end
 
 function DevTools.listPlayers(): { string }

@@ -60,6 +60,7 @@ function RollController.init()
 	local salvageResultEvent = remotes:WaitForChild("SalvageResult") :: RemoteEvent
 	local purchaseUpgradeRequestEvent = remotes:WaitForChild("PurchaseUpgradeRequest") :: RemoteEvent
 	local purchaseUpgradeResultEvent = remotes:WaitForChild("PurchaseUpgradeResult") :: RemoteEvent
+	local announceRareEvent = remotes:WaitForChild("AnnounceRare") :: RemoteEvent
 	local getProfileStateFunction = remotes:WaitForChild("GetProfileState") :: RemoteFunction
 
 	-- Sunucudan gelen son equipped durumu (slot -> mutationId); tıklama kararını (equip mi
@@ -133,6 +134,20 @@ function RollController.init()
 		else
 			local reason = tostring(payload.reason)
 			UIController.setResultText(handles, UPGRADE_FAILURE_TEXT[reason] or "Upgrade satın alma başarısız.", FAILURE_COLOR)
+		end
+	end)
+
+	-- MRNG-034: sunucu geneli nadir roll duyurusu. SocialService throttle+coalescing uyguladığı
+	-- için payload ya "single" (tek roll) ya "batch" (aynı pencerede biriken birden fazla roll).
+	announceRareEvent.OnClientEvent:Connect(function(payload: any)
+		if payload.kind == "single" then
+			local entry = MutationCatalog.ById[payload.mutationId]
+			local tier = RarityConfig.ById[payload.rarityId]
+			local mutationName = if entry then entry.displayName else payload.mutationId
+			local tierName = if tier then tier.displayName else payload.rarityId
+			UIController.showAnnouncement(handles, `✨ {payload.playerName} — {mutationName} ({tierName})!`)
+		else
+			UIController.showAnnouncement(handles, `✨ {payload.count} nadir mutasyon art arda düştü!`)
 		end
 	end)
 

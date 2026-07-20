@@ -29,6 +29,7 @@ export type Handles = {
 	collectionHeader: TextLabel,
 	collectionFrame: ScrollingFrame,
 	inventoryFrame: ScrollingFrame,
+	announceBanner: TextLabel,
 	onInventoryItemClick: (mutationId: string) -> (), -- RollController tarafından atanır (equip/unequip)
 	onInventoryItemSalvage: (mutationId: string) -> (), -- MRNG-030: sağ tık = salvage niyeti
 }
@@ -58,6 +59,21 @@ function UIController.build(
 	screenGui.Name = "MutationRollUI"
 	screenGui.ResetOnSpawn = false
 	screenGui.Parent = playerGui
+
+	-- MRNG-034: sunucu geneli nadir roll duyurusu (placeholder = düz metin banner, ADR-009).
+	-- Ana panelin DIŞINDA, ekranın üst-ortasında; SocialService.AnnounceRare gelince gösterilir.
+	local announceBanner = Instance.new("TextLabel")
+	announceBanner.Name = "AnnounceBanner"
+	announceBanner.Size = UDim2.new(0, 500, 0, 40)
+	announceBanner.Position = UDim2.new(0.5, -250, 0, 16)
+	announceBanner.BackgroundColor3 = Color3.fromRGB(50, 24, 70)
+	announceBanner.BackgroundTransparency = 0.1
+	announceBanner.Font = Enum.Font.SourceSansBold
+	announceBanner.TextSize = 20
+	announceBanner.TextColor3 = Color3.fromRGB(255, 215, 0)
+	announceBanner.Text = ""
+	announceBanner.Visible = false
+	announceBanner.Parent = screenGui
 
 	local main = Instance.new("Frame")
 	main.Name = "Main"
@@ -235,11 +251,25 @@ function UIController.build(
 		collectionHeader = collectionHeader,
 		collectionFrame = collectionFrame,
 		inventoryFrame = inventoryFrame,
+		announceBanner = announceBanner,
 		onInventoryItemClick = onInventoryItemClick,
 		onInventoryItemSalvage = onInventoryItemSalvage,
 	}
 	UIController.setOdds(handles, 0)
 	return handles
+end
+
+-- MRNG-034: sunucudan gelen AnnounceRare payload'ını göstermek için düz metin banner (placeholder
+-- sunum, ADR-009). Bir süre sonra otomatik gizlenir; arada YENİ bir duyuru gelirse (metin
+-- değişmişse) eski gizleme zamanlayıcısı geçersiz sayılır (banner erken kapanmaz).
+function UIController.showAnnouncement(handles: Handles, text: string)
+	handles.announceBanner.Text = text
+	handles.announceBanner.Visible = true
+	task.delay(5, function()
+		if handles.announceBanner.Text == text then
+			handles.announceBanner.Visible = false
+		end
+	end)
 end
 
 function UIController.setResultText(handles: Handles, text: string, color: Color3)

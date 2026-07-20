@@ -7,6 +7,7 @@ local EquipService = require(script.Parent.Services.EquipService)
 local RollService = require(script.Parent.Services.RollService)
 local EconomyService = require(script.Parent.Services.EconomyService)
 local ProgressionService = require(script.Parent.Services.ProgressionService)
+local SocialService = require(script.Parent.Services.SocialService)
 
 DataService.init()
 DataService.start()
@@ -15,6 +16,9 @@ ProfileSync.init()
 
 EquipService.init()
 EquipService.start()
+
+SocialService.init()
+SocialService.start()
 
 RollService.init()
 RollService.start()
