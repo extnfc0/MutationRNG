@@ -8,6 +8,7 @@ local LeaderboardController = require(script.Parent.Controllers.LeaderboardContr
 local DailyController = require(script.Parent.Controllers.DailyController)
 local InputController = require(script.Parent.Controllers.InputController)
 local PityController = require(script.Parent.Controllers.PityController)
+local GamepadController = require(script.Parent.Controllers.GamepadController)
 
 InputController.init()
 RollController.init()
@@ -16,3 +17,4 @@ InspectController.init()
 LeaderboardController.init()
 DailyController.init()
 PityController.init()
+GamepadController.init()
