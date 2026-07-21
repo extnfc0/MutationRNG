@@ -1,12 +1,66 @@
-# 15. 0.6 Execution Order — NotebookLM'den Doğrudan Alınan Kaynak İçerik
+# 15. 0.6 Execution Order
 
-Statü: **kaynak doğrulaması tamamlandı, ancak sıralama/numaralandırma AÇIK KARAR** (aşağıya bakınız).
-Bu belge NotebookLM notebook'undan (`Mutation RNG - Master Plan`, id `9bdffb2e-6d36-43f4-a1e8-aa97b33b24c0`)
-2026-07-21'de iki ayrı sorguyla alınan içeriği DEĞİŞTİRMEDEN, İCAT ETMEDEN aktarır (CLAUDE.md:
-"NotebookLM erişilemezse: plan icat edilmez... dur ve raporla" — bu kural, kaynağın istenen
-detayı İÇERMEDİĞİ durumda da aynen uygulanır: eksik detay icat edilmez, eksiklik raporlanır).
+Statü: **KARARLANDIRILDI (2026-07-21) — sıralama/numaralandırma kullanıcı tarafından doğrudan
+karar olarak verildi.** Aşağıdaki "KULLANICI KARARI" bölümü bağlayıcıdır ve bu belgenin geri
+kalanındaki (tarihsel referans amaçlı korunan) "kaynakta yok" bulgusunun yerini alır.
 
-## ÖNEMLİ BULGU — okumadan önce
+Bu belge iki katmandan oluşur: (1) NotebookLM notebook'undan (`Mutation RNG - Master Plan`, id
+`9bdffb2e-6d36-43f4-a1e8-aa97b33b24c0`) 2026-07-21'de doğrudan sorgulanarak alınan, DEĞİŞTİRİLMEDEN
+aktarılan kaynak içerik (bu içerik MRNG-06X numaralandırması İÇERMİYORDU — bkz. aşağıdaki "Kaynak
+Bulgusu" bölümü, tarihsel kayıt olarak korunur), ve (2) kullanıcının bu bulguyu açıkça kabul ederek
+verdiği, kaynaktan ALINMAMIŞ, doğrudan proje kararı olan resmi numaralandırma/sıralama.
+
+## KULLANICI KARARI (BAĞLAYICI, 2026-07-21) — bu bölüm geçerli sıralamadır
+
+Kullanıcı, aşağıdaki "Kaynak Bulgusu" bölümündeki tespiti (kaynakta MRNG-06X numarası/sırası
+YOK) açıkça kabul ederek, 14 pass'e şu numaralandırma/sırayı **doğrudan proje kararı olarak**
+verdi — **bu sıra NotebookLM'den alınmadı, kullanıcının kendi kararıdır** ve aşağıdaki üç
+seçenekli "Açık Karar" bölümünün yerini alır (o bölüm yalnız tarihsel kayıt olarak korunur):
+
+| Sıra | MRNG ID | Pass adı | Kaynak tablo satırı (§ önceki bölüm) |
+|---|---|---|---|
+| 1 | **MRNG-061** | Environment Pass | Environment pass |
+| 2 | **MRNG-062** | Lighting Pass | Lighting pass |
+| 3 | **MRNG-063** | Mutation Asset Pass | Mutation asset pass |
+| 4 | **MRNG-064** | Character Readability Pass | Character readability |
+| 5 | **MRNG-065** | UI Art Pass | UI art pass |
+| 6 | **MRNG-066** | UX Polish | UX polish |
+| 7 | **MRNG-067** | Mobile / Console Presentation Pass | Mobile/console presentation |
+| 8 | **MRNG-068** | Animation Pass | Animation pass |
+| 9 | **MRNG-069** | VFX Pass | VFX pass |
+| 10 | **MRNG-070** | Audio Pass | Audio pass |
+| 11 | **MRNG-071** | Camera / Game-Feel Pass | Camera/game feel |
+| 12 | **MRNG-072** | Accessibility Pass | Accessibility/readability |
+| 13 | **MRNG-073** | Screenshot / Thumbnail Readiness | Screenshot/thumbnail readiness |
+| 14 | **MRNG-074** | Final Performance Regression | Final performance regression |
+
+**MRNG-060 (Art Direction Bible) ONAYLANDI ve DONDURULDU** — 0.6'nın görsel otoritesi budur;
+`docs/planning/14_ART_DIRECTION_BIBLE.md` artık taslak değil, bağlayıcı üretim sözleşmesidir.
+Onayla birlikte gelen bağlayıcı netleştirme (bu belgeye de kaydedilir, asıl kayıt
+`14_ART_DIRECTION_BIBLE.md §16`'da): **rarity-renkli hale ve Specimen Ring bir sunum aracıdır,
+kalıcı bir süs DEĞİLDİR** — yalnız roll reveal, showcase podyumu, uygun envanter sunumu, roll
+istasyonu çerçevelemesi ve kontrollü Epic/Legendary sunum anlarında görünür; normal dünya
+gezinmesinde her oyuncunun/mutasyonun etrafında SÜREKLİ AÇIK bir halka OLAMAZ.
+
+**Uygulama kapıları (kullanıcı talimatı, bağlayıcı — ADR-017'nin varsayılan otomatik-ilerleme
+davranışını bu sürüm için GEÇERSİZ KILAR):**
+
+1. MRNG-061 + MRNG-062 tamamlanır → **DUR**, dünya + ışık incelemesi için kullanıcı onayı beklenir.
+2. Onay sonrası MRNG-063 + MRNG-064 tamamlanır → **DUR**, mutasyon + karakter-okunabilirlik incelemesi.
+3. Onay sonrası MRNG-065 – MRNG-067 tamamlanır → **DUR**, UI + platform-sunum incelemesi.
+4. Onay sonrası MRNG-068 – MRNG-071 tamamlanır → **DUR**, tam reveal/VFX/ses/animasyon/kamera incelemesi.
+5. Onay sonrası MRNG-072 – MRNG-074 tamamlanır → **DUR**, 0.6 final kapanış QA'sı.
+
+**0.6 sert sınırı bu sırada da bağlayıcı (değişmedi):** core gameplay değişikliği yok, DataStore/
+şema değişikliği yok, networking/remote-sözleşme değişikliği yok, ekonomi/monetization değişikliği
+yok, yeni hook yok, yeni zone yok, yeni gameplay sistemi yok, ilgisiz exploit/teknik-borç işi yok.
+Gerekli bir core-sistem düzeltmesi bulunursa 0.6'ya katılmaz — raporlanır ve ayrı bir 0.5x patch'e
+ayrılır (0.5x sync-fix/LeaderboardService örneğindeki disiplinle aynı).
+
+---
+
+## ÖNEMLİ BULGU (kaynak — tarihsel kayıt, hâlâ doğru, artık normatif değil çünkü yukarıdaki
+## kullanıcı kararı bunun yerini aldı)
 
 Kullanıcı bu oturumda "MRNG-061'den MRNG-074'e kadar kanonik görev listesi"ni istedi. Doğrulama
 sorgusuyla şu netleşti:
@@ -80,20 +134,16 @@ belgenin başka bir yerinde mi tanımlı?"* Yanıt (özet, birebir):
 
 ---
 
-## Açık Karar (kullanıcıdan bekleniyor)
+## Açık Karar (ÇÖZÜLDÜ — tarihsel kayıt)
 
-Kaynak, bu 14 pass için ne resmi MRNG numarası ne de zorunlu yürütme sırası veriyor. Üç seçenek
-var, hiçbiri bu belgede otomatik uygulanmadı:
+Bu bölüm, kullanıcı kararından ÖNCE sunulan üç seçeneği tarihsel kayıt olarak korur. Kullanıcı
+seçenek 1'i ("kendi sırasını verir") kullandı — yukarıdaki "KULLANICI KARARI" tablosu seçenek 2
+(kaynak tablo satır sırası) ile BİREBİR aynı çıktı, ama resmi statüsü kaynaktan DEĞİL, kullanıcının
+doğrudan onayından gelir (bu ayrım önemli: kaynak bu sırayı önermedi, kullanıcı bu sırayı kendi
+kararıyla SEÇTİ). Seçenek 3 (bağımlılık-bazlı yeniden sıralama) kullanılmadı.
 
-1. **Kullanıcı kendi sırasını/numaralandırmasını verir** — bu belgeye o zaman kaydedilir.
-2. **Tablo satır sırası, çalışma sırası olarak kabul edilir** (yukarıdaki 2-15 satırları, sırayla
-   MRNG-061..MRNG-074 olarak numaralandırılır) — ama bu yalnız kullanıcı açıkça onaylarsa
-   resmileşir; kaynağın kendisi bu sırayı önermiyor.
-3. **`14_ART_DIRECTION_BIBLE.md` §13'teki bağımlılık mantığına göre yeniden sıralanır**
-   (world-builder → lighting-director → vfx-designer → sound-designer → ui-designer →
-   art-director → showcase-photographer — bu, geometri/ışık/VFX/ses/UI katman bağımlılığına
-   dayanan MANTIKLI bir sıra ama yine kaynaktan DEĞİL, bu oturumda üretilen bir öneri).
+1. Kullanıcı kendi sırasını/numaralandırmasını verir — **KULLANILAN SEÇENEK.**
+2. Tablo satır sırası, çalışma sırası olarak kabul edilir — sonuç olarak aynı sıraya denk geldi.
+3. `14_ART_DIRECTION_BIBLE.md` §13'teki bağımlılık mantığına göre yeniden sıralanır — kullanılmadı.
 
-**Bu belge, kullanıcı bu üç seçenekten birini (veya kendi sırasını) onaylayana kadar
-MRNG-061..074 numaralarını hiçbir pass'e RESMİ OLARAK ATAMAZ.** CLAUDE.md'nin bağlayıcı kuralı
-gereği: hiçbir implementasyon görevi bu karar netleşmeden başlamaz.
+Artık geçerli olan TEK kaynak yukarıdaki "KULLANICI KARARI" bölümüdür.

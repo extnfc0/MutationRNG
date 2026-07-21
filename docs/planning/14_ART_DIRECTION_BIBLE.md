@@ -1,6 +1,14 @@
 # 14. Art Direction Bible (MRNG-060)
 
-Statü: taslak — kullanıcı görsel-yön onayı bekliyor. Bu belge yalnız üretim spesifikasyonudur;
+Statü: **ONAYLANDI ve DONDURULDU (2026-07-21) — 0.6'nın bağlayıcı görsel otoritesi.** Taslak
+değildir. Kullanıcı v2'yi (kuzey yıldızı + imza şekil dili + motifler + genişletilmiş default
+zone + müze/laboratuvar sınırı + referans panosu + sahne mockup'ları + güçlendirilmiş
+anti-generic kurallar) açıkça onayladı. Onayla birlikte gelen tek bağlayıcı netleştirme
+§16'nın sonuna eklendi (rarity halesi/Specimen Ring'in sürekli-açık DEĞİL, sunum-anı aracı
+olduğu netliği) — bu, aşağıdaki içeriğin geri kalanını DEĞİŞTİRMEZ, yalnız §16'yı netleştirir.
+Uygulama sırası ve kapıları: `docs/planning/15_0_6_EXECUTION_ORDER.md`.
+
+Bu belge yalnız üretim spesifikasyonudur;
 canlı oyun implementasyonuna (kod, Studio içeriği) DOKUNMAZ. 0.6 başladığında `art-director`,
 `world-builder`, `lighting-director`, `ui-designer`, `vfx-designer`, `sound-designer`,
 `showcase-photographer` bu belgeyi bağlayıcı üretim sözleşmesi olarak kullanır.
@@ -387,6 +395,24 @@ Catalogue Mark her zaman küçük ve ikincil kalır (asla birincil odak değildi
 "her yüzeye eşit detay" ve "anlamsız parlayan halka" yasaklarıyla ÇELİŞMEZ çünkü motiflerin
 canlanması HER ZAMAN rarity/mutasyon bağlamına bağlıdır, dekoratif/rastgele değildir.
 
+**BAĞLAYICI NETLEŞTİRME (kullanıcı onayıyla birlikte, 2026-07-21) — Specimen Ring/hale SÜREKLİ
+DEĞİL, bir SUNUM ARACIDIR:** rarity-renkli hale ve Specimen Ring, normal dünya gezinmesinde her
+oyuncunun veya ekipli mutasyonun etrafında SÜREKLİ AÇIK bir halka/parıltı OLAMAZ — bu, §21'deki
+"anlamsız parlayan halka" yasağının ihlali olurdu. Bu motifler YALNIZ şu **kontrollü sunum
+anlarında** görünür:
+- roll reveal anı (§4, §20 mockup #2),
+- showcase podyumu (§20 mockup #5),
+- uygun bağlamdaki envanter sunumu (§7, §20 mockup #4 — yalnız kart üzerinde, karakterin
+  kendisinde DEĞİL),
+- roll istasyonu çerçevelemesi (§17, §20 mockup #1-2),
+- kontrollü Epic/Legendary sunum anları (§4 tablosu, `CAMERA_RARITY_FOCUS` ile eşleşen anlar).
+
+Normal oyun içi gezinmede (bir oyuncu ekipli mutasyonuyla dünyada dolaşırken) Specimen Ring/hale
+KAPALI kalır — mutasyonun kendisi (materyal, rarity-renkli aksan/kenar-ışığı, §6) görünür kalır,
+ama etrafında sürekli yanan ayrı bir halka objesi OLUŞTURULMAZ. `vfx-designer`/`lighting-director`
+promptlarının mevcut "yalnız motive edilmiş ışık" ve "budget disiplini" kuralları zaten bunu
+destekler — bu netleştirme onları GÜÇLENDİRİR, çelişmez.
+
 ---
 
 ## 17. Default Zone Kimliği (Genişletilmiş — §5'i tamamlar, çelişmez)
@@ -605,9 +631,7 @@ tanımlar. Diyagram değil, yazılı kompozisyon — `world-builder`/`lighting-d
 
 ## Sonraki Adım
 
-Bu belge (v2, kuzey yıldızı + imza dil + motifler + genişletilmiş default zone + müze/lab sınırı
-+ referans panosu + sahne mockup'ları + güçlendirilmiş anti-generic kurallarla) tamamlandı.
-CLAUDE.md ve kullanıcının talimatı gereği: **MRNG-061 veya sonraki hiçbir 0.6 implementasyon
-görevi, kullanıcının bu belgeyi (görsel yön, v2) açıkça onaylaması olmadan BAŞLAMAZ.** Ayrıca
-bkz. `docs/planning/15_0_6_EXECUTION_ORDER.md` — 0.6 pass'lerinin MRNG numaralandırması/sırası
-henüz kullanıcı kararı BEKLEMEKTEDİR, bu belgenin onayından BAĞIMSIZ ayrı bir açık karardır.
+**ONAYLANDI (2026-07-21).** Bu belge (v2 + Specimen Ring/hale netleştirmesiyle) artık 0.6'nın
+dondurulmuş görsel otoritesidir. Uygulama `docs/planning/15_0_6_EXECUTION_ORDER.md`'deki
+kullanıcı kararı sırasına ve inceleme kapılarına göre ilerler: MRNG-061+062 → DUR → MRNG-063+064
+→ DUR → MRNG-065-067 → DUR → MRNG-068-071 → DUR → MRNG-072-074 → DUR (0.6 final kapanış).
