@@ -28,7 +28,7 @@
     "execute_luau (Server) ile Main.server.luau'nun GERCEK calisma zamani AYRI modul onbellekleridir - dogrulama yalniz print() checkpoint veya gercek client remote round-trip ile yapilmali (bkz. docs/DEPLOY.md).",
     "ACIK: MRNG-057 gercek gamepad donanimi + MRNG-055 gercek coklu-client 10x rejoin/30dk soak, kullanicinin kendi ortaminda dogrulamasi onerilen iki test (0.4'teki gercek mobil cihaz testleri emsaliyle ayni kategori)."
   ],
-  "lastVerifiedCommit": "PENDING - 0.5x sync fix commit'inden sonra guncellenecek",
+  "lastVerifiedCommit": "4e83c8985e4e8c17fbb98e63076143f7d035f32e",
   "nextAction": "Gorsel ajan adaptasyonlari (MRNG-090/091/092/094 + eksik roller) baslatiliyor - MRNG-060'a baslamadan once tamamlanmali.",
   "notebookLastSyncedAt": "2026-07-21"
 }
