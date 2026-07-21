@@ -29,7 +29,7 @@
     "MRNG-057 acik teknik not: gercek PC-bagli fiziksel gamepad ile dogrulama (backlog acceptance) MCP ortaminda yapilamadi - yalniz teknik navigasyon iskeleti (NextSelection zinciri) yapisal olarak Client datamodelinde dogrulandi. Kullanicinin kendi gamepad donanimiyla dogrulamasi bekleniyor (0.4'teki gercek mobil cihaz testleri emsaliyle ayni kategori acik risk).",
     "MRNG-055 acik teknik not: gercek coklu-client 10x rejoin + tam 30dk gercek-zaman soak bu ortamda yapilamadi (tek-oyunculu MCP Studio session) - yalniz 60x tek-client karakter respawn dongusu + kisa-sureli (dakikalar) memory olcumu yapildi, PLATO paterni gozlemlendi (leak degil). Kullanicinin kendi ortaminda (published test sunucusu, 2+ gercek client) tam soak dogrulamasi onerilir."
   ],
-  "lastVerifiedCommit": "4b364742187eaaabd1de5d0d675d4a4b30118aa7",
-  "nextAction": "MRNG-056 (closed alpha checklist + rollback provasi + Place1_v0_5.rbxl final build) baslatiliyor - 0.5'in SON gorevi. Tamamlaninca 0.6 implementasyonuna BASLAMADAN DUR (kullanici kurali 11).",
+  "lastVerifiedCommit": "02121fc4d4828fa121538f038d8cfa045b9424df",
+  "nextAction": "DUR - Place1.rbxl staleness blokaji icin kullanici karari bekleniyor. Karar sonrasi: builds/Place1_v0_5.rbxl olusturulup MRNG-056 tamamlanacak, sonra 0.5 KAPANACAK ve 0.6 kapsami istenecek (kullanici onayi olmadan 0.6 BASLAMAZ).",
   "notebookLastSyncedAt": "2026-07-21"
 }
