@@ -177,17 +177,25 @@ function InspectController.init()
 
 	-- ClickDetector.MouseClick istemci tarafında YALNIZ tıklayan oyuncunun kendi client'ında
 	-- ateşler (Roblox motor davranışı) — ekstra "kim tıkladı" kontrolüne gerek yok.
-	local connectedDetectors: { [ClickDetector]: boolean } = {}
+	-- MRNG-055 memory leak regresyonu bulgusu: çift-bağlanma koruması eskiden MODÜL SEVİYESİNDE
+	-- bir Lua tablosuydu (connectedDetectors) — her respawn (herhangi bir izlenen oyuncunun)
+	-- tabloya SİLİNMEYEN bir kayıt ekliyordu (eski, yok edilmiş ClickDetector'a referans kalıcı
+	-- olarak tutuluyordu — oturum boyunca sınırsız büyüme). Düzeltme: işaret artık DETECTOR'ÜN
+	-- KENDİSİNDE bir Attribute — Instance yok edildiğinde işaret de onunla birlikte gider,
+	-- ayrı bir tablo/temizlik gerekmez.
 	local function connectDetector(character: Model, targetPlayer: Player)
 		local rootPart = character:WaitForChild("HumanoidRootPart", 5)
 		if rootPart == nil then
 			return
 		end
 		local detector = rootPart:WaitForChild("MRNG_InspectClickDetector", 5)
-		if detector == nil or not detector:IsA("ClickDetector") or connectedDetectors[detector] then
+		if detector == nil or not detector:IsA("ClickDetector") then
 			return
 		end
-		connectedDetectors[detector] = true
+		if detector:GetAttribute("MRNG_ClientConnected") == true then
+			return
+		end
+		detector:SetAttribute("MRNG_ClientConnected", true)
 		detector.MouseClick:Connect(function()
 			requestInspect(targetPlayer)
 		end)
