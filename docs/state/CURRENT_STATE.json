@@ -21,7 +21,7 @@
     "Studio Edit-mode execute_luau require() cache'i dosya degisikliklerini yansitmiyor - Play/Server datamodeline gecmek gerekir (gelistirme surtunmesi, oyunu etkilemiyor).",
     "0.4'te acik kalan tek teknik not: 0.5 kapsaminda gercek bir sema degisikligi gerekirse, additive-alan kuralinin (schemaVersion sabit kalir) ne zaman yetersiz kaldigi (gercek yapisal degisiklik: alan yeniden adlandirma/tip donusumu) dikkatle degerlendirilmeli."
   ],
-  "lastVerifiedCommit": "PENDING",
+  "lastVerifiedCommit": "7daf76456fa1ec1a34a8c692dd32f79a55b8b928",
   "nextAction": "0.5 kapsami NotebookLM'den alindi, kullaniciya raporlaniyor. Kullanici onayi olmadan 0.5 implementasyonu BASLAMAYACAK.",
   "notebookLastSyncedAt": "2026-07-21"
 }
