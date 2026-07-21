@@ -1,32 +1,37 @@
 {
-  "productVersion": "0.4 devam ediyor (kullanici onayladi) - MRNG-040..045 tamamlandi",
-  "currentObjective": "0.4: Multiplayer Gorunurluk, Zone'lar, Icerik Pipeline'i ve Girdi (MRNG-040..048)",
-  "activeTask": "MRNG-046 (PerfProbe) siradaki gorev. ADR-017: gorevler arasi otomatik ilerleme, MRNG-040/045 risk kapilari PASS oldu (FAIL degil) - kullanici talimatiyla devam ediliyor.",
+  "productVersion": "0.4 teknik implementasyonu TAMAMLANDI (MRNG-040..048) - kullanici onayi bekliyor: 0.4 kapanis (QA+ozet+NotebookLM+0.5 talebi)",
+  "currentObjective": "0.4: Multiplayer Gorunurluk, Zone'lar, Icerik Pipeline'i ve Girdi - TUM gorevler tamamlandi",
+  "activeTask": "YOK. Tum 9 gorev (MRNG-040..048) teknik olarak tamamlandi. ADR-017 geregi surum-sonu kapanis (kisa QA + tek konsolide ozet + NotebookLM QA ozeti + 0.5 kapsam talebi) kullanici onayi/talimati bekliyor.",
   "completedInCurrentVersion": [
-    "0.3 (MRNG-030..037) TAMAMLANDI, kullanici manuel Play testi PASS, docs/handoffs/0.3_COMPLETION.md yazildi, NotebookLM'e QA ozeti gonderildi.",
-    "MRNG-040 (RISK KAPISI): equip gorsel replikasyonu (placeholder Part+Weld, FullForm Highlight) Player Attribute (EquippedStateJson) uzerinden TUM client'lara - RemoteEvent degil, T-05 mitigation. LOD histerezis (60/150 stud). 200 rolluk zone testi + respawn/cleanup PASS. ACIK: 3-client/late-join gercek coklu-client testi bu ortamda yapilamadi (FAIL degil, test edilemedi - kullanici Studio Test sekmesinde dogrulamali).",
-    "MRNG-041: InspectRequest (RF) + inspect UI. T-20 whitelist yanit (displayName/equipped/collectionCount/title - shards/progression ASLA donmez), hedef-cesitliligi limiti. tools/fuzz_inspect_request.luau PASS (Server+Client iki asama).",
-    "MRNG-042: Leaderboard (OrderedDataStore, agirlikli koleksiyon puani) + titles v1 (TitleConfig, sifir sema etkisi - additive alan degil, tamamen turetilmis). KRITIK: gercek OrderedDataStore'a bu oturumda HIC dokunulmadi, tum test _debugUseMockStore() ile.",
-    "MRNG-043: Zone sistemi - ZoneConfig (default+ember_grove) + RNGEngine zone pool filtresi (tier olasiliklarini degistirmez, ADR-005 korunur) + ZoneService (D6 server-authoritative pozisyon tespiti, placeholder EmberGroveZone geometrisi). 200 roll testinde SIFIR ihlal + bos-pool->global-fallback DOGAL olarak tetiklendi ve dogrulandi.",
-    "MRNG-044: Gunluk gorev + UTC reset (check-on-access, os.time()//86400) + Types.daily alani ADDITIVE (schemaVersion artisi YOK - repo'nun yerlesik shards/progression emsali, plan 'v2->v3' varsayimindan bilerek sapildi). UTC RESET FIXTURE TESTI PASS. Cift-odul korumasi dogrulandi (idempotency stress test'te bile tek odul).",
-    "MRNG-045 (RISK KAPISI - PASS): InputController + iki SOMUT mobil-kirici kusur bulunup DUZELTILDI: (1) ana panel kaydirilamiyordu (Frame->ScrollingFrame), (2) salvage yalniz sag-tik ile calisiyordu (ayri >=44px Parcala butonu eklendi). GERCEK tiklama simulasyonuyla (user_mouse_input) dogrulandi - programatik sinyal degil.",
-    "Tum yeni remote'lar (InspectRequest, GetLeaderboard, ClaimDailyRewardRequest/Result) CLAUDE.md'nin 'threat model + Validators + fuzz testi' ucunu karsiliyor."
+    "MRNG-040 (RISK KAPISI - PASS): equip gorsel replikasyonu, Player Attribute (EquippedStateJson), LOD histerezis. 200-roll + respawn/cleanup testi PASS. ACIK: gercek 3-client/late-join testi bu ortamda yapilamadi.",
+    "MRNG-041: InspectRequest (RF) + inspect UI, T-20 whitelist, hedef-cesitliligi limiti. fuzz_inspect_request.luau PASS.",
+    "MRNG-042: Leaderboard (OrderedDataStore, mock-only test) + titles v1 (sifir-sema turetilmis alan).",
+    "MRNG-043: Zone sistemi (ZoneConfig + RNGEngine pool filtresi + ZoneService D6 pozisyon tespiti). 200-roll testinde sifir ihlal + bos-pool-fallback dogal tetiklendi.",
+    "MRNG-044: Gunluk gorev + UTC reset (additive sema, migration YOK). UTC reset fixture testi PASS, cift-odul korumasi dogrulandi.",
+    "MRNG-045 (RISK KAPISI - PASS): InputController + 2 SOMUT mobil kusur bulunup DUZELTILDI (kaydirilamayan panel, sag-tik-only salvage). GERCEK tiklama simulasyonuyla (user_mouse_input) dogrulandi.",
+    "MRNG-046: PerfProbe + docs/handoffs/0.4_PERF_REPORT.md - bu ortamda olculebilen TUM butceler PASS; 15-player/gercek-cihaz olcumleri ACIK (ortam siniri).",
+    "MRNG-047: validate_catalog zorunlu deploy-oncesi adim + oz-test (sentetik bozuk senaryo yakalama kaniti).",
+    "MRNG-048: Showcase podyumlari (placeholder) - InspectService'in konum-bagimsiz calistigi dogrulandi.",
+    "Tum yeni remote'lar (InspectRequest, GetLeaderboard, ClaimDailyRewardRequest/Result) threat model + Validators + fuzz testi ucunu karsiliyor."
   ],
   "criticalDecisions": [
     "ADR-012: publish yalniz kullanici talimatiyla, public release yok",
-    "ADR-017: token-minimum lean executor, gorevler arasi otomatik ilerleme; MRNG-040/045 kullanici tarafindan RISK KAPISI olarak isaretlendi (FAIL ise dur) - ikisi de PASS",
-    "MRNG-042/044: additive sema alanlari (titles turetilmis/sifir-sema, daily additive-schemaVersion-sabit) repo'nun yerlesik Migrations.luau kuraliyla plan'in 'v2->v3' varsayimindan ONCELIKLI tutuldu (CLAUDE.md celiski sirasi: repo gercegi > plan varsayimi)",
-    "MRNG-040/042: gercek DataStore/OrderedDataStore'a bu surum boyunca HIC dokunulmadi - tum testler mock/debug altyapisiyla (ADR-017 'gercek DataStore yazimi gerekiyorsa dur' kuralina uyum)"
+    "ADR-017: MRNG-040/045 kullanici tarafindan RISK KAPISI olarak isaretlendi (FAIL ise dur) - ikisi de PASS, FAIL olmadigi icin gorevler arasi otomatik ilerlendi",
+    "MRNG-042/044: additive sema alanlari repo'nun yerlesik Migrations.luau kuraliyla plan'in 'v2->v3' varsayimindan ONCELIKLI tutuldu",
+    "MRNG-040/042: gercek DataStore/OrderedDataStore'a bu surum boyunca HIC dokunulmadi"
   ],
-  "requiredApprovals": [],
+  "requiredApprovals": [
+    "0.4 kapanis (DoD) dogrulamalari - kisa QA + ozet + NotebookLM senkronu + 0.5 kapsam talebi icin kullanici onayi bekleniyor",
+    "0.4 -> 0.5 gecisi"
+  ],
   "blockers": [],
   "notes": [
-    "MRNG-040 ve MRNG-045'te 'gercek cihaz/coklu-client testi bu ortamda yapilamadi' notu var - FAIL degil, MCP tek-instance Studio kisitlamasi. 0.4 DoD'sinde ('15-player testte butceler yesil', 'gercek Android/iOS cihaz smoke') kullanicinin kendi testi gerekecek.",
-    "Gercek DataStore/OrderedDataStore davranisi bu oturumlarda tutarsizdi (bazen hizli cozuldu, bazen 300+sn stall - onceki commit 54c85fa) - hala acik risk, MRNG-040 testinde real+mock session yaris durumu da gozlendi (yalniz test artifacti, ayrintili not icin conversation gecmisine bakiniz).",
-    "Studio Edit-mode execute_luau require() cache'i dosya degisikliklerini yansitmiyor - kod degisikligi sonrasi Play/Server datamodeline gecmek gerekir.",
-    "MRNG-046..048 henuz baslanmadi: PerfProbe, validate_catalog CI-adimlastirma, Showcase podyumlari."
+    "MRNG-040/045/046'da 'gercek cihaz/coklu-client testi bu ortamda yapilamadi' notu tekrar ediyor - FAIL degil, MCP tek-instance Studio kisitlamasi. 0.4 DoD'sinde ('15-player testte butceler yesil', 'gercek Android/iOS cihaz smoke', 'replikasyon leak'siz 3-client testi') kullanicinin kendi ortaminda tamamlamasi GEREKIYOR - bu 0.4 kapanisinin onunde somut bir bosluk.",
+    "Gercek DataStore/OrderedDataStore davranisi tutarsiz kaliyor (bazen hizli, bazen 300+sn stall) - hala acik risk (commit 54c85fa).",
+    "Studio Edit-mode execute_luau require() cache'i dosya degisikliklerini yansitmiyor - Play/Server datamodeline gecmek gerekir.",
+    "0.4 KAPSAMINDAKI TUM GOREVLER (MRNG-040..048) TEKNIK OLARAK TAMAMLANDI. Surum-sonu kapanis (docs/handoffs/0.4_COMPLETION.md, kisa QA turu, NotebookLM QA ozeti, 0.5 kapsam talebi) kullanici talimati/onayi olmadan BASLATILMADI - MRNG-037/0.3 kapanisiyla ayni disiplin."
   ],
-  "lastVerifiedCommit": "a5a0f0d",
-  "nextAction": "MRNG-046 (PerfProbe) ile devam - ADR-017 otomatik ilerleme, risk kapisi degil.",
+  "lastVerifiedCommit": "b1a1792",
+  "nextAction": "Kullanicinin 0.4 kapanisi icin onayi/talimati bekleniyor: (1) 0.4 kapanis dogrulamalari + kisa QA turu, (2) docs/handoffs/0.4_COMPLETION.md yaz, (3) NotebookLM'e ozet gonder, (4) siradaki surum (0.5) kapsamini iste.",
   "notebookLastSyncedAt": "2026-07-20"
 }
