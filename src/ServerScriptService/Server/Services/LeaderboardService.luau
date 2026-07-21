@@ -34,9 +34,51 @@ export type ScoreStore = {
 	getTopAsync: (self: ScoreStore, count: number) -> { LeaderboardEntry },
 }
 
+-- 0.5x güvenlik regresyonu bulgusu: DataStore/OrderedDataStore tamamen KULLANILAMAZ durumdaysa
+-- (örn. yayınlanmamış/detached bir place, PlaceId=0 — "You must publish this place to the web
+-- to access DataStore") LeaderboardService okuma/yazma için boş/başarısız sonuç döner, ASLA
+-- hata fırlatmaz veya uyarı spam'i yapmaz (60 sn'de bir tek uyarı). Bu, gerçek Studio/test mock
+-- store'undan (_debugUseMockStore, yalnız IsStudio()) TAMAMEN AYRIDIR — mock hiçbir zaman
+-- gerçek backend davranışını TAKLİT ETMEZ, yalnız dürüstçe "devre dışı" olduğunu bildirir.
+local WARN_INTERVAL_SECONDS = 60
+local function newDisabledScoreStore(reason: string): ScoreStore
+	local store = {} :: ScoreStore
+	local lastWarnAt = -math.huge
+
+	local function warnRateLimited()
+		local now = os.clock()
+		if now - lastWarnAt >= WARN_INTERVAL_SECONDS then
+			lastWarnAt = now
+			warn(`LeaderboardService: OrderedDataStore kullanılamıyor ({reason}) — leaderboard devre dışı modda (okuma boş, yazma yok sayılır)`)
+		end
+	end
+
+	function store:updateScoreAsync(_userId: number, _score: number): boolean
+		warnRateLimited()
+		return false
+	end
+
+	function store:getTopAsync(_count: number): { LeaderboardEntry }
+		warnRateLimited()
+		return {}
+	end
+
+	return store
+end
+
 -- Gerçek backend: DataStoreService:GetOrderedDataStore. Tüm çağrılar pcall'lı (sessiz degrade).
+-- GetOrderedDataStore'un KENDİSİ de pcall'lı — PlaceId=0 (yayınlanmamış/detached place) gibi
+-- durumlarda bu çağrı SENKRON hata fırlatır; sarmalanmazsa modül yükleme anında (activeStore =
+-- newRealScoreStore() üst seviyede çalışır) tüm require zinciri (ProfileSync -> Main.server)
+-- çöker — 0.5x bulgusu, gerçek sunucu başlatmasını ASLA engellememesi gerekir.
 local function newRealScoreStore(): ScoreStore
-	local ordered = DataStoreService:GetOrderedDataStore(STORE_NAME)
+	local ok, orderedOrErr = pcall(function()
+		return DataStoreService:GetOrderedDataStore(STORE_NAME)
+	end)
+	if not ok then
+		return newDisabledScoreStore(tostring(orderedOrErr))
+	end
+	local ordered = orderedOrErr :: OrderedDataStore
 	local store = {} :: ScoreStore
 
 	function store:updateScoreAsync(userId: number, score: number): boolean
