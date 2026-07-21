@@ -28,6 +28,7 @@ Onay durumu: **PLAN ONAYLANDI (2026-07-20)** — kullanıcı planlama paketini v
 | 13 | `11_OPEN_QUESTIONS_AND_ASSUMPTIONS.md` | Kullanıcı soruları (S-1..S-6) + varsayımlar (V-1..V-10) |
 | 14 | `12_RISK_REGISTER.md` | R-01..R-17 |
 | 15 | `13_PLAN_VALIDATION_REPORT.md` | Tutarlılık/scope/borç denetimi + 5 agent feasibility sentezi |
+| 16 | `14_ART_DIRECTION_BIBLE.md` | MRNG-060: 0.6 görsel yön sözleşmesi (palet, materyal, rarity kodu, UI sistemi) — kullanıcı onayı bekliyor |
 
 ## Güncel Kararların Özeti
 
