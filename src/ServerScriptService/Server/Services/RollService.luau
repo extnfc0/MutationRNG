@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Types = require(ReplicatedStorage.Shared.Types)
 local RarityConfig = require(ReplicatedStorage.Shared.RarityConfig)
+local PityConfig = require(ReplicatedStorage.Shared.PityConfig)
 local Validators = require(script.Parent.Parent.Validators)
 local RateLimiter = require(script.Parent.Parent.RateLimiter)
 local RNGEngine = require(script.Parent.Parent.RNGEngine)
@@ -62,10 +63,33 @@ end
 -- debugForceRoll aynı sırayı izler, drift riski taşımaz. wasDiscovered çağıran tarafından
 -- ÖNCEDEN (addMutation'dan önce, çünkü addMutation collectionDiscovered'ı hemen işaretler)
 -- hesaplanır.
-local function afterRoll(player: Player, mutation: Types.Mutation, luckLevel: number, wasDiscovered: boolean, rollId: string, zoneId: string)
+local function afterRoll(
+	player: Player,
+	mutation: Types.Mutation,
+	luckLevel: number,
+	wasDiscovered: boolean,
+	rollId: string,
+	zoneId: string,
+	pityTriggered: boolean
+)
 	local session = getOrCreateSession(player)
 	local tier = RarityConfig.ById[mutation.rarityId]
 	local isRare = tier ~= nil and tier.announceGlobal
+
+	-- MRNG-050: pity sayacı — nadir (EPIC+) geldiyse sıfırla, gelmediyse artır. Pity'nin
+	-- BASKILAYARAK ürettiği bir sonuç da (pityTriggered=true) her zaman nadirdir, bu yüzden
+	-- ayrı bir dal gerekmez — isRare kontrolü zaten sıfırlar.
+	DataService.enqueue(player, function()
+		local freshData = DataService.getData(player)
+		if freshData == nil then
+			return
+		end
+		if isRare then
+			freshData.pity.rollsSinceRare = 0
+		else
+			freshData.pity.rollsSinceRare += 1
+		end
+	end)
 
 	-- MRNG-037: "first_roll" funnel adımı — bu roll ÖNCESİ envanter boş muydu (hayattaki ilk roll).
 	local preRollData = DataService.getData(player)
@@ -95,7 +119,7 @@ local function afterRoll(player: Player, mutation: Types.Mutation, luckLevel: nu
 		mutationId = mutation.id,
 		luckLevel = luckLevel,
 		zone = zoneId,
-		pityTriggered = false, -- pity 0.5 kapsamı; 0.3'te her zaman false
+		pityTriggered = pityTriggered, -- MRNG-050: artık GERÇEK değer (0.3'teki hep-false placeholder kaldırıldı)
 	})
 
 	if isRare then
@@ -158,9 +182,12 @@ local function handleRollRequest(player: Player, ...: any)
 	-- MRNG-043: zone HER ZAMAN roll ANINDA sunucuda taze ölçülür (D6) — client'tan gelen/
 	-- önbelleklenmiş bir konum/zone değeri asla kullanılmaz.
 	local zoneId = ZoneService.getPlayerZone(player)
+	-- MRNG-050: pity de AYNI şekilde roll ANINDA sunucuda taze okunur (D6) — client'a hiç
+	-- gönderilmez/güvenilmez.
+	local pityActive = profileData.pity.rollsSinceRare >= PityConfig.THRESHOLD
 
-	local didRoll, result = pcall(function()
-		return engine:roll(profileData.progression.luckLevel, zoneId)
+	local didRoll, mutationResult, pityTriggeredResult = pcall(function()
+		return engine:roll(profileData.progression.luckLevel, zoneId, pityActive)
 	end)
 
 	session.activeRollUntil = 0 -- roll senkron tamamlandı; kilidi hemen serbest bırak
@@ -171,10 +198,11 @@ local function handleRollRequest(player: Player, ...: any)
 		return
 	end
 
-	local mutation = result :: Types.Mutation
+	local mutation = mutationResult :: Types.Mutation
+	local pityTriggered = pityTriggeredResult :: boolean
 	local wasDiscovered = InventoryService.hasDiscovered(player, mutation.id)
 	local rollId = generateRollId()
-	afterRoll(player, mutation, profileData.progression.luckLevel, wasDiscovered, rollId, zoneId)
+	afterRoll(player, mutation, profileData.progression.luckLevel, wasDiscovered, rollId, zoneId, pityTriggered)
 
 	rollResultEvent:FireClient(player, {
 		success = true,
@@ -217,10 +245,11 @@ function RollService.debugForceRoll(player: Player): Types.Mutation
 	local profileData = DataService.getData(player)
 	local luckLevel = if profileData then profileData.progression.luckLevel else 0
 	local zoneId = ZoneService.getPlayerZone(player)
-	local mutation = engine:roll(luckLevel, zoneId)
+	local pityActive = if profileData then profileData.pity.rollsSinceRare >= PityConfig.THRESHOLD else false
+	local mutation, pityTriggered = engine:roll(luckLevel, zoneId, pityActive)
 	local wasDiscovered = InventoryService.hasDiscovered(player, mutation.id)
 	local rollId = generateRollId()
-	afterRoll(player, mutation, luckLevel, wasDiscovered, rollId, zoneId)
+	afterRoll(player, mutation, luckLevel, wasDiscovered, rollId, zoneId, pityTriggered)
 	rollResultEvent:FireClient(player, {
 		success = true,
 		mutationId = mutation.id,

@@ -10,6 +10,7 @@ local MutationCatalog = require(ReplicatedStorage.Shared.MutationCatalog)
 local Types = require(ReplicatedStorage.Shared.Types)
 local LuckMath = require(ReplicatedStorage.Shared.LuckMath)
 local ZoneConfig = require(ReplicatedStorage.Shared.ZoneConfig)
+local PityConfig = require(ReplicatedStorage.Shared.PityConfig)
 
 type Mutation = Types.Mutation
 
@@ -115,14 +116,27 @@ end
 -- uygulanır (selectTier içinde, LuckMath önbellekli tablosu üzerinden). MRNG-043: zoneId
 -- verilirse [zone pool filtresi] selectMutationInTier içinde uygulanır — tier OLASILIKLARINI
 -- DEĞİŞTİRMEZ (yalnız tier İÇİNDEKİ mutasyon havuzunu daraltır), bu yüzden gösterilen tier
--- odds'ı (RNGShared) zone'dan bağımsız doğru kalır (ADR-005).
-function RNGEngine.roll(self: RNGEngineInstance, luckLevel: number?, zoneId: string?): Mutation
-	-- [base] + [luck]
-	local rarityId = self:selectTier(luckLevel)
+-- odds'ı (RNGShared) zone'dan bağımsız doğru kalır (ADR-005). MRNG-050: pityActive true ise
+-- [pity override] normal [base]+[luck] tier seçimini TAMAMEN BASKILAR — selectTier hiç
+-- çağrılmaz, tier doğrudan PityConfig.GUARANTEED_RARITY_ID'ye sabitlenir; zone filtresi ve
+-- katman-içi seçim NORMAL şekilde bu sabit tier üzerinde devam eder (boş-havuz→global-pool
+-- fallback dahil, MRNG-043 ile aynı davranış — pity'nin zone ile özel bir etkileşimi YOK).
+-- İkinci dönüş değeri (pityTriggered) çağıran tarafın (RollService) audit/analytics'e
+-- gerçek pity durumunu yazması için — 0.3'teki hep-false placeholder'ın yerini alır.
+function RNGEngine.roll(self: RNGEngineInstance, luckLevel: number?, zoneId: string?, pityActive: boolean?): (Mutation, boolean)
+	local rarityId: Types.RarityId
+	local pityTriggered = false
+	if pityActive then
+		rarityId = PityConfig.GUARANTEED_RARITY_ID :: Types.RarityId
+		pityTriggered = true
+	else
+		-- [base] + [luck]
+		rarityId = self:selectTier(luckLevel)
+	end
 	-- [zone pool filtresi] -- MRNG-043
 	-- [event modifier]     -- 0.3+ (event sistemi); henüz no-op
-	-- [pity override]      -- 0.5+ (pity sistemi); 0.3'te no-op
-	return self:selectMutationInTier(rarityId, zoneId)
+	local mutation = self:selectMutationInTier(rarityId, zoneId)
+	return mutation, pityTriggered
 end
 
 table.freeze(RNGEngine)

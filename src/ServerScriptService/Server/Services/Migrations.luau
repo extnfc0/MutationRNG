@@ -12,7 +12,7 @@ type PlayerProfileData = Types.PlayerProfileData
 
 local Migrations = {}
 
-Migrations.CURRENT_VERSION = 1
+Migrations.CURRENT_VERSION = 2
 
 -- ProfileStore.New(...) şablonu: yeni oyuncular için varsayılan profil. daily.utcDay=0 BİLEREK
 -- gerçek bir UTC gün sayısıyla ASLA eşleşmez (epoch günü her zaman >0) — bu, DailyService'in
@@ -28,12 +28,13 @@ function Migrations.getDefaultProfile(): PlayerProfileData
 		progression = { luckLevel = 0, rollSpeedLevel = 0, storageLevel = 0 },
 		collectionDiscovered = {},
 		daily = { objectiveType = "", progress = 0, target = 0, rewardShards = 0, rewardClaimed = false, utcDay = 0 },
+		pity = { rollsSinceRare = 0 },
+		receipts = {},
 	}
 end
 
--- fromVersion -> dönüştürücü fonksiyon. v1 ilk kalıcı şema olduğundan şu an yalnız
--- "v0" (schemaVersion alanı hiç olmayan/eksik ham veri) -> v1 dönüşümü var; gelecek
--- şema sürümleri bu tabloya YENİ anahtar olarak eklenir, mevcut adımlar değiştirilmez.
+-- fromVersion -> dönüştürücü fonksiyon. Her adım YALNIZ o sürümden bir sonrakine taşır; gelecek
+-- şema sürümleri bu tabloya YENİ anahtar olarak eklenir, mevcut adımlar DEĞİŞTİRİLMEZ.
 local steps: { [number]: (data: any) -> any } = {
 	[0] = function(data: any): any
 		data.schemaVersion = 1
@@ -42,19 +43,28 @@ local steps: { [number]: (data: any) -> any } = {
 		data.equipped = data.equipped or {}
 		return data
 	end,
+	-- MRNG-050/051: v1→v2 GERÇEK yapısal migration — pity (MRNG-050) + receipts (MRNG-051) TEK
+	-- adımda (plan bu ikisini "aynı sürümde" birlikte tanımlıyor; 06_VERSION_ROADMAP'in
+	-- "v3→v4: pity, receipts" varsayımı, repo'nun fiili baseline'ı v1 olduğundan burada v1→v2
+	-- olarak uygulanıyor — bkz. CLAUDE.md çelişki önceliği: repo gerçeği > plan varsayımı).
+	-- BİLEREK additive-Reconcile kısayolu KULLANILMADI (kullanıcı talimatı, 2026-07-21): gerçek
+	-- schemaVersion artışı + açık migration adımı. Savunmacı: v1'in TÜM alanları da burada
+	-- garanti altına alınır (eksik/bozuk opsiyonel alan fixture senaryosu için, migration
+	-- katmanı Reconcile'a güvenmeden kendi başına tutarlı olmalı).
+	[1] = function(data: any): any
+		data.schemaVersion = 2
+		data.inventory = data.inventory or {}
+		data.equipped = data.equipped or {}
+		data.shards = data.shards or 0
+		data.progression = data.progression or { luckLevel = 0, rollSpeedLevel = 0, storageLevel = 0 }
+		data.collectionDiscovered = data.collectionDiscovered or {}
+		data.daily = data.daily
+			or { objectiveType = "", progress = 0, target = 0, rewardShards = 0, rewardClaimed = false, utcDay = 0 }
+		data.pity = data.pity or { rollsSinceRare = 0 }
+		data.receipts = data.receipts or {}
+		return data
+	end,
 }
-
--- MRNG-030/031/033: v1 içi alan genişlemesi (yapısal migration DEĞİL — schemaVersion sabit
--- kalır, Profile:Reconcile() eski v1 profillere bu alanları otomatik doldurur). Bu fonksiyon
--- yalnız Mock/manuel test yollarında Reconcile'ın yapamadığı elle-oluşturulmuş veriler için.
-function Migrations.ensureV1EconomyFields(data: any): any
-	data.shards = data.shards or 0
-	data.progression = data.progression or { luckLevel = 0, rollSpeedLevel = 0, storageLevel = 0 }
-	data.collectionDiscovered = data.collectionDiscovered or {}
-	data.daily = data.daily
-		or { objectiveType = "", progress = 0, target = 0, rewardShards = 0, rewardClaimed = false, utcDay = 0 }
-	return data
-end
 
 -- Ham/eski veriyi CURRENT_VERSION'a taşır (yalnız YUKARI doğru). Karantina kararı
 -- (schemaVersion > CURRENT — gelecek sürüm verisi) burada DEĞİL, DataService'te verilir.

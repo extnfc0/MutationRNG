@@ -63,6 +63,18 @@ export type PlayerProfileData = {
 		rewardClaimed: boolean,
 		utcDay: number, -- os.time() // 86400; değişince yeni objektif atanır (UTC reset)
 	},
+	-- MRNG-050: pity sayacı. GERÇEK yapısal alan — schemaVersion v1→v2 migration ile eklendi
+	-- (additive-Reconcile KISAYOLU BİLEREK KULLANILMADI; kullanıcı talimatı: gerçek migration
+	-- egzersizi, bkz. Migrations.luau steps[1]).
+	pity: {
+		rollsSinceRare: number, -- EPIC+ (announceGlobal) gelmeyen ardışık roll sayısı
+	},
+	-- MRNG-051: işlenmiş satın alma makbuzları (ProcessReceipt idempotency — aynı purchaseId
+	-- iki kez grant edilemez). Sınırsız büyümeyi önlemek için MonetizationService periyodik
+	-- olarak eski kayıtları budar (bkz. MonetizationConfig.RECEIPT_RETENTION_SECONDS).
+	receipts: {
+		[string]: { grantedAt: number },
+	},
 }
 
 export type Mutation = {

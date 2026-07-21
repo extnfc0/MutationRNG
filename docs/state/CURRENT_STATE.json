@@ -1,27 +1,26 @@
 {
-  "productVersion": "0.4 KAPANDI (MRNG-040..048 + 6/6 manuel DoD checklist PASS) - kullanici onayi bekliyor: 0.5 kapsami",
-  "currentObjective": "0.4 tamamlandi. Siradaki: 0.5 kapsaminin NotebookLM'den alinip kullaniciya raporlanmasi, implementasyon BASLAMADAN once onay bekleniyor.",
-  "activeTask": "YOK. 0.4 kapanis islemleri tamamlandi: docs/handoffs/0.4_COMPLETION.md yazildi, 0.4_MANUAL_QA_CHECKLIST.md sonuc tablosu 6/6 PASS olarak guncellendi, commit'ler push edildi. 0.5 kapsami NotebookLM'den istendi, kullaniciya raporlanacak - implementasyon icin onay bekleniyor.",
+  "productVersion": "0.5 implementasyonu devam ediyor (kullanici onayli sira: MRNG-050->051->052->057->053->054->055->056)",
+  "currentObjective": "MRNG-050 (Pity v1) tamamlandi. Siradaki: MRNG-051 (Monetization/ProcessReceipt) - T-10 RISK KAPISI, FAIL olursa dur ve raporla.",
+  "activeTask": "MRNG-051 baslatiliyor: MonetizationService iskeleti, ProcessReceipt idempotency (ayni PurchaseId'ye en fazla 1 grant), NotProcessedYet semantigi, receipt retention politikasi. Gercek Developer Product/publish/satis YOK - yalniz config+test edilebilir altyapi.",
   "completedInCurrentVersion": [
-    "0.4 (MRNG-040..048) TEKNIK olarak tamamlandi (detaylar onceki commit'lerde ve docs/handoffs/0.4_PERF_REPORT.md'de).",
-    "0.4 MANUEL DoD CHECKLIST 6/6 PASS (kullanici dogruladi, 2026-07-21): (1) Main.server oto-init normal Play'de, (2) gercek DataStore salvage/rejoin kalicilik, (3) published gercek OrderedDataStore yazma/siralama/pagination/throttle, (4) 15-player performans+replikasyon+exit cleanup, (5) gercek Android+iOS core loop, (6) late-join+stream-in equip reapply.",
-    "Bu sonuclarla onceki acik riskler kapandi: gercek DataStore session-lock/kalicilik (54c85fa), gercek OrderedDataStore davranisi, coklu-client replikasyon/performans, gercek mobil cihaz erisilebilirligi, late-join/streaming gorsel reapply.",
-    "docs/handoffs/0.4_COMPLETION.md yazildi (konsolide surum-sonu ozeti)."
+    "MRNG-050: Pity v1 - gercek v1->v2 schemaVersion migration (additive-Reconcile kisayolu BILEREK kullanilmadi, kullanici talimati). PityConfig.luau (threshold=50, guaranteed=EPIC). RNGEngine.roll artik (Mutation, pityTriggered) donduruyor, pityActive true ise selectTier'i baskiliyor. RollService: pity sayaci DataService.enqueue ile nadir(EPIC+)'de sifirlaniyor, degilse artiyor; recordRollAudit'teki hep-false placeholder gercek degerle degisti. ProfileSync.SyncPayload'a pity eklendi (receipts BILEREK eklenmedi - T-20 whitelist ilkesi). PityController.luau (client, salt-gosterim) + ClientMain wiring. Migrations.ensureV1EconomyFields (dead code) silindi. tools/migration_fixture_test.luau: 5 zorunlu senaryo (gercekci v1->v2, eksik/bozuk alan, zaten-v2 no-op, ikinci-kez-calistirma idempotency, mevcut veri korunumu) - 22/22 kontrol PASS. Play-mode canli test: pity threshold(50) tetikleme->garanti EPIC->sifirlanma PASS, normal roll artis PASS. Tum dosyalar Studio'ya deploy edildi + byte-identical round-trip dogrulandi (PityController'da 1 transkripsiyon hatasi yakalanip duzeltildi - 'sayac'/'HEMEN' bozulmasi, D6-tazisi emsaliyle ayni sinif hata)."
   ],
   "criticalDecisions": [
     "ADR-012: publish yalniz kullanici talimatiyla, public release yok",
-    "ADR-017: MRNG-040/045 risk kapisi PASS geldi; 0.4 kapanisi icin ayrica 6 maddelik manuel DoD checklist'i zorunlu kilindi ve TAMAMI PASS geldi (2026-07-21)",
-    "MRNG-042/044: additive sema alanlari (titles, daily) plan'in 'v2->v3' varsayimindan bilinerek sapildi (repo'nun yerlesik Migrations.luau kurali onceliklendirildi) - sema hala v1, gelecekte gercek yapisal degisiklik gerekirse bu karar referans alinmali"
+    "Kullanici MRNG-050/051 icin additive-Reconcile kisayolunu ACIKCA REDDETTI (2026-07-21): gercek schemaVersion artisi + migration adimi zorunlu kilindi. Repo fiili baseline'i v1 oldugundan (plan'in varsaydigi 'v3->v4' degil), bu MRNG-050/051 v1->v2 olarak uygulandi - plan-vs-repo farki kod yorumlarinda belgelendi (CLAUDE.md celiski onceligi: repo gercegi > plan varsayimi).",
+    "0.5 icin kullanicidan 11 baglayici kural + MRNG-051 T-10 risk kapisi + 'yeni kapsam ekleme' yasagi alindi (2026-07-21) - MRNG-056'ya kadar tum gorevlerde gecerli, tekrar sorulmadan uygulaniyor."
   ],
   "requiredApprovals": [
-    "0.5 implementasyonuna baslamadan once kullanici onayi gerekiyor (ADR-017 onay kapisi) - kapsam asagida raporlanacak, henuz baslatilmadi"
+    "MRNG-051 T-10 risk kapisi: ProcessReceipt idempotency veya migration testlerinden biri FAIL olursa sonraki goreve gecmeden dur ve raporla (kullanici talimati).",
+    "MRNG-054/055'te kritik hata/veri kaybi/cift grant/remote istismari/kalici memory leak bulunursa MRNG-056'ya gecme, yalniz regresyonu duzelt (kullanici talimati).",
+    "MRNG-056 tamamlaninca 0.6 implementasyonuna baslamadan DUR (kullanici talimati)."
   ],
   "blockers": [],
   "notes": [
     "Studio Edit-mode execute_luau require() cache'i dosya degisikliklerini yansitmiyor - Play/Server datamodeline gecmek gerekir (gelistirme surtunmesi, oyunu etkilemiyor).",
-    "0.4'te acik kalan tek teknik not: 0.5 kapsaminda gercek bir sema degisikligi gerekirse, additive-alan kuralinin (schemaVersion sabit kalir) ne zaman yetersiz kaldigi (gercek yapisal degisiklik: alan yeniden adlandirma/tip donusumu) dikkatle degerlendirilmeli."
+    "MCP-driven Play'de Main.server.luau otomatik calismiyor (bilinen ortam kisiti - gercek Studio Play'de sorun olmadigi kullanici QA'siyla dogrulandi); test icin servisler DataService.init() HARIC elle init edildi (mevcut mock session'la real/mock race'i onlemek icin, MRNG-044'teki bilinen race deseniyle ayni onlem)."
   ],
-  "lastVerifiedCommit": "7daf76456fa1ec1a34a8c692dd32f79a55b8b928",
-  "nextAction": "0.5 kapsami NotebookLM'den alindi, kullaniciya raporlaniyor. Kullanici onayi olmadan 0.5 implementasyonu BASLAMAYACAK.",
+  "lastVerifiedCommit": "PENDING - bu MRNG-050 commit'inden sonra guncellenecek",
+  "nextAction": "MRNG-051 (Monetization/ProcessReceipt, T-10 risk kapisi) baslatiliyor - ADR-017 kapsaminda onay beklemeden devam.",
   "notebookLastSyncedAt": "2026-07-21"
 }

@@ -37,6 +37,10 @@ export type SyncPayload = {
 		rewardClaimed: boolean,
 		utcDay: number,
 	},
+	-- MRNG-050: pity UI açıklaması için (client "X/50" ilerleme gösterir). receipts BİLEREK
+	-- BURADA YOK — server-internal, T-20 whitelist ilkesiyle aynı: istemciye gitmesi için hiçbir
+	-- gerekçe yok (bkz. InspectService'in de asla shards/receipts döndürmemesi).
+	pity: { rollsSinceRare: number },
 }
 
 local stateSyncEvent: RemoteEvent
@@ -54,6 +58,7 @@ local function buildPayload(player: Player): SyncPayload?
 		progression = table.clone(data.progression),
 		collectionDiscovered = table.clone(data.collectionDiscovered),
 		daily = table.clone(data.daily),
+		pity = table.clone(data.pity),
 	}
 end
 
@@ -124,6 +129,7 @@ function ProfileSync.init()
 			progression = { luckLevel = 0, rollSpeedLevel = 0, storageLevel = 0 },
 			collectionDiscovered = {},
 			daily = { objectiveType = "", progress = 0, target = 0, rewardShards = 0, rewardClaimed = false, utcDay = 0 },
+			pity = { rollsSinceRare = 0 },
 		}
 	end
 end
