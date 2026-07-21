@@ -22,7 +22,7 @@
     "Studio Edit-mode execute_luau require() cache'i dosya degisikliklerini yansitmiyor - Play/Server datamodeline gecmek gerekir (gelistirme surtunmesi, oyunu etkilemiyor).",
     "MCP-driven Play'de Main.server.luau otomatik calismiyor (bilinen ortam kisiti - gercek Studio Play'de sorun olmadigi kullanici QA'siyla dogrulandi); test icin servisler DataService.init() HARIC elle init edildi (mevcut mock session'la real/mock race'i onlemek icin, MRNG-044'teki bilinen race deseniyle ayni onlem)."
   ],
-  "lastVerifiedCommit": "PENDING - MRNG-052 commit'inden sonra guncellenecek",
+  "lastVerifiedCommit": "ff29b572c2abb9d081a7b46fac5f6699dbe7f7dd",
   "nextAction": "MRNG-057 (console gamepad mapping) baslatiliyor - MRNG-053 hook freeze'den ONCE tamamlanmali (kullanici kurali 8). ADR-017 kapsaminda onay beklemeden devam.",
   "notebookLastSyncedAt": "2026-07-21"
 }
