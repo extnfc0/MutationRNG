@@ -78,12 +78,20 @@ function UIController.build(
 	announceBanner.Visible = false
 	announceBanner.Parent = screenGui
 
-	local main = Instance.new("Frame")
+	-- MRNG-045: içerik (roll + 3 upgrade + odds + collection + envanter) sabit 780px'i aşıyordu
+	-- ve panel bir Frame'di (kaydırma YOK) — küçük/mobil ekranlarda envanter (ve dolayısıyla
+	-- salvage) EKRANIN DIŞINDA kalıp erişilemez oluyordu (core loop'u bozan somut bir kusur,
+	-- gerçek dokunmatik tıklama testiyle doğrulandı). ScrollingFrame'e çevrildi; yükseklik ekran
+	-- boyuna göre (scale) verilir, böylece her cihazda panelin tamamı kaydırarak erişilebilir.
+	local main = Instance.new("ScrollingFrame")
 	main.Name = "Main"
-	main.Size = UDim2.new(0, 340, 0, 780)
-	main.Position = UDim2.new(0, 16, 0.5, -390)
+	main.Size = UDim2.new(0, 340, 1, -32)
+	main.Position = UDim2.new(0, 16, 0, 16)
 	main.BackgroundColor3 = Color3.fromRGB(24, 24, 24)
 	main.BackgroundTransparency = 0.1
+	main.ScrollBarThickness = 6
+	main.CanvasSize = UDim2.new(0, 0, 0, 0)
+	main.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	main.Parent = screenGui
 
 	local layout = Instance.new("UIListLayout")
@@ -173,7 +181,8 @@ function UIController.build(
 		local button = Instance.new("TextButton")
 		button.Name = `Upgrade{upgradeId}`
 		button.LayoutOrder = upgradeOrder
-		button.Size = UDim2.new(1, 0, 0, 28)
+		-- MRNG-045: >=44px dokunma hedefi (mobil erişilebilirlik minimumu, R-07).
+		button.Size = UDim2.new(1, 0, 0, 44)
 		button.BackgroundTransparency = 0.3
 		button.BackgroundColor3 = Color3.fromRGB(80, 80, 80)
 		button.AutoButtonColor = true
@@ -390,9 +399,13 @@ end
 
 -- Envanter satırları tıklanabilir (equip/unequip). equipped: slot -> mutationId (server'ın
 -- kalıcı profilinden, ProfileSync/StateSync ile gelir).
+-- MRNG-045: satır iki ayrı dokunma hedefine bölündü — ana buton (equip/unequip) + ayrı
+-- "Parçala" butonu (salvage). Önceki tasarım salvage'i YALNIZ sağ-tık (MouseButton2Click) ile
+-- sunuyordu — dokunmatik cihazlarda "sağ tık" karşılığı YOK, mobilde salvage'e ERİŞİLEMEZDİ
+-- (core loop'u bozan somut bir mobil kusur, R-07). Sağ-tık masaüstünde kısayol olarak KORUNUR.
 function UIController.setInventory(handles: Handles, mutationIds: { string }, equipped: { [string]: string })
 	for _, child in handles.inventoryFrame:GetChildren() do
-		if child:IsA("TextButton") then
+		if child:IsA("Frame") then
 			child:Destroy()
 		end
 	end
@@ -410,22 +423,55 @@ function UIController.setInventory(handles: Handles, mutationIds: { string }, eq
 			local tier = RarityConfig.ById[entry.rarityId]
 			local isEquipped = equippedIds[mutationId] == true
 			local prefix = if isEquipped then "[EQUIPPED] " else ""
+
+			local row = Instance.new("Frame")
+			row.Name = `Row{order}`
+			row.LayoutOrder = order
+			row.Size = UDim2.new(1, 0, 0, 44)
+			row.BackgroundTransparency = 1
+			row.Parent = handles.inventoryFrame
+
+			local rowLayout = Instance.new("UIListLayout")
+			rowLayout.FillDirection = Enum.FillDirection.Horizontal
+			rowLayout.Padding = UDim.new(0, 4)
+			rowLayout.SortOrder = Enum.SortOrder.LayoutOrder
+			rowLayout.Parent = row
+
+			-- Ana buton: sol tık (masaüstü) / dokunma (mobil) — equip/unequip. >=44px yükseklik.
 			local button = Instance.new("TextButton")
-			button.Name = `Row{order}`
-			button.LayoutOrder = order
-			button.Size = UDim2.new(1, 0, 0, 24)
+			button.Name = "EquipButton"
+			button.LayoutOrder = 1
+			button.Size = UDim2.new(1, -70, 1, 0)
 			button.BackgroundTransparency = if isEquipped then 0.7 else 1
 			button.BackgroundColor3 = Color3.fromRGB(66, 133, 244)
 			button.AutoButtonColor = true
 			button.TextColor3 = tier.color
 			button.TextXAlignment = Enum.TextXAlignment.Left
+			button.TextWrapped = true
 			button.Font = Enum.Font.SourceSans
 			button.TextSize = 16
-			-- Sol tık: equip/unequip. Sağ tık: salvage (MRNG-030) — Shards'a çevir.
-			button.Text = `{prefix}{order}. {entry.displayName} ({entry.rarityId}) [sağ tık: salvage]`
-			button.Parent = handles.inventoryFrame
+			button.Text = `{prefix}{order}. {entry.displayName} ({entry.rarityId})`
+			button.Parent = row
 			button.MouseButton1Click:Connect(function()
 				handles.onInventoryItemClick(mutationId)
+			end)
+
+			-- Ayrı buton: her platformda ERİŞİLEBİLİR salvage (MRNG-045). Sağ tık masaüstünde
+			-- ek kısayol olarak ayrıca korunur (davranış değişmedi, yalnız ARTIK ZORUNLU değil).
+			local salvageButton = Instance.new("TextButton")
+			salvageButton.Name = "SalvageButton"
+			salvageButton.LayoutOrder = 2
+			salvageButton.Size = UDim2.new(0, 66, 1, 0)
+			salvageButton.BackgroundTransparency = 0.3
+			salvageButton.BackgroundColor3 = Color3.fromRGB(120, 60, 60)
+			salvageButton.AutoButtonColor = true
+			salvageButton.TextColor3 = Color3.new(1, 1, 1)
+			salvageButton.Font = Enum.Font.SourceSans
+			salvageButton.TextSize = 14
+			salvageButton.Text = "Parçala"
+			salvageButton.Parent = row
+			salvageButton.MouseButton1Click:Connect(function()
+				handles.onInventoryItemSalvage(mutationId)
 			end)
 			button.MouseButton2Click:Connect(function()
 				handles.onInventoryItemSalvage(mutationId)

@@ -36,8 +36,11 @@ local function buildPanel(playerGui: PlayerGui): Panel
 
 	local frame = Instance.new("Frame")
 	frame.Name = "DailyPanel"
-	frame.Size = UDim2.new(0, 240, 0, 110)
-	frame.Position = UDim2.new(1, -256, 1, -126)
+	frame.Size = UDim2.new(0, 240, 0, 126)
+	-- MRNG-045: Roblox'un varsayılan mobil dokunmatik zıplama butonu sağ-alt köşede sabit
+	-- bir alan kaplar — panel buraya çakışmaması için yeterli boşlukla (y=-200) konumlandırıldı
+	-- (masaüstünde de zararsız, yalnız biraz daha yukarıda).
+	frame.Position = UDim2.new(1, -256, 1, -200)
 	frame.BackgroundColor3 = Color3.fromRGB(24, 24, 24)
 	frame.BackgroundTransparency = 0.1
 	frame.Parent = screenGui
@@ -81,7 +84,8 @@ local function buildPanel(playerGui: PlayerGui): Panel
 	local claimButton = Instance.new("TextButton")
 	claimButton.Name = "ClaimButton"
 	claimButton.LayoutOrder = 3
-	claimButton.Size = UDim2.new(1, 0, 0, 28)
+	-- MRNG-045: >=44px dokunma hedefi.
+	claimButton.Size = UDim2.new(1, 0, 0, 44)
 	claimButton.Font = Enum.Font.SourceSansBold
 	claimButton.TextSize = 16
 	claimButton.BackgroundColor3 = Color3.fromRGB(80, 160, 80)
