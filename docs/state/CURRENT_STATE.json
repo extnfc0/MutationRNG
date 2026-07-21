@@ -24,7 +24,7 @@
     "MCP-driven Play'de Main.server.luau otomatik calismiyor (bilinen ortam kisiti - gercek Studio Play'de sorun olmadigi kullanici QA'siyla dogrulandi); test icin servisler DataService.init() HARIC elle init edildi (mevcut mock session'la real/mock race'i onlemek icin, MRNG-044'teki bilinen race deseniyle ayni onlem).",
     "MRNG-057 acik teknik not: gercek PC-bagli fiziksel gamepad ile dogrulama (backlog acceptance) MCP ortaminda yapilamadi - yalniz teknik navigasyon iskeleti (NextSelection zinciri) yapisal olarak Client datamodelinde dogrulandi. Kullanicinin kendi gamepad donanimiyla dogrulamasi bekleniyor (0.4'teki gercek mobil cihaz testleri emsaliyle ayni kategori acik risk)."
   ],
-  "lastVerifiedCommit": "PENDING - MRNG-057 commit'inden sonra guncellenecek",
+  "lastVerifiedCommit": "a1bb8b7f6953e63535a0e0af7bd1761581fd0568",
   "nextAction": "MRNG-053 (Hook contract freeze) baslatiliyor - ADR-017 kapsaminda onay beklemeden devam.",
   "notebookLastSyncedAt": "2026-07-21"
 }
