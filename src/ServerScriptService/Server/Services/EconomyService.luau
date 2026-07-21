@@ -15,6 +15,7 @@ local Validators = require(script.Parent.Parent.Validators)
 local DataService = require(script.Parent.DataService)
 local ProfileSync = require(script.Parent.ProfileSync)
 local AnalyticsService = require(script.Parent.AnalyticsService)
+local DailyService = require(script.Parent.DailyService)
 
 local EconomyService = {}
 
@@ -92,6 +93,7 @@ local function performSalvage(player: Player, mutationId: string): (boolean, str
 	end)
 
 	AnalyticsService.logSalvage(player, entry.rarityId, shardsGained)
+	DailyService.recordProgress(player, "SALVAGE_ACTION")
 	return true, "OK", shardsGained
 end
 

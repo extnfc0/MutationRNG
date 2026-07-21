@@ -10,7 +10,9 @@
 -- harcama/bakiye race — kontrol ProgressionService'te, T-11 payload fuzz), InspectRequest
 -- (T-20 veri ifşası/scraping — yanıt whitelist + hedef-çeşitliliği limiti InspectService'te,
 -- burada yalnız payload sekli), GetLeaderboard (T-20 kategorisi — parametresiz, yanıt zaten
--- Top-N whitelist satırları; burada yalnız beklenmeyen argüman reddi) — 04_SECURITY_THREAT_MODEL.md.
+-- Top-N whitelist satırları; burada yalnız beklenmeyen argüman reddi), ClaimDailyRewardRequest
+-- (T-06 benzeri çift-ödül kontrolü DailyService'te rewardClaimed bayrağıyla; burada yalnız
+-- parametresiz şekil) — 04_SECURITY_THREAT_MODEL.md.
 
 local Validators = {}
 
@@ -87,6 +89,15 @@ end
 function Validators.validateGetLeaderboardRequest(args: { any }): ValidationResult
 	if #args > 0 then
 		return fail("GetLeaderboard: beklenmeyen argüman")
+	end
+	return ok()
+end
+
+-- ClaimDailyRewardRequest: parametresiz olmalı (çift-ödül koruması DailyService'te
+-- rewardClaimed bayrağıyla yapılır; burada yalnız beklenmeyen argüman reddi).
+function Validators.validateClaimDailyRewardRequest(args: { any }): ValidationResult
+	if #args > 0 then
+		return fail("ClaimDailyRewardRequest: beklenmeyen argüman")
 	end
 	return ok()
 end

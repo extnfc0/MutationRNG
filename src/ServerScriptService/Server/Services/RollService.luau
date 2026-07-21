@@ -22,6 +22,7 @@ local AnalyticsService = require(script.Parent.AnalyticsService)
 local FTUEService = require(script.Parent.FTUEService)
 local LeaderboardService = require(script.Parent.LeaderboardService)
 local ZoneService = require(script.Parent.ZoneService)
+local DailyService = require(script.Parent.DailyService)
 
 local RollService = {}
 
@@ -77,6 +78,13 @@ local function afterRoll(player: Player, mutation: Types.Mutation, luckLevel: nu
 	-- gereksiz DataStore yazımından kaçınılır (leaderboard skoru collectionDiscovered'a bağlı).
 	if not wasDiscovered then
 		LeaderboardService.syncScore(player)
+	end
+
+	-- MRNG-044: gunluk gorev ilerlemesi — her roll ROLL_ACTION'a, yalnız GERÇEK yeni keşif
+	-- DISCOVER_ACTION'a sayılır (DailyService kendi objektifiyle eşleşmeyeni sessizce yok sayar).
+	DailyService.recordProgress(player, "ROLL_ACTION")
+	if not wasDiscovered then
+		DailyService.recordProgress(player, "DISCOVER_ACTION")
 	end
 
 	AnalyticsService.logRollPerformed(player, mutation.rarityId, not wasDiscovered, zoneId, luckLevel, false, if isRare then mutation.id else nil)

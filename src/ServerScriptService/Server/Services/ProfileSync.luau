@@ -23,11 +23,20 @@ local ProfileSync = {}
 export type SyncPayload = {
 	inventory: { string },
 	equipped: { [string]: string },
-	-- MRNG-030/031/033: ekonomi/progression/collection state'i de aynı senkron kanaldan gider
-	-- (ayrı remote açmak D3 "2'den az tüketicisi olan katman kurulmaz" eşiğini gereksiz aşardı).
+	-- MRNG-030/031/033/044: ekonomi/progression/collection/daily state'i de aynı senkron
+	-- kanaldan gider (ayrı remote açmak D3 "2'den az tüketicisi olan katman kurulmaz"
+	-- eşiğini gereksiz aşardı).
 	shards: number,
 	progression: { luckLevel: number, rollSpeedLevel: number, storageLevel: number },
 	collectionDiscovered: { [string]: boolean },
+	daily: {
+		objectiveType: string,
+		progress: number,
+		target: number,
+		rewardShards: number,
+		rewardClaimed: boolean,
+		utcDay: number,
+	},
 }
 
 local stateSyncEvent: RemoteEvent
@@ -44,6 +53,7 @@ local function buildPayload(player: Player): SyncPayload?
 		shards = data.shards,
 		progression = table.clone(data.progression),
 		collectionDiscovered = table.clone(data.collectionDiscovered),
+		daily = table.clone(data.daily),
 	}
 end
 
@@ -113,6 +123,7 @@ function ProfileSync.init()
 			shards = 0,
 			progression = { luckLevel = 0, rollSpeedLevel = 0, storageLevel = 0 },
 			collectionDiscovered = {},
+			daily = { objectiveType = "", progress = 0, target = 0, rewardShards = 0, rewardClaimed = false, utcDay = 0 },
 		}
 	end
 end

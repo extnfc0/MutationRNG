@@ -13,6 +13,7 @@ local ProgressionService = require(script.Parent.Services.ProgressionService)
 local SocialService = require(script.Parent.Services.SocialService)
 local InspectService = require(script.Parent.Services.InspectService)
 local LeaderboardService = require(script.Parent.Services.LeaderboardService)
+local DailyService = require(script.Parent.Services.DailyService)
 
 AnalyticsService.init()
 AnalyticsService.start()
@@ -48,3 +49,6 @@ InspectService.start()
 
 LeaderboardService.init()
 LeaderboardService.start()
+
+DailyService.init()
+DailyService.start()

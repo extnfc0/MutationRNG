@@ -52,6 +52,17 @@ export type PlayerProfileData = {
 	-- MRNG-033: bugüne kadar keşfedilen MUT_* id kümesi. inventory'den BAĞIMSIZ — salvage ile
 	-- envanterden düşse bile keşif kalıcıdır (collection asla küçülmez).
 	collectionDiscovered: { [string]: boolean },
+	-- MRNG-044: günlük görev. Yeni alan (yapısal değişiklik DEĞİL — shards/progression/
+	-- collectionDiscovered ile AYNI emsal); Profile:Reconcile() eski profillere otomatik
+	-- doldurur, schemaVersion artışı GEREKMEZ (bkz. Migrations.luau, DailyService.luau).
+	daily: {
+		objectiveType: string, -- DailyConfig.ObjectiveTypes[].id
+		progress: number,
+		target: number,
+		rewardShards: number,
+		rewardClaimed: boolean,
+		utcDay: number, -- os.time() // 86400; değişince yeni objektif atanır (UTC reset)
+	},
 }
 
 export type Mutation = {

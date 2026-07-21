@@ -14,7 +14,10 @@ local Migrations = {}
 
 Migrations.CURRENT_VERSION = 1
 
--- ProfileStore.New(...) şablonu: yeni oyuncular için varsayılan profil.
+-- ProfileStore.New(...) şablonu: yeni oyuncular için varsayılan profil. daily.utcDay=0 BİLEREK
+-- gerçek bir UTC gün sayısıyla ASLA eşleşmez (epoch günü her zaman >0) — bu, DailyService'in
+-- "hiç atanmamış" durumunu "dünkü objektif" durumundan ayırt etmesine gerek bırakmadan, HER
+-- profil (yeni veya migrate edilmiş) için ilk kontrolde gerçek bir objektif atanmasını garanti eder.
 function Migrations.getDefaultProfile(): PlayerProfileData
 	return {
 		schemaVersion = Migrations.CURRENT_VERSION,
@@ -24,6 +27,7 @@ function Migrations.getDefaultProfile(): PlayerProfileData
 		shards = 0,
 		progression = { luckLevel = 0, rollSpeedLevel = 0, storageLevel = 0 },
 		collectionDiscovered = {},
+		daily = { objectiveType = "", progress = 0, target = 0, rewardShards = 0, rewardClaimed = false, utcDay = 0 },
 	}
 end
 
@@ -47,6 +51,8 @@ function Migrations.ensureV1EconomyFields(data: any): any
 	data.shards = data.shards or 0
 	data.progression = data.progression or { luckLevel = 0, rollSpeedLevel = 0, storageLevel = 0 }
 	data.collectionDiscovered = data.collectionDiscovered or {}
+	data.daily = data.daily
+		or { objectiveType = "", progress = 0, target = 0, rewardShards = 0, rewardClaimed = false, utcDay = 0 }
 	return data
 end
 
