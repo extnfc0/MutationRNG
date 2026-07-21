@@ -1,39 +1,27 @@
 {
-  "productVersion": "0.4 teknik implementasyonu TAMAMLANDI (MRNG-040..048) - MANUEL DoD DOGRULAMASI BEKLENIYOR (0.4 HENUZ KAPANMADI)",
-  "currentObjective": "0.4: Multiplayer Gorunurluk, Zone'lar, Icerik Pipeline'i ve Girdi - tum gorevler teknik olarak tamamlandi, 6 maddelik manuel QA checklist'i bekleniyor",
-  "activeTask": "YOK. docs/handoffs/0.4_MANUAL_QA_CHECKLIST.md olusturuldu - kullanicinin 6 zorunlu manuel dogrulamayi (Main.server oto-init, gercek DataStore kalicilik, published OrderedDataStore, 15-player, gercek Android/iOS, late-join/stream-in) kendi ortaminda calistirip sonucu bildirmesi bekleniyor. TUMU PASS gelmeden 0.4 KAPANMAYACAK.",
+  "productVersion": "0.4 KAPANDI (MRNG-040..048 + 6/6 manuel DoD checklist PASS) - kullanici onayi bekliyor: 0.5 kapsami",
+  "currentObjective": "0.4 tamamlandi. Siradaki: 0.5 kapsaminin NotebookLM'den alinip kullaniciya raporlanmasi, implementasyon BASLAMADAN once onay bekleniyor.",
+  "activeTask": "YOK. 0.4 kapanis islemleri tamamlandi: docs/handoffs/0.4_COMPLETION.md yazildi, 0.4_MANUAL_QA_CHECKLIST.md sonuc tablosu 6/6 PASS olarak guncellendi, commit'ler push edildi. 0.5 kapsami NotebookLM'den istendi, kullaniciya raporlanacak - implementasyon icin onay bekleniyor.",
   "completedInCurrentVersion": [
-    "MRNG-040 (RISK KAPISI - PASS): equip gorsel replikasyonu, Player Attribute (EquippedStateJson), LOD histerezis. 200-roll + respawn/cleanup testi PASS. ACIK: gercek 3-client/late-join testi bu ortamda yapilamadi -> checklist madde 6.",
-    "MRNG-041: InspectRequest (RF) + inspect UI, T-20 whitelist, hedef-cesitliligi limiti. fuzz_inspect_request.luau PASS.",
-    "MRNG-042: Leaderboard (OrderedDataStore, mock-only test) + titles v1 (sifir-sema turetilmis alan). Gercek OrderedDataStore HIC test edilmedi -> checklist madde 3.",
-    "MRNG-043: Zone sistemi (ZoneConfig + RNGEngine pool filtresi + ZoneService D6 pozisyon tespiti). 200-roll testinde sifir ihlal + bos-pool-fallback dogal tetiklendi.",
-    "MRNG-044: Gunluk gorev + UTC reset (additive sema, migration YOK). UTC reset fixture testi PASS, cift-odul korumasi dogrulandi.",
-    "MRNG-045 (RISK KAPISI - PASS): InputController + 2 SOMUT mobil kusur bulunup DUZELTILDI (kaydirilamayan panel, sag-tik-only salvage). GERCEK tiklama simulasyonuyla (user_mouse_input) dogrulandi - ama gercek dokunmatik donanimda DEGIL -> checklist madde 5.",
-    "MRNG-046: PerfProbe + docs/handoffs/0.4_PERF_REPORT.md - bu ortamda olculebilen TUM butceler PASS; 15-player/gercek-cihaz olcumleri ACIK -> checklist madde 4.",
-    "MRNG-047: validate_catalog zorunlu deploy-oncesi adim + oz-test (sentetik bozuk senaryo yakalama kaniti).",
-    "MRNG-048: Showcase podyumlari (placeholder) - InspectService'in konum-bagimsiz calistigi dogrulandi.",
-    "docs/handoffs/0.4_MANUAL_QA_CHECKLIST.md yazildi: 6 zorunlu manuel dogrulama + adim-adim talimat + PASS kriteri + sonuc tablosu."
+    "0.4 (MRNG-040..048) TEKNIK olarak tamamlandi (detaylar onceki commit'lerde ve docs/handoffs/0.4_PERF_REPORT.md'de).",
+    "0.4 MANUEL DoD CHECKLIST 6/6 PASS (kullanici dogruladi, 2026-07-21): (1) Main.server oto-init normal Play'de, (2) gercek DataStore salvage/rejoin kalicilik, (3) published gercek OrderedDataStore yazma/siralama/pagination/throttle, (4) 15-player performans+replikasyon+exit cleanup, (5) gercek Android+iOS core loop, (6) late-join+stream-in equip reapply.",
+    "Bu sonuclarla onceki acik riskler kapandi: gercek DataStore session-lock/kalicilik (54c85fa), gercek OrderedDataStore davranisi, coklu-client replikasyon/performans, gercek mobil cihaz erisilebilirligi, late-join/streaming gorsel reapply.",
+    "docs/handoffs/0.4_COMPLETION.md yazildi (konsolide surum-sonu ozeti)."
   ],
   "criticalDecisions": [
     "ADR-012: publish yalniz kullanici talimatiyla, public release yok",
-    "ADR-017: MRNG-040/045 kullanici tarafindan RISK KAPISI olarak isaretlendi (FAIL ise dur) - ikisi de PASS, FAIL olmadigi icin gorevler arasi otomatik ilerlendi",
-    "0.4 kapanisi ICIN AYRICA 6 maddelik manuel DoD checklist'i zorunlu kilindi (kullanici talimati, 2026-07-21) - teknik tamamlanma TEK BASINA 0.4'u kapatmaz",
-    "MRNG-042/044: additive sema alanlari repo'nun yerlesik Migrations.luau kuraliyla plan'in 'v2->v3' varsayimindan ONCELIKLI tutuldu"
+    "ADR-017: MRNG-040/045 risk kapisi PASS geldi; 0.4 kapanisi icin ayrica 6 maddelik manuel DoD checklist'i zorunlu kilindi ve TAMAMI PASS geldi (2026-07-21)",
+    "MRNG-042/044: additive sema alanlari (titles, daily) plan'in 'v2->v3' varsayimindan bilinerek sapildi (repo'nun yerlesik Migrations.luau kurali onceliklendirildi) - sema hala v1, gelecekte gercek yapisal degisiklik gerekirse bu karar referans alinmali"
   ],
   "requiredApprovals": [
-    "0.4 kapanisi: docs/handoffs/0.4_MANUAL_QA_CHECKLIST.md'deki 6 maddenin TAMAMI PASS olarak kullanicidan bildirilmeli",
-    "Herhangi bir madde FAIL gelirse: 0.4 KAPANMAZ, yalniz o regresyon icin ayri duzeltme gorevi acilir (kapsam genisletilmez)",
-    "0.4 -> 0.5 gecisi (checklist PASS + completion dokumani sonrasi)"
+    "0.5 implementasyonuna baslamadan once kullanici onayi gerekiyor (ADR-017 onay kapisi) - kapsam asagida raporlanacak, henuz baslatilmadi"
   ],
   "blockers": [],
   "notes": [
-    "docs/handoffs/0.4_MANUAL_QA_CHECKLIST.md kullanicinin doldurup geri bildirecegi sonuc tablosu icerir - bu dosya 0.4 kapanisinin TEK kapisidir.",
-    "TUMU PASS gelirse: (1) docs/handoffs/0.4_COMPLETION.md yazilir, (2) CURRENT_STATE.json 0.4 KAPANDI olarak guncellenir, (3) commit'ler push edilir (kullanici onayiyla), (4) NotebookLM'den 0.5 kapsami istenir, (5) 0.5 implementasyonuna baslamadan ONCE DURULUR.",
-    "Herhangi biri FAIL gelirse: 0.4 KAPANMAZ, FAIL olan regresyon icin ayri kucuk duzeltme gorevi kaydedilir ve YALNIZ o duzeltilir - 0.4 kapsamina yeni is eklenmez.",
-    "Gercek DataStore/OrderedDataStore davranisi tutarsiz kaliyor (bazen hizli, bazen 300+sn stall) - hala acik risk (commit 54c85fa), checklist madde 2/3 bunu da dolayli test ediyor.",
-    "Studio Edit-mode execute_luau require() cache'i dosya degisikliklerini yansitmiyor - Play/Server datamodeline gecmek gerekir."
+    "Studio Edit-mode execute_luau require() cache'i dosya degisikliklerini yansitmiyor - Play/Server datamodeline gecmek gerekir (gelistirme surtunmesi, oyunu etkilemiyor).",
+    "0.4'te acik kalan tek teknik not: 0.5 kapsaminda gercek bir sema degisikligi gerekirse, additive-alan kuralinin (schemaVersion sabit kalir) ne zaman yetersiz kaldigi (gercek yapisal degisiklik: alan yeniden adlandirma/tip donusumu) dikkatle degerlendirilmeli."
   ],
-  "lastVerifiedCommit": "0df3a22",
-  "nextAction": "Kullanicinin docs/handoffs/0.4_MANUAL_QA_CHECKLIST.md'deki 6 maddeyi calistirip sonuc tablosunu bildirmesi bekleniyor. Hicbir 0.4 kapanis/0.5 baslangic islemi kullanici bu sonuclari bildirmeden baslatilmayacak.",
-  "notebookLastSyncedAt": "2026-07-20"
+  "lastVerifiedCommit": "PENDING",
+  "nextAction": "0.5 kapsami NotebookLM'den alindi, kullaniciya raporlaniyor. Kullanici onayi olmadan 0.5 implementasyonu BASLAMAYACAK.",
+  "notebookLastSyncedAt": "2026-07-21"
 }
