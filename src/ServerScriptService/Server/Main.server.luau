@@ -15,6 +15,7 @@ local InspectService = require(script.Parent.Services.InspectService)
 local LeaderboardService = require(script.Parent.Services.LeaderboardService)
 local DailyService = require(script.Parent.Services.DailyService)
 local PodiumService = require(script.Parent.Services.PodiumService)
+local MonetizationService = require(script.Parent.Services.MonetizationService)
 
 AnalyticsService.init()
 AnalyticsService.start()
@@ -56,3 +57,6 @@ DailyService.start()
 
 PodiumService.init()
 PodiumService.start()
+
+MonetizationService.init()
+MonetizationService.start()
