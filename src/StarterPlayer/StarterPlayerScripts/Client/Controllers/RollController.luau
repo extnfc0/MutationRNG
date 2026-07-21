@@ -9,6 +9,7 @@ local Players = game:GetService("Players")
 local RarityConfig = require(ReplicatedStorage.Shared.RarityConfig)
 local MutationCatalog = require(ReplicatedStorage.Shared.MutationCatalog)
 local UIController = require(script.Parent.UIController)
+local HookBus = require(script.Parent.Parent.HookBus)
 
 type Handles = UIController.Handles
 
@@ -94,10 +95,15 @@ function RollController.init()
 		if payload.success then
 			-- MRNG-037: ilk başarılı roll'da FTUE rehberliğini (glow+ok) kapat.
 			UIController.setFtueHighlight(handles, false)
+			HookBus.fire("UI_FTUE_HIGHLIGHT_OFF", {})
 			local entry = MutationCatalog.ById[payload.mutationId]
 			local tier = RarityConfig.ById[payload.rarityId]
 			if entry ~= nil and tier ~= nil then
 				UIController.setResultText(handles, `{entry.displayName} — {tier.displayName}!`, tier.color)
+				-- MRNG-053: 0.6 sunum kancaları (hook contract freeze) — 0.5'te dinleyicisi yok,
+				-- yalnız tetikleme noktası dondurulur.
+				HookBus.fire(`VFX_REVEAL_{payload.rarityId}`, { mutationId = payload.mutationId, rarityId = payload.rarityId })
+				HookBus.fire("ANIM_ROLL_REVEAL", { mutationId = payload.mutationId, rarityId = payload.rarityId })
 			end
 		else
 			local reason = tostring(payload.reason)
@@ -110,6 +116,10 @@ function RollController.init()
 			if payload.mutationId ~= nil then
 				local entry = MutationCatalog.ById[payload.mutationId]
 				UIController.setResultText(handles, `Equip edildi: {if entry then entry.displayName else payload.mutationId}`, SUCCESS_COLOR)
+				-- MRNG-053: hook contract freeze — bkz. reveal hook yorumu.
+				HookBus.fire("VFX_EQUIP_DEFAULT", { mutationId = payload.mutationId, slot = payload.slot })
+				HookBus.fire("AUDIO_EQUIP_DEFAULT", { mutationId = payload.mutationId, slot = payload.slot })
+				HookBus.fire("ANIM_EQUIP", { mutationId = payload.mutationId, slot = payload.slot })
 			else
 				UIController.setResultText(handles, `Unequip edildi ({payload.slot})`, SUCCESS_COLOR)
 			end
@@ -151,6 +161,11 @@ function RollController.init()
 		else
 			UIController.showAnnouncement(handles, `✨ {payload.count} nadir mutasyon art arda düştü!`)
 		end
+		-- MRNG-053: hook contract freeze — sunucu-geneli nadir duyuru anı ("sosyal çıktı anı",
+		-- CLAUDE.md proje kimliği) 0.6'da kamera/VFX/SFX ile vurgulanacak.
+		HookBus.fire("VFX_RARITY_ANNOUNCE_GLOBAL", payload)
+		HookBus.fire("AUDIO_RARITY_ANNOUNCE_GLOBAL", payload)
+		HookBus.fire("CAMERA_RARITY_FOCUS", payload)
 	end)
 
 	stateSyncEvent.OnClientEvent:Connect(function(payload: any)
@@ -178,6 +193,7 @@ function RollController.init()
 			-- MRNG-037: envanteri boş olan (hiç roll yapmamış) yeni oyunculara FTUE rehberliği göster.
 			if #initialState.inventory == 0 then
 				UIController.setFtueHighlight(handles, true)
+				HookBus.fire("UI_FTUE_HIGHLIGHT_ON", {})
 			end
 		end
 	end)

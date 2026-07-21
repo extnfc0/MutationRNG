@@ -19,6 +19,7 @@
 local UserInputService = game:GetService("UserInputService")
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
+local HookBus = require(script.Parent.Parent.HookBus)
 
 local GamepadController = {}
 
@@ -102,6 +103,17 @@ local function ensureInitialSelection()
 	end
 end
 
+local hasFiredGamepadHook = false
+-- MRNG-053: hook contract freeze — 0.6'nın gamepad-özel sunum ayarlamaları için tek seferlik
+-- bildirim (yalnız İLK bağlantıda; her yeniden bağlanışta tekrar tekrar ateşlemez).
+local function fireGamepadConnectedHookOnce()
+	if hasFiredGamepadHook then
+		return
+	end
+	hasFiredGamepadHook = true
+	HookBus.fire("INPUT_GAMEPAD_CONNECTED", {})
+end
+
 function GamepadController.init()
 	local player = Players.LocalPlayer
 	local playerGui = player:WaitForChild("PlayerGui") :: PlayerGui
@@ -129,9 +141,13 @@ function GamepadController.init()
 
 	rewireChain()
 
-	UserInputService.GamepadConnected:Connect(ensureInitialSelection)
+	UserInputService.GamepadConnected:Connect(function()
+		ensureInitialSelection()
+		fireGamepadConnectedHookOnce()
+	end)
 	if UserInputService:GetConnectedGamepads()[1] ~= nil then
 		ensureInitialSelection()
+		fireGamepadConnectedHookOnce()
 	end
 end
 

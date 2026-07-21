@@ -10,6 +10,7 @@
 -- DailyController (Claim butonu 44px + varsayılan mobil zıplama butonuyla çakışmayan konum).
 
 local UserInputService = game:GetService("UserInputService")
+local HookBus = require(script.Parent.Parent.HookBus)
 
 local InputController = {}
 
@@ -23,8 +24,12 @@ function InputController.isTouchPrimary(): boolean
 end
 
 function InputController.init()
-	-- Aktif başlatma adımı yok: cihaz tespiti saf fonksiyon (isTouchPrimary), state veya
-	-- bağlantı gerektirmez. Diğer controller'lar ihtiyaç duyarsa doğrudan çağırır.
+	-- MRNG-053: hook contract freeze — 0.6'nın cihaza özgü sunum ayarlamaları (örn. konsol HUD
+	-- büyütme) için tek seferlik cihaz tespiti bildirimi. Diğer davranış DEĞİŞMEDİ (isTouchPrimary
+	-- saf fonksiyon olarak kalır, controller'lar onu doğrudan çağırmaya devam eder).
+	if InputController.isTouchPrimary() then
+		HookBus.fire("INPUT_DEVICE_TOUCH_DETECTED", { isTouch = true })
+	end
 end
 
 return InputController
