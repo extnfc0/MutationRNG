@@ -26,7 +26,7 @@
     "ACIK (0.6'ya tasindi): Place1.rbxl yerel dosya senkron sorunu (publish sonrasi Ctrl+S yerel dosyaya yazmiyor gibi gorunuyor) - builds/Place1_v0_5.rbxl bu yuzden alinamadi, kullanici karariyla atlandi. Kok neden arastirmasi 0.6'da veya ayri bir teknik gorevde ele alinmali.",
     "ACIK: MRNG-057 gercek gamepad donanimi + MRNG-055 gercek coklu-client soak, kullanicinin kendi ortaminda dogrulamasi onerilen iki test (0.4'teki gercek mobil cihaz testleri emsaliyle ayni kategori)."
   ],
-  "lastVerifiedCommit": "02121fc4d4828fa121538f038d8cfa045b9424df",
+  "lastVerifiedCommit": "06835ffa37ad6222d5b910a74b001c8bb0366e1e",
   "nextAction": "0.6 kapsami NotebookLM'den alinacak, kullaniciya raporlanacak. Kullanici onayi olmadan 0.6 implementasyonu BASLAMAYACAK.",
   "notebookLastSyncedAt": "2026-07-21"
 }
