@@ -7,6 +7,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -238,10 +239,15 @@ function RollService.start()
 	-- 0.1'de ek başlatma adımı yok; tüm bağlantılar init() sırasında kurulur.
 end
 
--- Yalnızca DevTools (ServerStorage/DevTools, RunService:IsStudio() korumalı) tarafından
--- çağrılır. Rate limit/cooldown/TTL production kontrolleri BİLEREK atlanır (QA amaçlı);
--- bu fonksiyon client'a hiçbir şekilde remote ile açılmaz, yalnız server-side require ile erişilir.
+-- Yalnızca DevTools (ServerStorage/DevTools) tarafından çağrılır. Rate limit/cooldown/TTL
+-- production kontrolleri BİLEREK atlanır (QA amaçlı); bu fonksiyon client'a hiçbir şekilde
+-- remote ile açılmaz, yalnız server-side require ile erişilir. MRNG-054 güvenlik regresyonu
+-- bulgusu: bu koruma eskiden yalnız YORUMDA belgeliydi, fonksiyonun KENDİSİ IsStudio()
+-- denetlemiyordu — burada gerçek koda taşındı (DataService/MonetizationService ile aynı desen).
 function RollService.debugForceRoll(player: Player): Types.Mutation
+	if not RunService:IsStudio() then
+		error("RollService.debugForceRoll: yalnızca Studio içinde kullanılabilir")
+	end
 	local profileData = DataService.getData(player)
 	local luckLevel = if profileData then profileData.progression.luckLevel else 0
 	local zoneId = ZoneService.getPlayerZone(player)

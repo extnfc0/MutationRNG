@@ -16,6 +16,12 @@
 
 local Validators = {}
 
+-- T-14 (04_SECURITY_THREAT_MODEL.md): dev string ile remote çağrısına karşı üst sınır. Gerçek
+-- ID'ler (MUT_* ~30 char, Slot/UpgradeId <10 char) bu sınırın çok altında — 64 sağlam bir pay.
+-- MRNG-054 güvenlik regresyonu bulgusu: bu sınır tehdit modelinde belgeliydi ama kodda EKSİKTİ
+-- (yalnız tip kontrolü vardı) — burada eklendi, tehdit modeli iddiasıyla kod eşitlendi.
+local MAX_STRING_ARG_LENGTH = 64
+
 export type ValidationResult = { ok: boolean, reason: string? }
 
 local function ok(): ValidationResult
@@ -41,6 +47,9 @@ function Validators.validateEquipRequest(args: { any }): ValidationResult
 	if #args ~= 1 or type(args[1]) ~= "string" then
 		return fail("EquipRequest: tek argüman (mutationId: string) gerekli")
 	end
+	if #(args[1] :: string) > MAX_STRING_ARG_LENGTH then
+		return fail("EquipRequest: mutationId çok uzun")
+	end
 	return ok()
 end
 
@@ -49,6 +58,9 @@ end
 function Validators.validateUnequipRequest(args: { any }): ValidationResult
 	if #args ~= 1 or type(args[1]) ~= "string" then
 		return fail("UnequipRequest: tek argüman (slot: string) gerekli")
+	end
+	if #(args[1] :: string) > MAX_STRING_ARG_LENGTH then
+		return fail("UnequipRequest: slot çok uzun")
 	end
 	return ok()
 end
@@ -59,6 +71,9 @@ function Validators.validateSalvageRequest(args: { any }): ValidationResult
 	if #args ~= 1 or type(args[1]) ~= "string" then
 		return fail("SalvageRequest: tek argüman (mutationId: string) gerekli")
 	end
+	if #(args[1] :: string) > MAX_STRING_ARG_LENGTH then
+		return fail("SalvageRequest: mutationId çok uzun")
+	end
 	return ok()
 end
 
@@ -67,6 +82,9 @@ end
 function Validators.validatePurchaseUpgradeRequest(args: { any }): ValidationResult
 	if #args ~= 1 or type(args[1]) ~= "string" then
 		return fail("PurchaseUpgradeRequest: tek argüman (upgradeId: string) gerekli")
+	end
+	if #(args[1] :: string) > MAX_STRING_ARG_LENGTH then
+		return fail("PurchaseUpgradeRequest: upgradeId çok uzun")
 	end
 	return ok()
 end

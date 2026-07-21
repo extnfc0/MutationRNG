@@ -6,6 +6,7 @@
 -- tek thread'de sıralı işlenir" varsayımı (çift satın alma/çift harcama exploit yüzeyi kapanır).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local EconomyConfig = require(ReplicatedStorage.Shared.EconomyConfig)
 local Validators = require(script.Parent.Parent.Validators)
@@ -107,9 +108,14 @@ function ProgressionService.start()
 	-- Ek başlatma adımı yok; tüm bağlantılar init() sırasında kurulur.
 end
 
--- Yalnızca DevTools (RunService:IsStudio() korumalı) tarafından çağrılır — tavan/yetersiz
--- bakiye red testleri için remote'suz doğrudan çağrı yolu (MRNG-031 acceptance).
+-- Yalnızca DevTools tarafından çağrılır — tavan/yetersiz bakiye red testleri için remote'suz
+-- doğrudan çağrı yolu (MRNG-031 acceptance). MRNG-054 güvenlik regresyonu bulgusu: bu koruma
+-- eskiden yalnız YORUMDA belgeliydi, fonksiyonun KENDİSİ IsStudio() denetlemiyordu (DataService/
+-- MonetizationService'teki debug fonksiyonlarıyla TUTARSIZDI) — burada gerçek koda taşındı.
 function ProgressionService.debugPurchase(player: Player, upgradeId: string): (boolean, string, number?, number?)
+	if not RunService:IsStudio() then
+		error("ProgressionService.debugPurchase: yalnızca Studio içinde kullanılabilir")
+	end
 	local success, reason, cost, newLevel = performPurchase(player, upgradeId)
 	if success then
 		ProfileSync.fire(player)

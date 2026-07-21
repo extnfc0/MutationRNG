@@ -7,6 +7,7 @@
 -- varsayımı (çift salvage / çift harcama exploit yüzeyi bu şekilde kapanır).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local MutationCatalog = require(ReplicatedStorage.Shared.MutationCatalog)
 local EconomyConfig = require(ReplicatedStorage.Shared.EconomyConfig)
@@ -132,9 +133,15 @@ function EconomyService.start()
 	-- Ek başlatma adımı yok; tüm bağlantılar init() sırasında kurulur.
 end
 
--- Yalnızca DevTools (RunService:IsStudio() korumalı) tarafından çağrılır — çift-salvage race
--- testi için remote'suz doğrudan çağrı yolu (MRNG-030 acceptance: "Race testi (çift salvage) temiz").
+-- Yalnızca DevTools tarafından çağrılır — çift-salvage race testi için remote'suz doğrudan
+-- çağrı yolu (MRNG-030 acceptance: "Race testi (çift salvage) temiz"). MRNG-054 güvenlik
+-- regresyonu bulgusu: bu koruma eskiden yalnız YORUMDA belgeliydi, fonksiyonun KENDİSİ
+-- IsStudio() denetlemiyordu — burada gerçek koda taşındı (DataService/MonetizationService'teki
+-- debug fonksiyonlarıyla aynı desen).
 function EconomyService.debugSalvage(player: Player, mutationId: string): (boolean, string, number?)
+	if not RunService:IsStudio() then
+		error("EconomyService.debugSalvage: yalnızca Studio içinde kullanılabilir")
+	end
 	local success, reason, shardsGained = performSalvage(player, mutationId)
 	if success then
 		ProfileSync.fire(player)
