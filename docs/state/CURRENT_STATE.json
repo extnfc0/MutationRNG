@@ -1,32 +1,34 @@
 {
-  "productVersion": "0.5 KAPANDI (MRNG-050..057+053+054+055+056, kullanici karariyla builds/Place1_v0_5.rbxl haric) - kullanici onayi bekliyor: 0.6 kapsami",
-  "currentObjective": "0.5 tamamlandi. Siradaki: 0.6 kapsaminin NotebookLM'den alinip kullaniciya raporlanmasi, implementasyon BASLAMADAN once onay bekleniyor.",
-  "activeTask": "YOK. 0.5 kapanis islemleri tamamlandi: docs/handoffs/0.5_COMPLETION.md yazildi (+ 0.5_CLOSED_ALPHA_CHECKLIST.md, 0.5_ROLLBACK_REHEARSAL.md, 0.5_SECURITY_REGRESSION_SIGNOFF.md, 0.5_MEMORY_LEAK_REGRESSION.md), commit'ler yapildi. 0.6 kapsami NotebookLM'den istenecek - implementasyon icin onay bekleniyor.",
+  "productVersion": "0.5 KAPANDI. 0.5x sync/deployment gate TAMAMLANDI (Place1.rbxl guncellendi + LeaderboardService robustness fix). Kullanici onayi bekliyor: gorsel-ajan adaptasyonlari (MRNG-090/091/092/094), sonra 0.6 (MRNG-060).",
+  "currentObjective": "0.5x sync fix + LeaderboardService fix tamamlandi. Siradaki: onceden onaylanmis gorsel-uretim ajan adaptasyonlari (art-director, world-builder, lighting-director, ui-designer, vfx-designer, sound-designer, showcase-photographer) - MRNG-060'a baslamadan ONCE tamamlanmali (kullanici talimati).",
+  "activeTask": "Gorsel ajan adaptasyonlari baslatilacak: mevcut MRNG-090/091/092/094 gorevleri tamamlanacak, eksik roller icin kucuk surumden-bagimsiz adaptasyon gorevleri olusturulacak. Her ajan tanimi: proje baglami, 0.6 sert siniri, dondurulmus hook sozlesmeleri, Roblox performans kisitlari, beklenen cikti/handoff formati, ilgisiz sistemleri degistirme yasagi, core gameplay/DataStore/networking/security/economy degistirme yasagi icermeli. Tamamlaninca MRNG-060 (Art Direction Bible) baslayacak, sonra kullanici onayi icin DUR.",
   "completedInCurrentVersion": [
     "0.5 (MRNG-050,051,052,057,053,054,055,056) TEKNIK olarak tamamlandi - detaylar onceki commit'lerde ve docs/handoffs/0.5_COMPLETION.md'de.",
-    "MRNG-051 T-10 risk kapisi PASS (ProcessReceipt idempotency 10/10). MRNG-054 tam guvenlik regresyonu: 23 tehdit modeli satiri, 2 gercek (dusuk-etki) bulgu tespit+duzeltildi, kritik/yuksek acik bulgu YOK - R-13 KAPANDI. MRNG-055 memory leak regresyonu: 1 gercek bulgu (InspectController tablo sizintisi) tespit+duzeltildi, 60x respawn testinde plato paterni (leak degil).",
+    "MRNG-051 T-10 risk kapisi PASS. MRNG-054 tam guvenlik regresyonu: R-13 KAPANDI. MRNG-055 memory leak regresyonu: 1 bulgu duzeltildi.",
     "MRNG-053 Hook contract freeze: 18 hook ID dondu, 0.6 icin HookBus+HookRegistry sozlesmesi hazir.",
-    "MRNG-056 KISMI: closed alpha checklist PASS (sifir kritik hata), rollback provasi (kod tarafi) yapildi (CURRENT_STATE.json'un ardisik commit'lerle cakistigi bulgusu dahil). builds/Place1_v0_5.rbxl OLUSTURULAMADI - Place1.rbxl bu surumun tum calismasindan ONCEYE ait (DEPLOY.md'deki bilinen publish-sonrasi senkron sorunu ampirik dogrulandi). Kullaniciya 3 secenek sunuldu, kullanici 'simdilik atla, bilinen acik risk olarak birak' secti (2026-07-21) - world-rollback provasi da bu yuzden yapilamadi.",
-    "Acik teknik notlar (0.5'i engellemeyen): MRNG-057 gercek gamepad donanim dogrulamasi yapilamadi (yalniz yapisal test); MRNG-055 gercek coklu-client 10x rejoin + tam 30dk soak yapilamadi (yalniz 60x tek-client respawn); Place1.rbxl senkron sorunu gelecek surum kapilarinda tekrarlanacak, kok neden ayri gorev olarak ele alinmali."
+    "0.5x SYNC/DEPLOYMENT GATE TAMAMLANDI (2026-07-21): Place1.rbxl'in kok nedeni bulundu ve DUZELTILDI. Kanitlanan model: yayinlanmis (cloud-backed) place'de 'Save to File' TAMAMEN KALDIRILMIS (devre disi degil, mevcut degil); dogru disa aktarma yolu 'File > Download a Copy' - deneysel kanit: canli oturumda konan bir test-attribute, Download a Copy dosyasinda, TAMAMEN YENI bir Studio surecinde soguk acilista korundu (hem var hem temizlendiginde). Surec: eski Place1.rbxl yedeklendi (backups/Place1_pre_sync_fix.rbxl, hash dogrulandi) -> Download a Copy testi (Place1_sync_test.rbxl, marker kanitlandi) -> ilk temiz aday REDDEDILDI (Place1_candidate.rbxl'de marker hala vardi) -> DUZELTILMIS temiz aday uretildi ve soguk-yeniden-acilista dogrulandi (Place1_candidate_clean.rbxl, marker yok, MonetizationService/HookRegistry v1 var) -> Place1.rbxl bu adayla degistirildi (hash birebir eslesme dogrulandi: 199643 bayt, 227390ae... prefix). Tam kayit: docs/handoffs/0.5x_PLACE_SYNC_VERIFICATION.md. docs/DEPLOY.md ve tools/backup-place.ps1 guncellendi (kaynak-dogrusu modeli + execute_luau modul-onbellek izolasyonu uyarisi + timestamp'li/hash-raporlu yedekleme).",
+    "0.5x YAN BULGU + DUZELTME (commit b5f2dd8): LeaderboardService.newRealScoreStore() GetOrderedDataStore() cagrisini pcall'siz yapiyordu - PlaceId=0 (yayinlanmamis/detached place) durumunda SENKRON hata firlatip modul yukleme zincirini (ProfileSync->Main.server) cokertiyordu. Duzeltildi: basarisizlikta 'devre disi' bir store'a duser (bos okuma, guvenli-basarisiz yazma, 60sn hiz-sinirli uyari) - throw YOK. Play-mode'da dogrulandi: Main.server 15/15 servisi coksuz tamamladi, 16/16 remote olustu, gercek client-tetiklemeli roll->equip->salvage->profil-senkronu zinciri calisti.",
+    "METODOLOJI BULGUSU (onemli): execute_luau (Server) IZOLE bir komut baglamidir, GERCEK Main.server.luau ile ayni Luau modul onbellegini PAYLASMAZ. Main.server'in otomatik calisip calismadigi yalniz print() checkpoint'leri veya gercek client-tetiklemeli remote round-trip'leriyle kanitlanabilir, ASLA dogrudan execute_luau icinden fonksiyon cagrisiyla degil (docs/DEPLOY.md'ye eklendi)."
   ],
   "criticalDecisions": [
     "ADR-012: publish yalniz kullanici talimatiyla, public release yok",
-    "R-13 (0.6'ya teknik borc sarkmasi) KAPANDI (MRNG-053+054 ile, 2026-07-21).",
-    "Kullanici MRNG-056'da builds/Place1_v0_5.rbxl'in ATLANMASINI onayladi (2026-07-21) - Place1.rbxl senkron sorunu nedeniyle. Gelecekte gercek bir world-rollback gerekirse, yerel .rbxl yerine yayinlanmis deneyim (PlaceId 133182605380088) fiili kaynak olarak kullanilmali; bu senkron sorunu cozulene kadar surer.",
-    "MRNG-050/051: additive-Reconcile kisayolu yerine gercek schemaVersion migration (v1->v2) kullanildi - kullanici talimati, plan-vs-repo farki kod yorumlarinda belgelendi.",
-    "MRNG-051: gamepass/kalici-bonus grantType'lari (Luck stack contract'i ayri karar gerektirdigi icin) bilincli olarak implemente edilmedi."
+    "R-13 (0.6'ya teknik borc sarkmasi) KAPANDI (2026-07-21).",
+    "0.5x sync fix KAPANDI (2026-07-21): Place1.rbxl artik guncel ve dogrulanmis. Gelecek surum kapilarinda backup-place.ps1'den ONCE mutlaka Studio'da elle 'File > Download a Copy' yapilmali (script bunu kendisi yapamaz, yalniz zaten-indirilmis dosyayi yedekler).",
+    "MRNG-050/051: gercek schemaVersion migration (v1->v2) kullanildi - additive-Reconcile kisayoli DEGIL, kullanici talimati.",
+    "MRNG-051: gamepass/kalici-bonus grantType'lari bilincli implemente edilmedi (Luck stack contract'i ayri karar gerektirir).",
+    "Gorsel-uretim ajanlari (.claude/agents/visual/) HALA KILITLI - MRNG-060'a baslamadan once art-director/world-builder/lighting-director/ui-designer/vfx-designer/sound-designer/showcase-photographer adaptasyonlari tamamlanmali (kullanici talimati, 2026-07-21)."
   ],
   "requiredApprovals": [
-    "0.6 implementasyonuna baslamadan once kullanici onayi gerekiyor (ADR-017 onay kapisi) - kapsam asagida raporlanacak, henuz baslatilmadi"
+    "Gorsel ajan adaptasyonlari tamamlanmadan MRNG-060 baslatilmaz (kullanici talimati).",
+    "MRNG-060 (Art Direction Bible) tamamlaninca kullanici onayi icin DUR - MRNG-061+ hicbir 0.6 gorevine onay olmadan gecilmez (kullanici talimati)."
   ],
   "blockers": [],
   "notes": [
-    "Studio Edit-mode execute_luau require() cache'i dosya degisikliklerini yansitmiyor - Play/Server datamodeline gecmek gerekir (gelistirme surtunmesi, oyunu etkilemiyor).",
-    "MCP-driven Play'de Main.server.luau otomatik calismiyor (gercek Studio Play'de sorun olmadigi kullanici QA'siyla dogrulandi, 0.4).",
-    "ACIK (0.6'ya tasindi): Place1.rbxl yerel dosya senkron sorunu (publish sonrasi Ctrl+S yerel dosyaya yazmiyor gibi gorunuyor) - builds/Place1_v0_5.rbxl bu yuzden alinamadi, kullanici karariyla atlandi. Kok neden arastirmasi 0.6'da veya ayri bir teknik gorevde ele alinmali.",
-    "ACIK: MRNG-057 gercek gamepad donanimi + MRNG-055 gercek coklu-client soak, kullanicinin kendi ortaminda dogrulamasi onerilen iki test (0.4'teki gercek mobil cihaz testleri emsaliyle ayni kategori)."
+    "Studio Edit-mode execute_luau require() cache'i dosya degisikliklerini yansitmiyor - Play/Server datamodeline gecmek gerekir.",
+    "execute_luau (Server) ile Main.server.luau'nun GERCEK calisma zamani AYRI modul onbellekleridir - dogrulama yalniz print() checkpoint veya gercek client remote round-trip ile yapilmali (bkz. docs/DEPLOY.md).",
+    "ACIK: MRNG-057 gercek gamepad donanimi + MRNG-055 gercek coklu-client 10x rejoin/30dk soak, kullanicinin kendi ortaminda dogrulamasi onerilen iki test (0.4'teki gercek mobil cihaz testleri emsaliyle ayni kategori)."
   ],
-  "lastVerifiedCommit": "06835ffa37ad6222d5b910a74b001c8bb0366e1e",
-  "nextAction": "0.6 kapsami NotebookLM'den alinacak, kullaniciya raporlanacak. Kullanici onayi olmadan 0.6 implementasyonu BASLAMAYACAK.",
+  "lastVerifiedCommit": "PENDING - 0.5x sync fix commit'inden sonra guncellenecek",
+  "nextAction": "Gorsel ajan adaptasyonlari (MRNG-090/091/092/094 + eksik roller) baslatiliyor - MRNG-060'a baslamadan once tamamlanmali.",
   "notebookLastSyncedAt": "2026-07-21"
 }

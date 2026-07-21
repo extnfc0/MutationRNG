@@ -11,7 +11,32 @@ değerlendirilir (kriter: script sayısı > 40 veya tekrarlayan deploy hatası �
 
 - **Kod:** git'teki `src/` (`.luau`, LF, UTF-8). Studio'daki script'ler elle DÜZENLENMEZ.
   Studio'da fark tespit edilirse önce `src/`e geri alınır, sonra yeniden deploy edilir.
-- **World objeleri:** `Place1.rbxl` (git dışı). Yedek: `tools\backup-place.ps1` → `builds/`.
+- **World objeleri — DOĞRULANMIŞ MODEL (0.5x sync fix, 2026-07-21):**
+  - **Yayınlanmış (published) bir place için CANLI/KANONİK durum SUNUCUDADIR** (Roblox bulutu,
+    PlaceId ile tanımlanır) — Studio'da bu place'i açan HERHANGİ bir oturum, açılış anında o
+    canlı durumun bir KOPYASINI yükler.
+    - **Bu oturumlarda "Save to File" / Ctrl+S KULLANILAMAZ** (buluta bağlı place, yerel dosyaya
+      yazma seçeneği Studio arayüzünde YOK) — bu daha önce "davranış değişti" olarak
+      belgelenmişti; artık DOĞRULANDI: kısıtlama Ctrl+S'in "yanlış yere yazması" değil, o
+      seçeneğin TAMAMEN MEVCUT OLMAMASIDIR.
+    - **Doğru dışa aktarma yolu: `File → Download a Copy`** — bu, o ANKİ canlı buluttaki
+      durumun DOĞRU, GÜNCEL bir yerel `.rbxl` anlık görüntüsünü üretir (deneysel olarak
+      kanıtlandı: canlı oturumda konan bir test-attribute, Download a Copy ile üretilen
+      dosyada, tamamen YENİ bir Studio sürecinde soğuk açılışta bile korunuyor).
+  - **Repository'deki `Place1.rbxl` (git dışı) DETACHED bir anlık görüntüdür** — buluttaki canlı
+    durumla OTOMATİK senkron DEĞİLDİR. Yalnızca "Download a Copy" ile üretilip elle
+    `Place1.rbxl` üzerine kopyalandığında günceldir. Studio'nun kendi save/publish
+    davranışı bu dosyayı KENDİLİĞİNDEN güncellemez.
+  - **Dosya-destekli (file-backed) bir oturum** — yani `Place1.rbxl` (veya türetilmiş bir
+    kopyası) doğrudan dosyadan açılmışsa — bu oturumda `Save` / `Save As` NORMAL ÇALIŞIR
+    (buluta bağlı DEĞİLDİR, `game.PlaceId == 0`).
+  - **Bir repository anlık görüntüsü ASLA "Studio kaydedildi" veya "publish edildi" gerekçesiyle
+    güncel SAYILMAZ.** Güncellik yalnız şu dörtlüyle KANITLANIR: dosya boyutu + SHA256 hash +
+    değişiklik zaman damgası + soğuk yeniden açılış doğrulaması (tamamen yeni bir Studio
+    sürecinde, dosyadan doğrudan açılarak).
+  - Yedek: `tools\backup-place.ps1` → `builds/` — **yalnızca zaten dışa aktarılmış (Download a
+    Copy ile üretilmiş) bir yerel `Place1.rbxl` anlık görüntüsünü yedekler; buluttaki canlı
+    place'i kendisi İNDİRMEZ/senkronlamaz** (aşağıdaki "Bilinen Kısıtlar"a bakın).
 
 ## Yol Eşlemesi
 
@@ -75,20 +100,27 @@ ModuleScript / Script / LocalScript.
 
 - Deploy sırasında Studio AÇIK olmalıdır (MCP proxy gereksinimi); place yedeği alınırken
   Studio KAPALI olmalıdır (V-9). İkisi aynı anda yapılamaz.
-- Studio'da açık dosya kaydedilmeden place'e yansımaz; deploy sonrası kalıcılık için
-  kullanıcı Studio'da Save (Ctrl+S) yapmalıdır — MCP dosyaya kaydetme yapamaz.
-- **YENİ (2026-07-20, MRNG-021 sonrası) — Publish sonrası yerel dosya senkron sorunu:**
-  Place publish edildikten sonra Studio'nun Ctrl+S davranışı değişti; pencere başlığı artık
-  dosya adı yerine deneyim adını (`MUTATION RNG - Roblox Studio`) gösteriyor ve yerel
-  `Place1.rbxl` dosyası birden fazla Ctrl+S denemesine rağmen GÜNCELLENMEDİ (mtime sabit
-  kaldı). Bu, Studio'nun publish sonrası kaydetmeyi yayınlanmış deneyime (buluta) yönlendirip
-  yerel dosyaya yazmayı bıraktığını düşündürüyor — doğrulanmış kök neden değil, gözlemlenen
-  davranış. **Etki:** ADR-001'in "place dosyası = world source of truth" modeli artık nüanslı:
-  publish SONRASI asıl kalıcı durum Roblox bulutunda yayınlanmış deneyimdedir (PlaceId
-  `133182605380088`); yerel `Place1.rbxl` bu noktadan itibaren BAYAT bir anlık görüntü olabilir.
-  `Place1.rbxl` zaten `.gitignore`'da olduğundan git iş akışını ETKİLEMEZ (kod source-of-truth
-  hep `src/` kalır). **Açık risk:** yerel dosyaya güvenen `tools/backup-place.ps1` yedekleme
-  akışı artık güncelliğini kaybetmiş olabilir; bir sonraki oturumda place'i "Open from Roblox"
-  ile (yerel dosyadan değil) açmak daha güvenilir olabilir. Kesin çözüm/kök neden ayrı bir
-  task'ta araştırılmalı (Studio menüsünde "Save to File As..." seçeneğinin neden görünmediği
-  dahil).
+- `execute_luau` (Server datamodel) İZOLE bir komut-çalıştırma bağlamıdır — GERÇEK, çalışan
+  `Main.server.luau` betiğiyle AYNI Luau modül önbelleğini PAYLAŞMAZ. Bir servisin `.init()`'ini
+  `execute_luau` ile elle çağırmak yalnız O KOMUT BAĞLAMI içinde geçerlidir; gerçek oyunun
+  KENDİ başlatmasının çalışıp çalışmadığını KANITLAMAZ. **Bu yüzden "Main.server otomatik
+  çalışıyor mu" gibi sorular yalnız (a) `print()` checkpoint'leriyle GERÇEK script'i izleyerek
+  veya (b) gerçek bir CLIENT'tan RemoteEvent/RemoteFunction ateşleyip sunucunun GERÇEK
+  yanıtını okuyarak doğrulanabilir — asla doğrudan `execute_luau` içinden `require(...)` edip
+  fonksiyon çağırarak DEĞİL** (0.5x sync fix sırasında ampirik olarak doğrulandı: `debugForceRoll`
+  doğrudan çağrısı yanlışlıkla "RollService.init() hiç çalışmadı" izlenimi verdi, oysa gerçek
+  `RollRequest` remote'u ateşlemek anında doğru yanıt döndü — kök neden modül önbelleği izolasyonuydu).
+- **DOĞRULANDI (2026-07-21, 0.5x sync fix) — Publish sonrası "Save to File" TAMAMEN
+  KULLANILAMAZ, yalnız "Download a Copy" çalışır:** Yayınlanmış (cloud-backed) bir place
+  Studio'da açıldığında `File → Save to File` seçeneği arayüzden KALDIRILIR (devre dışı değil,
+  YOK) — bu önceki "Ctrl+S davranışı değişti" gözlemini netleştirir: sorun Ctrl+S'in yanlış
+  hedefe yazması değil, o komutun hiç mevcut olmamasıdır. **Doğrulanmış çözüm:**
+  `File → Download a Copy` ile üretilen yerel `.rbxl` dosyası GERÇEKTEN GÜNCEL bir anlık
+  görüntüdür (test: canlı oturumda konan bir Workspace Attribute, Download a Copy dosyasında,
+  tamamen yeni bir Studio sürecinde soğuk açılışta doğrulandı — hem VAR olduğunda hem
+  TEMİZLENDİĞİNDE). Bu artık `tools/backup-place.ps1`'in TEK GEÇERLİ girdi kaynağıdır —
+  script'in kendisi Download a Copy'yi YAPAMAZ (bu adım her zaman elle, Studio arayüzünden
+  yapılır), yalnız zaten-indirilmiş bir dosyayı `builds/`e güvenli şekilde yedekler.
+- `Place1.rbxl` zaten `.gitignore`'dadır (kod source-of-truth hep `src/` kalır) — bu senkron
+  sorunu git iş akışını ETKİLEMEZ, yalnız world-rollback/final-build yeteneğini etkiler.
+- Doğrulama kaydı: `docs/handoffs/0.5x_PLACE_SYNC_VERIFICATION.md`.
