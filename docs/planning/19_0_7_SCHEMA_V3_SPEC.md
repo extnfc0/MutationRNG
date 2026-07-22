@@ -58,6 +58,15 @@ activePotions: { [string]: { expiresAt: number, potionType: string } },
 -- aktif olabilir"). expiresAt SUNUCU-ÜRETİMLİ os.time() + duration; offline'da DURMAZ (client
 -- kapalıyken de zaman ilerler, rejoin'de expiresAt ile karşılaştırılır — YENİ bir "duraklama"
 -- mantığı İCAT EDİLMEZ).
+--
+-- **Anahtar formatı KARAR VERİLDİ (MRNG-078):** `{potionType}:{activationSeq}` — ör.
+-- "POTION_LUCK:1". `activationSeq`, o potion tipi için bu profildeki artan bir sayaçtır (aynı
+-- tipin süre-uzatma senaryosunda AYNI anahtar güncellenir — proposal §8: "aynı tip süre uzatır,
+-- yeni bir aktivasyon KAYDI YARATMAZ"; farklı TİP her zaman farklı anahtar alır çünkü
+-- `potionType` anahtarın parçası). Bu, `DataService.enqueue` seri-kuyruk deseninde race
+-- koşulunu ANAHTAR ÇAKIŞMASI riski OLMADAN çözer (aynı tip aktivasyonu her zaman AYNI anahtara
+-- yazar, farklı tip her zaman yeni bir anahtar açar — os.time() bazlı anahtar yerine tercih
+-- edildi çünkü aynı saniyede iki aktivasyon os.time() çakışması yaratabilirdi).
 ```
 
 **Ayrı idempotency alanı (proposal §8 bağlayıcı düzeltmesi — `receipts` YALNIZ Developer Product):**
@@ -124,14 +133,28 @@ MRNG-080'in kabul kriteri, HEPSİ otomatik fixture test olarak:
 5. **Tam koruma doğrulaması** — inventory, collectionDiscovered, shards, progression (mevcut 3
    track), pity, daily, receipts, createdAt migration SONRASI migration ÖNCESİYLE BİREBİR
    (yeni alanlar hariç) eşleşir.
-6. **Rollback dokümantasyonu** — `Migrations.CURRENT_VERSION` 3'ten 2'ye geri alınırsa: yeni
-   alanlar (`unlockedZones` vb.) DataStore'da KALIR ama v2 kodu bunları hiç OKUMAZ/YAZMAZ
-   (zararsız fazlalık alan) — `DataService`'in `schemaVersion > CURRENT_VERSION` karantina
-   mantığı (`DataService.luau:147-150`) burada DEVREYE GİRMEZ çünkü rollback sonrası
-   `schemaVersion` alanının KENDİSİ de 2'ye döndürülmüş olur (rollback prosedürü bunu netleştirir
-   — DataStore'daki `schemaVersion=3` profillerin rollback sonrası nasıl ele alınacağı MRNG-080'de
-   AÇIKÇA yazılmalı, bu ayrıntı burada bilinçli olarak boş bırakıldı çünkü kesin rollback
-   prosedürü implementasyon sırasında netleşir).
+6. **Rollback dokümantasyonu — FİNALİZE (MRNG-078):** `Migrations.CURRENT_VERSION` kod içinde
+   3'ten 2'ye geri alınırsa (acil rollback senaryosu, ör. MRNG-080 sonrası kritik bir bug):
+   - Kod DEĞİŞMEZ öncesi zaten `schemaVersion=3` yazılmış DataStore profilleri OLDUĞU GİBİ kalır
+     — geriye dönük bir "downgrade migration" adımı YAZILMAZ (tek yönlü migration disiplini,
+     `Migrations.migrate`'in mevcut "yalnız YUKARI doğru" yorumuyla TUTARLI, satır 69-70).
+   - v2 koduna dönüldüğünde bu profiller `Migrations.migrate` çağrılmadan DOĞRUDAN okunur (zaten
+     `schemaVersion >= CURRENT_VERSION` ise migration döngüsü hiç çalışmaz) — `unlockedZones`/
+     `potionInventory`/`activePotions`/`potionGrantLog`/yeni `progression` alanları v2 kodu
+     tarafından hiç OKUNMAZ/YAZILMAZ (zararsız fazlalık veri, `DataService`'in mevcut
+     `schemaVersion > CURRENT_VERSION` karantina mantığı — `DataService.luau:147-150` —
+     BURADA DEVREYE GİRMEZ çünkü `3 > 2` durumu tam olarak bu karantina koşulunu TETİKLER: v2
+     koduna rollback sonrası `schemaVersion=3` profiller "gelecek sürüm verisi" olarak
+     ALGILANIR ve read-only karantinaya girer).
+   - **Bu nedenle gerçek rollback prosedürü İKİ seçenek sunar (MRNG-080'de kod-seviyesinde
+     kesinleşir, burada karar iskeleti):** (a) rollback SIRASINDA `Migrations.CURRENT_VERSION`'ı
+     2'ye düşürmenin YANI SIRA bir tek-seferlik "downgrade quarantine bypass" script'i ile
+     etkilenen profillerin `schemaVersion`'ını da 2'ye YAZMAK (yeni alanlar DataStore'da kalır
+     ama v2 kodu onları okumaz — zararsız), (b) rollback'i schemaVersion alanına DOKUNMADAN
+     yapmak ve TÜM v3 profillerin geçici olarak read-only karantinaya girmesini KABUL etmek
+     (daha güvenli ama oyuncu-etkisi daha yüksek). **Öneri: (a)** — DataService'in mevcut
+     quarantine mekanizması zaten "salt-okunur mod, profil asla boş veriyle ezilmez" ilkesini
+     koruyor, (a) bu ilkeyi ihlal etmeden oyuncu kesintisini en aza indiriyor.
 
 ## 6. Kapsam dışı (bu spec'te YOK)
 
@@ -145,8 +168,10 @@ MRNG-080'in kabul kriteri, HEPSİ otomatik fixture test olarak:
 - [x] Seçenek A/B kararı verildi — **Seçenek A (flat-field), kullanıcı onayı 2026-07-22**.
 - [x] Potion tipi ID listesi netleşti — **POTION_LUCK / POTION_ROLLSPEED / POTION_SHARDGAIN
       (yalnız bu üçü, ilk tur onaylı). Discovery Potion ve zone-özel potion'lar ERTELENDİ.**
-- [ ] `activePotions` anahtar stratejisi (benzersiz aktivasyon ID formatı) netleşti.
-- [ ] `potionGrantLog` anahtar formatı (kaynak-başına) netleşti.
-- [ ] Migration adımı taslağı (§4) kod-yazılmaya HAZIR.
-- [ ] Rollback prosedürü (§5.6) implementasyon öncesi TAM netleşti.
-- [ ] Kullanıcı şema onayı alındı.
+- [x] `activePotions` anahtar stratejisi netleşti — **`{potionType}:{activationSeq}`** (§2).
+- [x] `potionGrantLog` anahtar formatı netleşti — **kaynağa göre, ör. `daily:{utcDay}`,
+      `objective:{objectiveId}`** (§2).
+- [x] Migration adımı taslağı (§4) kod-yazılmaya HAZIR.
+- [x] Rollback prosedürü (§5.6) finalize — **Seçenek (a) önerilen: downgrade sırasında
+      etkilenen profillerin `schemaVersion`'ı da 2'ye yazılır**, karantina tetiklenmez.
+- [ ] Kullanıcı şema onayı alındı (final rapor gerekiyor — bkz. görev sonu).

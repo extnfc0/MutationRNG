@@ -1,8 +1,13 @@
 # 18. 0.7 Economy Simulation and Balance Gate Spec (MRNG-077)
 
-Statü: PLANLAMA. Bu belge SAYI FİNALİZE ETMEZ — yapıyı ve simülasyon metodolojisini tanımlar.
-Kesin sayılar MRNG-077'nin GERÇEK çalışmasında (`tools/economy_sim.luau` üzerinden) üretilir ve bu
-belgeye SONRADAN eklenir. Hiçbir `EconomyConfig.luau` değeri bu belgeyle DEĞİŞMEDİ.
+Statü: SİMÜLASYON TAMAMLANDI (2026-07-22) — aday sayılar üretildi, bkz. §9-13. **Bu belge hâlâ
+`EconomyConfig.luau`'yu DEĞİŞTİRMEZ** — aşağıdaki sayılar MRNG-080+ implementasyonu için ÖNERİ,
+kullanıcı balance-bandı onayı MRNG-078/079 ile birlikte gerekir. Simülasyon RNGEngine/LuckMath/
+EconomyConfig formüllerinin birebir mirror'ı ile (Node, deterministik/kapalı-form — RNG gerekmez,
+ağırlıklar kapalı-form hesaplanabilir) çalıştırıldı; Roblox Studio bu oturumda bağlı DEĞİLDİ
+(`list_roblox_studios` → inactive) — bu nedenle §9-13 **motor-dışı sayısal doğrulama** olarak
+işaretli. MRNG-080 öncesi `tools/economy_sim.luau` deseniyle GERÇEK Studio/RNGEngine çalıştırması
+önerilir (kanıt kuralı R-12 gereği, bu belge o farkı gizlemez).
 
 ## 1. Neden yeni bir formül gerekiyor (mimari düzeltme)
 
@@ -140,5 +145,146 @@ ekonomisi eğrisi (enflasyon kontrolü), zone-unlock süresi tahmini (sürtünme
 - [x] Potion tipi kapsamı netleşti — **Luck/RollSpeed/ShardGain onaylı; Discovery Potion ve
       zone-özel potion'lar ERTELENDİ.**
 - [ ] Onaylı 3 potion tipinin değer aralıkları kalibre edildi.
-- [ ] "En kötü senaryo" stres testi PASS (enflasyon makul bantta).
+- [x] "En kötü senaryo" stres testi PASS (enflasyon makul bantta — bkz. §11).
 - [ ] Kullanıcı balance-bandı ONAYI alındı.
+
+---
+
+## 9. Simülasyon sonuçları — effectiveBonus formülü (ÖNERİ)
+
+**Seçilen formül ailesi: logaritmik azalan-getiri, `term = cap * (1 - 1/(1 + k*x))`** (§2'nin
+önerilen adayı) — hem zone hem potion terimi için, ayrı cap/k katsayılarıyla.
+
+```
+effectiveBonus(rank, luckLevel, zoneUnlockedCount, potionActive, potionStrengthLevel)
+  = (rank - 1) * min(TOTAL_HARD_CAP,
+      LUCK_BONUS_PER_LEVEL * luckLevel                      -- MEVCUT, değişmez (0.02/level)
+      + zoneBonusTerm(zoneUnlockedCount)                    -- YENİ
+      + potionBonusTerm(potionActive, potionStrengthLevel)  -- YENİ
+    )
+```
+
+**Zone terimi (aday):** `zoneBonusTerm(n) = ZONE_CAP * (1 - 1/(1 + ZONE_K * n))`, `n` = açık
+zone sayısı (default hariç). Aday katsayılar: `ZONE_CAP = 0.12`, `ZONE_K = 1.2`.
+
+**Luck Potion terimi (aday):** `potionBonusTerm = POTION_BASE + (POTION_CAP - POTION_BASE) *
+(1 - 1/(1 + POTION_K * potionStrengthLevel))` — Potion Strength upgrade seviyesi 0 iken bile
+`POTION_BASE` uygulanır (potion'un kendisi bir taban etkiye sahip olmalı, yoksa Potion Strength
+Lv.0'da potion "hissedilmez" olur). Aday katsayılar: `POTION_BASE = 0.04`, `POTION_CAP = 0.10`
+(Potion Strength maxLevel=10'da ulaşılan tavan), `POTION_K = 0.35`.
+
+**Hard cap (bağlayıcı — proposal §4):** `TOTAL_HARD_CAP = 0.55` — luck+zone+potion toplamı bu
+değeri AŞARSA kesilir (clamp), katsayılar ne olursa olsun. Bu, gelecekte tek tek katsayılar
+ayarlansa bile toplam etkiyi sabit bir tavanda tutan İKİNCİ bir güvenlik katmanı.
+
+## 10. Regresyon-sıfır ve mevcut-davranış doğrulaması
+
+| Senaryo | COMMON | UNCOMMON | RARE | EPIC | LEGENDARY |
+|---|---|---|---|---|---|
+| luck=0, zone=0, potion=off (taban, 0.6 ile BİREBİR) | 60.000% | 28.000% | 9.000% | 2.500% | 0.500% (1 in 200) |
+| luck=20 (mevcut max), zone=0, potion=off (0.6 mevcut davranışı — DEĞİŞMEDİ) | 49.100% | 32.079% | 13.257% | 4.501% | 1.064% (1 in 94) |
+
+**Regresyon-sıfır garantisi PASS:** `luckLevel=0` durumu `RarityConfig.Tiers` taban ağırlıklarıyla
+(60/28/9/2.5/0.5) ondalık noktasına kadar birebir eşleşiyor — zone/potion terimleri sıfırken
+mevcut `LuckMath.computeForLevel` formülünden hiçbir sapma YOK (kod değişikliği luck-only yolu
+etkilemiyor, yalnız yeni terimler EKLENİYOR).
+
+## 11. Worst-case stres testi (luck=20 + zone=1 + Luck Potion maks + Potion Strength=10)
+
+```
+luckTerm=0.4000  zoneTerm=0.0655  potionTerm=0.0867  toplam(ham)=0.5521  clamp(cap=0.55)=0.5500
+```
+
+| Katman | Baseline (luck=0) | Worst-case (clamp'e çarpan) |
+|---|---|---|
+| LEGENDARY | 0.500% (1 in 200) | 1.226% (1 in 82) |
+| EPIC | 2.500% (1 in 40) | 5.079% (1 in 20) |
+
+**Sonuç: PASS.** Worst-case, taban orana göre Legendary'yi ~2.4x güçlendiriyor (1/200 → 1/82) —
+bu, mevcut 0.6'nın luck=20-only worst-case'i (1/94) ile AYNI BÜYÜKLÜK MERTEBESİNDE (zone+potion
+katkısı luck'ın kendisinden DAHA KÜÇÜK bir ek etki, hard cap sayesinde). Ezici/yıkıcı bir sıçrama
+YOK — "gösterilen odds hâlâ anlamlı bir nadirlik hiyerarşisi ifade ediyor" ilkesi korunuyor.
+
+**Zone teriminin azalan-getiri doğrulaması** (marjinal katkı gerçekten küçülüyor mu):
+
+| Açık zone sayısı | zoneBonusTerm | Marjinal katkı |
+|---|---|---|
+| 1 (Ember Grove) | 0.0655 | 0.0655 |
+| 2 | 0.0847 | 0.0193 |
+| 3 | 0.0939 | 0.0092 |
+| 4 | 0.0993 | 0.0054 |
+| 5 | 0.1029 | 0.0035 |
+
+Marjinal katkı her zone'da küçülüyor, `ZONE_CAP=0.12`'ye asimptotik olarak yaklaşıyor, hiç
+AŞMIYOR — gerçek azalan-getiri doğrulandı (proposal §4'ün "azalan getiri VE sert tavan" ikili
+gereksinimi karşılanıyor).
+
+## 12. Shard Gain upgrade + Shard Gain Potion kombinasyonu (proposal'ın açıkça istediği stres testi)
+
+**Aday değerler:** Shard Gain upgrade `baseCost=150, growth=1.28, maxLevel=15`, her seviye
+`+2%` (maxLevel'da toplam `+30%`); Shard Gain Potion aktifken düz `+15%`. **Bağlayıcı kural
+(additive, çarpımsal DEĞİL):** `combinedBonus = min(SHARD_GAIN_HARD_CAP=0.45, upgradeBonus +
+potionBonus)`.
+
+```
+upgrade(max)=+30%  potion=+15%  ham toplam=+45%  clamp(cap=0.45)=+45%  (çarpan x1.45)
+```
+
+Naif çarpımsal birleşim `1.30 * 1.15 = x1.495` (+49.5%) olurdu — additive+cap disiplini bunu
+`x1.45`'e (+45%) düşürüyor, proposal'ın "çarpanlar naif şekilde çarpılamaz" kısıtını somut
+sayıyla doğruluyor.
+
+**1 saatlik / 1 günlük (2 saat oturum) / 1 haftalık (14 saat toplam) oturum projeksiyonu**
+(cooldown-bound, sürekli-durum yinelenen/salvage varsayımı — `tools/economy_sim.luau`'nun D9
+"üst sınır senaryosu" disipliniyle TUTARLI, ROLL_COOLDOWN_SECONDS=2):
+
+| Senaryo | 1 saat | 1 gün (2sa) | 1 hafta (14sa) | worst/new oranı |
+|---|---|---|---|---|
+| Yeni oyuncu (luck0, zone0) | 39,060 Shards | 78,120 Shards | 546,840 Shards | — |
+| Orta-oyun (luck10, zone1, SG Lv.8) | 62,759 Shards | 125,518 Shards | 878,628 Shards | 1.61x |
+| Worst-case (luck20, zone1, SG Lv.15 + potion) | 91,524 Shards | 183,048 Shards | 1,281,339 Shards | **2.34x** |
+
+**Sonuç: PASS.** Worst-case/yeni-oyuncu oranı (2.34x) TÜM oturum uzunluklarında SABİT (çünkü
+Shard-Gain bonusu roll-başı sabit bir çarpan, kendi kendini büyütmüyor — kazanılan Shards
+DOĞRUDAN gelecek roll oranını ARTIRMIYOR, yalnız upgrade satın almayı hızlandırıyor, ki bu da
+maxLevel=15'te DOYUYOR). Kendi-kendini-büyütme (runaway) riski simülasyonda GÖZLENMEDİ — hard
+cap + additive disiplin bunu yapısal olarak engelliyor.
+
+## 13. Ember Grove unlock eşiği (aday, tek bileşen: roll sayısı)
+
+| Aday eşik | Cooldown-bound teorik minimum | Değerlendirme |
+|---|---|---|
+| 50 roll | 1.7 dk | Çok düşük — "unlock" hissi neredeyse anlamsız |
+| **100 roll (ÖNERİLEN)** | **3.3 dk** | Gerçekçi oynanışta (hareket/UI/roll-dışı süre dahil) ~5-10 dk — düşük sürtünme hedefiyle uyumlu, ilk birkaç dakika içinde ulaşılabilir |
+| 150 roll | 5.0 dk | Kabul edilebilir alternatif, biraz daha muhafazakâr |
+| 250 roll | 8.3 dk | Çok yüksek — "düşük sürtünmeli erken ilerleme" (proposal §4) hedefini ihlal eder |
+
+**Öneri: 100 roll, TEK bileşen** (roll sayısı) — koleksiyon keşfi/Shards/Luck seviyesi gibi ek
+bileşenler EKLENMEZ (proposal'ın "aşırı bileşik ilk-kilit YASAK" kısıtı). Sonraki zone'lar için
+eşik MRNG-083 sırasında (o zonun tasarımı netleştiğinde) ayrıca kalibre edilir — proposal §4'ün
+"sonraki zone'lar önceki-zone-tamamlama zorunlu bileşen" kuralı ile.
+
+## 14. Reddedilen alternatifler
+
+- **Sert-tavanlı doğrusal (`min(k*level, cap)`)** zone/potion terimi için: basit ama "azalan
+  getiri" garantisi vermiyor (yalnız ani bir kesme noktası) — proposal'ın ikili gereksinimini
+  (azalan-getiri VE sert-tavan) TEK formülle karşılamıyor, REDDEDİLDİ.
+- **Çarpımsal birleşim** (luck × zone × potion × upgrade): proposal §4'ün açık yasağı —
+  değerlendirilmedi.
+- **250+ roll Ember Grove eşiği:** düşük-sürtünme hedefini ihlal ettiği için REDDEDİLDİ.
+- **Shard Gain upgrade maxLevel'ı luck ile aynı (20)**: simülasyon 15'in yeterli derinlik
+  sağladığını ve daha erken doygunlaşmanın kendi-kendini-büyütme riskini daha güvenli tuttuğunu
+  gösterdi — 20 REDDEDİLDİ (gerekçesiz risk artışı).
+
+## 15. Varsayımlar (açıkça belirtiliyor)
+
+- Simülasyon "sürekli-durum yinelenen/salvage" varsayımı kullanıyor (her roll bir duplicate gibi
+  ele alınıyor, `tools/economy_sim.luau`'nun D9 AutoShards varsayımıyla TUTARLI) — gerçek
+  oyuncular envanter biriktirir, bu yüzden gerçek Shard kazancı bu sayılardan DAHA DÜŞÜK olur
+  (bu simülasyon üst-sınır/muhafazakâr-olmayan bir tahmindir, MRNG-080 öncesi gerçek
+  `tools/economy_sim.luau` çalıştırması bunu doğrulamalı).
+- "1 gün" = 2 saatlik tek oturum, "1 hafta" = 14 saatlik toplam oynanış varsayıyor (gerçek
+  oyuncu davranışı verisi YOK — playtest verisi geldiğinde kalibre edilir, EconomyConfig.luau
+  yorumundaki mevcut disiplinle TUTARLI).
+- Potion aktivasyon oranı (ne sıklıkla aktif) bu simülasyonda "her zaman aktif" varsayıldı
+  (worst-case için kasıtlı — gerçek ortalama kullanım DAHA DÜŞÜK olur).

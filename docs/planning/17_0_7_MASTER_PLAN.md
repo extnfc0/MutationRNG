@@ -80,17 +80,29 @@ MRNG-075 ile MRNG-089 arası tamamen boş. Kullanıcının önerdiği numaraland
 ### Tasarım ve güvenlik kapıları
 
 #### MRNG-075 — 0.7 Design Freeze and Dependency Audit
-- **Amaç:** Bu 5 planlama belgesinin (17-21) tutarlılığını kilitlemek, gerçek bağımlılık grafiğini
-  doğrulamak, Faz B onay kapısını resmileştirmek.
+- **Amaç:** Bu 5(+1) planlama belgesinin (17-22) tutarlılığını kilitlemek, gerçek bağımlılık
+  grafiğini doğrulamak, Faz B onay kapısını resmileştirmek.
 - **Bağımlılık:** Yok (ilk görev).
-- **Etkilenen:** Yalnız `docs/planning/17-21_*.md` + `docs/state/CURRENT_STATE.json`.
-- **Kabul kriteri:** Kullanıcı bu 5 belgeyi + aşağıdaki "İlk kullanıcı kararları" bölümünü
-  onaylar; onay `CURRENT_STATE.json`'a kaydedilir.
+- **Etkilenen:** Yalnız `docs/planning/17-22_*.md` + `docs/state/CURRENT_STATE.json`.
+- **Kabul kriteri:** Kullanıcı bu belgeleri + "İlk kullanıcı kararları" bölümünü onaylar; onay
+  `CURRENT_STATE.json`'a kaydedilir.
 - **Otomatik test:** Yok (salt planlama).
 - **Manuel test:** Kullanıcı doküman incelemesi.
 - **Risk kapısı:** Onay olmadan MRNG-076+ BAŞLAMAZ.
 - **Durdurma koşulu:** Kullanıcı kapsamda değişiklik isterse bu belgeler güncellenir, yeniden
   onaya sunulur.
+- **DURUM (2026-07-22, TAMAMLANDI — kullanıcı onayı bekliyor):** Bağımlılık denetimi gerçek
+  kaynak dosyalar okunarak yapıldı — `LuckMath.luau` (doğrusal formül doğrulandı), `ZoneConfig.
+  luau`/`ZoneService.luau` (2 zone, XZ-kutu tespiti, kalıcılık YOK — doğrulandı), `EconomyConfig.
+  luau`/`ProgressionService.luau` (mevcut 3 track + `LEVEL_FIELD_BY_UPGRADE` deseni doğrulandı),
+  `RNGEngine.luau`/`RNGShared.luau` (AYNI `LuckMath.getAdjustedTiers` kaynağından beslendiği
+  satır-satır doğrulandı — ADR-005 paritesi zaten yapısal olarak garanti), `RarityConfig.luau`
+  (5 katman, toplam ağırlık 10000, taban oranlar 60/28/9/2.5/0.5), `PityConfig.luau` (eşik=50,
+  garanti=EPIC), `HookRegistry.luau` (CONTRACT_VERSION=1, `ZONE_ENTER/EXIT_TRANSITION` zaten
+  rezerve), `Config.luau` (ROLL_COOLDOWN_SECONDS=2). **Gizli bağımlılık bulunmadı** — mimari
+  bulgular (yukarıdaki liste) bu okumalarla BİREBİR teyit edildi, MRNG-076-089'u geçersiz kılacak
+  hiçbir çelişki YOK. MRNG-076 (§22), MRNG-077 (§18 §9-15), MRNG-078 (§19), MRNG-079 (§20)
+  tamamlandı — bu belgeler artık kullanıcı incelemesi/onayı bekliyor (final rapor, görev sonu).
 - **Kapsam dışı:** Hiçbir kod/world/schema değişikliği.
 
 #### MRNG-076 — Corridor World and Zone Sequence Specification

@@ -1,9 +1,14 @@
 # 20. 0.7 Security, Remote, Validator, and Threat-Model Spec (MRNG-079)
 
-Statü: PLANLAMA. CLAUDE.md kuralı: "yeni remote = threat model satırı + Validators şeması + fuzz
-testi, üçü olmadan merge edilmez." Bu belge her üçünü TASLAK olarak sağlar; gerçek kod MRNG-080+'de
-yazılır. Mevcut threat-model numaralandırması `docs/planning/04_SECURITY_THREAT_MODEL.md`'de
-T-01'den T-23'e kadar dolu (repo'da doğrulandı) — 0.7 yeni tehditleri **T-24'ten başlar**.
+Statü: FİNALİZE (2026-07-22). CLAUDE.md kuralı: "yeni remote = threat model satırı + Validators
+şeması + fuzz testi, üçü olmadan merge edilmez." Bu belge her üçünü TASLAK olarak sağlar; gerçek
+kod MRNG-080+'de yazılır. Mevcut threat-model numaralandırması `docs/planning/
+04_SECURITY_THREAT_MODEL.md`'de T-01'den T-23'e kadar dolu (repo'da doğrulandı) — 0.7 yeni
+tehditleri **T-24'ten başlar**. Potion tipi kapsamı `19_0_7_SCHEMA_V3_SPEC.md`/
+`18_0_7_ECONOMY_REVIEW_SPEC.md` ile TUTARLI: yalnız `POTION_LUCK`/`POTION_ROLLSPEED`/
+`POTION_SHARDGAIN` (Discovery Potion ve zone-özel potion'lar 0.7 kapsamı dışı — bu belgedeki
+remote/Validator tasarımları bu üç tipi kapsayacak şekilde YETERLİ, dördüncü bir tip
+eklenmeden).
 
 ## 1. Mevcut remote/Validator deseni (korunacak disiplin)
 
@@ -17,10 +22,10 @@ yapılır — Validators yalnız **payload ŞEKLİ**. 0.7 remote'ları AYNI ikil
 ### ZoneUnlockStatusRequest (RemoteFunction, mevcut `GetProfileState` desenine dahil edilebilir)
 
 - **Amaç:** Client'ın `unlockedZones` + mevcut zone-kilit ilerleme durumunu okuması.
-- **Alternatif:** Yeni remote AÇMAK yerine, MEVCUT `GetProfileState` payload'ına `unlockedZones`
-  eklemek (proposal'ın "yeni remote EKLEMEDEN mevcut sözleşmeyi genişlet" tercihine daha uygun —
-  **önerilen**, StateSync/GetProfileState zaten TÜM profil özetini taşıyan genel-amaçlı
-  remote'lar).
+- **KARAR VERİLDİ: yeni remote AÇILMAZ.** `unlockedZones`, MEVCUT `GetProfileState` payload'ına
+  eklenir (proposal'ın "yeni remote EKLEMEDEN mevcut sözleşmeyi genişlet" tercihi — StateSync/
+  GetProfileState zaten TÜM profil özetini taşıyan genel-amaçlı remote'lar, ek alan YENİ bir
+  saldırı yüzeyi AÇMAZ).
 - **Threat model (T-24 aday):** Veri ifşası sınıfı (T-20 ile AYNI aile) — `unlockedZones` yalnız
   KENDİ oyuncunun verisi, başka oyuncunun zone durumu asla dönmez (InspectRequest'in whitelist
   deseniyle TUTARLI, ama zone bilgisi InspectRequest yanıtına DAHİL EDİLMEZ — proposal kapsamı
@@ -38,6 +43,10 @@ yapılır — Validators yalnız **payload ŞEKLİ**. 0.7 remote'ları AYNI ikil
   roll/discover sayaçlarından) hesaplanır, client'ın "eşiğe ulaştım" iddiası asla GÜVENİLMEZ
   (D6 ile TUTARLI). Zaten-açık bir zone'a tekrar claim isteği ZARARSIZ no-op döner (idempotent —
   `unlockedZones[zoneId]` zaten true ise erken çıkış).
+- **Rate limit — FİNALİZE:** `ZONE_UNLOCK_CLAIM_REQUESTS_PER_WINDOW = 3`,
+  `ZONE_UNLOCK_CLAIM_WINDOW_SECONDS = 10` (nadir bir eylem, düşük limit yeterli — spam'in
+  TEK gerçek riski gereksiz sunucu yükü, exploit riski YOK çünkü zaten-açık zone idempotent
+  no-op döner).
 - **Validator taslağı:**
   ```lua
   function Validators.validateZoneUnlockClaimRequest(args: { any }): ValidationResult
@@ -62,8 +71,11 @@ yapılır — Validators yalnız **payload ŞEKLİ**. 0.7 remote'ları AYNI ikil
   KONTROL ETMEDEN asla karakteri teleport ETMEZ (client "zoneId=future_zone_c" gönderse bile
   unlock yoksa REDDEDİLİR). Ayrıca konum-spoofing riski YOK çünkü teleport'un KENDİSİ
   server-authoritative bir CFrame ataması (client'a "git" DENMİYOR, server DOĞRUDAN taşıyor).
-- **Rate limit:** MEVCUT `RateLimiter` deseni (RollRequest'in `Config.ROLL_REQUESTS_PER_WINDOW`
-  benzeri) — teleport spam'ini önlemek için ayrı bir pencere/limit (MRNG-079'da kesinleşir).
+- **Rate limit — FİNALİZE:** `TELEPORT_REQUESTS_PER_WINDOW = 4`, `TELEPORT_RATE_LIMIT_
+  WINDOW_SECONDS = 10` (MEVCUT `Config.ROLL_REQUESTS_PER_WINDOW=6`/`RATE_LIMIT_WINDOW_
+  SECONDS=10` ile AYNI büyüklük mertebesinde — teleport roll'dan daha nadir bir eylem olduğu
+  için biraz daha sıkı, aynı `RateLimiter` modülü/deseni yeniden kullanılır, yeni bir rate-limit
+  mekanizması İCAT EDİLMEZ).
 - **Validator taslağı:** `ZoneUnlockClaimRequest` ile AYNI şekil (tek string argüman).
 
 ### PotionActivateRequest (RemoteEvent + Result)
@@ -75,12 +87,15 @@ yapılır — Validators yalnız **payload ŞEKLİ**. 0.7 remote'ları AYNI ikil
   `EconomyService`'te yapılma desenine TUTARLI, burada `PotionService`'te). Çift-aktivasyon race
   — `DataService.enqueue` seri-kuyruk deseni (mevcut RollService/ProgressionService ile AYNI)
   kullanılır, "yield yok, tek thread'de sıralı işlenir" varsayımı KORUNUR.
+- **Rate limit — FİNALİZE:** `POTION_ACTIVATE_REQUESTS_PER_WINDOW = 5`,
+  `POTION_ACTIVATE_WINDOW_SECONDS = 10` (aynı-tip süre-uzatma senaryosu birden fazla ardışık
+  aktivasyonu MEŞRU kılabilir — RollRequest'e yakın ama daha sıkı olmayan bir limit).
 - **Validator taslağı:** `ZoneUnlockClaimRequest` ile AYNI şekil.
 
-### GetPotionState (RemoteFunction, ALTERNATİF: GetProfileState'e ekleme — ÖNERİLEN)
+### GetPotionState — KARAR VERİLDİ: AYRI REMOTE AÇILMAZ
 
-- Zone durumu ile AYNI mantık: yeni remote AÇMAK yerine `GetProfileState`/`StateSync`
-  payload'larına `potionInventory`+`activePotions` eklemek TERCİH EDİLİR.
+- Zone durumu ile AYNI mantık: `GetProfileState`/`StateSync` payload'larına
+  `potionInventory`+`activePotions` eklenir, yeni remote AÇILMAZ.
 
 ## 3. Mevcut remote'ların payload GENİŞLEMESİ (yeni remote DEĞİL, ama gözden geçirme gerekir)
 
@@ -111,10 +126,14 @@ yetkilendirilmez.
 
 ## 6. Kabul kriteri (MRNG-079'un kapanışı için)
 
-- [ ] Her yeni remote için kesin isim/args/RemoteEvent-vs-RemoteFunction kararı verildi.
-- [ ] "Mevcut remote'a ekleme" vs "yeni remote" tercihleri (bu spec'in önerileri) onaylandı.
-- [ ] T-24 → T-2N threat-model satırları `04_SECURITY_THREAT_MODEL.md`'ye eklenmeye HAZIR.
-- [ ] Her remote için Validator imzası TASLAK KODU (yukarıdaki gibi) hazır.
-- [ ] Fuzz matrisi TAM (§4).
-- [ ] Rate-limit stratejisi (teleport için özellikle) netleşti.
-- [ ] Kullanıcı güvenlik incelemesi ONAYI alındı.
+- [x] Her yeni remote için kesin isim/args/RemoteEvent-vs-RemoteFunction kararı verildi
+      (`ZoneUnlockClaimRequest`/`TeleportToZoneRequest`/`PotionActivateRequest` = RemoteEvent;
+      zone/potion DURUM okuma = yeni remote YOK, mevcut `GetProfileState`/`StateSync` genişler).
+- [x] "Mevcut remote'a ekleme" vs "yeni remote" tercihleri KARARLAŞTIRILDI (§2).
+- [x] T-24 → T-27 threat-model satırları `04_SECURITY_THREAT_MODEL.md`'ye eklenmeye HAZIR (bu
+      belgede taslak olarak tam tanımlı; gerçek dosyaya ekleme MRNG-080+'de yapılır).
+- [x] Her remote için Validator imzası TASLAK KODU (yukarıdaki gibi) hazır.
+- [x] Fuzz matrisi TAM (§4).
+- [x] Rate-limit stratejisi netleşti — Teleport 4/10sn, ZoneUnlockClaim 3/10sn,
+      PotionActivate 5/10sn (mevcut `RateLimiter` modülü yeniden kullanılır).
+- [ ] Kullanıcı güvenlik incelemesi ONAYI alındı (final rapor gerekiyor — bkz. görev sonu).
