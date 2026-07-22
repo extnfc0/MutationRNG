@@ -1,11 +1,13 @@
-# 19. 0.7 Profile Schema Migration Spec (MRNG-078) — dosya adı "V5", gerçek sürüm v2→v3
+# 19. 0.7 Profile Schema Migration Spec (MRNG-078) — Schema v2→v3
 
-Statü: PLANLAMA. **Dosya adı kullanıcının istediği "V5_SPEC" olarak bırakıldı** (deliverable
-adı sabit tutuldu) ama içerik repo-doğrulanan gerçek sürüm numarasını kullanır: bugünkü
-`Migrations.CURRENT_VERSION = 2` (`Migrations.luau:15`), bu yüzden 0.7'nin gerçek migration'ı
-**v2→v3**'tür, "v4→v5" değil. Bu, `docs/planning/16_0_7_PROGRESSION_EXPANSION_PROPOSAL.md`'nin
-kendisinin daha önce yaptığı "v3→v4 varsayımı → v1→v2 düzeltmesi" ile AYNI disiplin (CLAUDE.md
-çelişki önceliği: repo-doğrulanan gerçek durum, plan varsayımının ÜSTÜNDEDİR). Bu belge hiçbir
+Statü: PLANLAMA. **Düzeltme (2026-07-22, kullanıcı kararı):** dosya v5/v4 varsayımıyla
+oluşturulmuştu; bu oturumda repo kanıtıyla (`Migrations.CURRENT_VERSION = 2`,
+`Migrations.luau:15`, ve `f8c9ba8` dışında bu dosyaya dokunan başka commit YOK — git log ile
+doğrulandı) yeniden teyit edilip `19_0_7_SCHEMA_V5_SPEC.md`'den `19_0_7_SCHEMA_V3_SPEC.md`'ye
+git-farkındalıklı taşındı. 0.7'nin gerçek migration'ı **v2→v3**'tür, "v3→v4" veya "v4→v5" değil.
+Bu, `docs/planning/16_0_7_PROGRESSION_EXPANSION_PROPOSAL.md`'nin kendisinin daha önce yaptığı
+"v3→v4 varsayımı → v1→v2 düzeltmesi" ile AYNI disiplin (CLAUDE.md çelişki önceliği:
+repo-doğrulanan gerçek durum, plan varsayımının ÜSTÜNDEDİR). Bu belge hiçbir
 `Types.luau`/`Migrations.luau` DEĞİŞİKLİĞİ YAPMAZ — yalnız spec.
 
 ## 1. Mevcut şema durumu (doğrulanmış, `Types.luau` + `Migrations.luau`)
@@ -43,10 +45,12 @@ unlockedZones: { [string]: boolean },
 -- kriteri).
 
 potionInventory: { [string]: number },
--- MRNG-085. Key = potion tipi id (ör. "POTION_LUCK", "POTION_ROLLSPEED", "POTION_SHARDGAIN",
--- "POTION_DISCOVERY" — kesin ID listesi MRNG-077/079'da netleşir, MutationCatalog'un MUT_*
--- deseniyle TUTARLI bir isimlendirme kullanılmalı). Value = sahip olunan, henüz aktifleştirilmemiş
--- adet.
+-- MRNG-085. Key = potion tipi id. **Onaylı 0.7 ilk-tur ID listesi (kullanıcı kararı,
+-- 2026-07-22): "POTION_LUCK", "POTION_ROLLSPEED", "POTION_SHARDGAIN" — YALNIZ bu üçü.**
+-- "POTION_DISCOVERY" ve zone-özel potion ID'leri 0.7 KAPSAMI DIŞINDA ERTELENDİ (Discovery Potion
+-- ayrı bir tasarımı gerektirir — bkz. `18_0_7_ECONOMY_REVIEW_SPEC.md` §6). Kesin isimlendirme
+-- MutationCatalog'un MUT_* deseniyle TUTARLI olmalı. Value = sahip olunan, henüz
+-- aktifleştirilmemiş adet.
 
 activePotions: { [string]: { expiresAt: number, potionType: string } },
 -- MRNG-086. Key = benzersiz aktivasyon ID'si (birden fazla FARKLI tip eşzamanlı aktif olabildiği
@@ -66,24 +70,23 @@ potionGrantLog: { [string]: { grantedAt: number } },
 -- → check-sonra" deseniyle AYNI (satır 70-106), farklı tablo üzerinde.
 ```
 
-## 3. Açık soru — Upgrade track'lerin yerleşimi (MRNG-078'in çözeceği)
+## 3. Upgrade track'lerin yerleşimi — KARAR VERİLDİ (kullanıcı onayı, 2026-07-22)
 
 `progression: { luckLevel, rollSpeedLevel, storageLevel }` sabit-alanlı bir tablo — yeni bir
 Upgrade track eklemek (`ProgressionService.LEVEL_FIELD_BY_UPGRADE` deseni) bu tabloya YENİ bir
-sabit alan eklemek anlamına gelir (ör. `shardGainLevel: number`). İki seçenek:
+sabit alan eklemek anlamına gelir. İki seçenek değerlendirildi:
 
 - **Seçenek A — sabit alan ekleme (mevcut desenle TUTARLI):** her yeni track `progression`'a
   yeni bir `xLevel: number` alanı olarak eklenir. Basit, `ProgressionService`'in mevcut
-  `LEVEL_FIELD_BY_UPGRADE` tablosu deseniyle DOĞRUDAN uyumlu. **Önerilen** — mevcut kodun
-  minimum değişikliğini gerektirir.
-- **Seçenek B — genel `{ [upgradeId]: number }` sözlüğe geçiş:** daha esnek (gelecekte track
-  eklemek migration gerektirmez) ama `progression`'ın MEVCUT sabit-alan şeklini DEĞİŞTİRİR
-  (yapısal migration, v2 profillerin `luckLevel`/`rollSpeedLevel`/`storageLevel`'inin yeni
-  sözlüğe TAŞINMASI gerekir — daha riskli, daha büyük migration yüzeyi).
+  `LEVEL_FIELD_BY_UPGRADE` tablosu deseniyle DOĞRUDAN uyumlu, mevcut kodun minimum değişikliğini
+  gerektirir.
+- **Seçenek B — genel `{ [upgradeId]: number }` sözlüğe geçiş:** `progression`'ın MEVCUT
+  sabit-alan şeklini DEĞİŞTİRİR (yapısal migration, daha riskli, daha büyük migration yüzeyi).
 
-**MRNG-078 kararı gerekiyor.** Bu spec'in önerisi: **Seçenek A** — proposal §10'un "kapsam
-genişlemesi YÜKSEK risk" uyarısına uygun, minimum-yüzey değişiklik. Seçenek B yalnız MRNG-077
-ÇOK SAYIDA gelecek track öngörüyorsa (0.8+) gerekçelendirilip 0.8'e ERTELENİR.
+**ONAYLANDI: Seçenek A (flat-field).** Yeni alanlar MEVCUT `progression` yapısı ALTINDA kalır:
+`shardGainLevel`, `potionDurationLevel`, `potionStrengthLevel`. Seçenek B (genel upgrade
+sözlüğüne geçiş) 0.7 kapsamı DIŞINDA — geniş bir progression-şema refactor'u bu sürümde
+YAPILMAZ.
 
 ## 4. Migration adımı taslağı (MRNG-080'de gerçek koda dönüşür)
 
@@ -95,7 +98,11 @@ genişlemesi YÜKSEK risk" uyarısına uygun, minimum-yüzey değişiklik. Seçe
     data.potionInventory = data.potionInventory or {}
     data.activePotions = data.activePotions or {}
     data.potionGrantLog = data.potionGrantLog or {}
-    -- Seçenek A ise: data.progression.shardGainLevel = data.progression.shardGainLevel or 0 (vb.)
+    -- Seçenek A (ONAYLANDI): mevcut progression tablosuna flat-field ekleme
+    data.progression = data.progression or {}
+    data.progression.shardGainLevel = data.progression.shardGainLevel or 0
+    data.progression.potionDurationLevel = data.progression.potionDurationLevel or 0
+    data.progression.potionStrengthLevel = data.progression.potionStrengthLevel or 0
     return data
 end
 ```
@@ -135,8 +142,9 @@ MRNG-080'in kabul kriteri, HEPSİ otomatik fixture test olarak:
 
 ## 7. Kabul kriteri (MRNG-078'in kapanışı için)
 
-- [ ] Seçenek A/B kararı verildi (bu spec Seçenek A'yı önerir).
-- [ ] Potion tipi ID listesi netleşti (MRNG-077/079 ile koordineli).
+- [x] Seçenek A/B kararı verildi — **Seçenek A (flat-field), kullanıcı onayı 2026-07-22**.
+- [x] Potion tipi ID listesi netleşti — **POTION_LUCK / POTION_ROLLSPEED / POTION_SHARDGAIN
+      (yalnız bu üçü, ilk tur onaylı). Discovery Potion ve zone-özel potion'lar ERTELENDİ.**
 - [ ] `activePotions` anahtar stratejisi (benzersiz aktivasyon ID formatı) netleşti.
 - [ ] `potionGrantLog` anahtar formatı (kaynak-başına) netleşti.
 - [ ] Migration adımı taslağı (§4) kod-yazılmaya HAZIR.

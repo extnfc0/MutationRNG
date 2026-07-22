@@ -15,14 +15,18 @@ varsayım yok. Okunan dosyalar: `16_0_7_PROGRESSION_EXPANSION_PROPOSAL.md`, `CUR
 
 ## Kritik düzeltme — şema versiyon numarası
 
-Kullanıcı talimatı "schema v4→v5" diyor, ama repo'da doğrulanan gerçek durum:
-`Migrations.CURRENT_VERSION = 2` (`src/ServerScriptService/Server/Services/Migrations.luau:15`).
-v1→v2 migration zaten pity+receipts için yapıldı (0.5, MRNG-050/051). **Bu planda ve
-`19_0_7_SCHEMA_V5_SPEC.md`'de gerçek migration adımı v2→v3'tür** — dosya adı kullanıcının istediği
-gibi "V5_SPEC" olarak bırakıldı (deliverable-adı sabit) ama içerik gerçek sürüm numarasını
-kullanır. CLAUDE.md çelişki önceliği: repo-doğrulanan gerçek durum > varsayılan sürüm numarası.
-Bu, `16_0_7_PROGRESSION_EXPANSION_PROPOSAL.md`'nin kendisinin de daha önce yaptığı bir düzeltmeyle
-aynı disiplin (proposal'da "v3→v4" varsayımı da "v1→v2" olarak düzeltilmişti).
+Repo'da doğrulanan gerçek durum: `Migrations.CURRENT_VERSION = 2`
+(`src/ServerScriptService/Server/Services/Migrations.luau:15`), ve git log bu dosyaya
+`f8c9ba8`'den (MRNG-050, v1→v2) sonra hiç dokunulmadığını doğruluyor. v1→v2 migration zaten
+pity+receipts için yapıldı (0.5, MRNG-050/051). **Bu planda ve `19_0_7_SCHEMA_V3_SPEC.md`'de
+gerçek migration adımı v2→v3'tür.** Bir önceki oturumun taslağı dosyayı geçici olarak
+"V5_SPEC" adıyla bırakmıştı (deliverable-adı sabit tutma girişimi); bu oturumda kullanıcı
+kararıyla dosya git-farkındalıklı olarak `19_0_7_SCHEMA_V3_SPEC.md`'ye taşındı — hem ad hem
+içerik artık gerçek sürüm numarasıyla (v2→v3) tutarlı. CLAUDE.md çelişki önceliği:
+repo-doğrulanan gerçek durum > varsayılan sürüm numarası. Bu, `16_0_7_PROGRESSION_EXPANSION_
+PROPOSAL.md`'nin kendisinin de daha önce yaptığı bir düzeltmeyle aynı disiplin (proposal'da
+"v3→v4" varsayımı da "v1→v2" olarak düzeltilmişti; bu oturumda proposal'ın kalan "v4→v5"
+referansları da aynı şekilde v2→v3'e düzeltildi).
 
 ## Değişmeyen temel — 0.6 korunuyor
 
@@ -125,8 +129,9 @@ MRNG-075 ile MRNG-089 arası tamamen boş. Kullanıcının önerdiği numaraland
 - **Kapsam dışı:** Gerçek kod implementasyonu.
 
 #### MRNG-078 — Profile Schema v3 Audit and Migration Plan
-- **Amaç:** `19_0_7_SCHEMA_V5_SPEC.md`'nin (gerçek versiyon: v2→v3) alan listesini/migration
-  adımını/fixture planını FİNALİZE etmek.
+- **Amaç:** `19_0_7_SCHEMA_V3_SPEC.md`'nin (v2→v3 migration) alan listesini/migration
+  adımını/fixture planını FİNALİZE etmek. Seçenek A (flat-field, `progression` altında
+  `shardGainLevel`/`potionDurationLevel`/`potionStrengthLevel`) kullanıcı tarafından ONAYLANDI.
 - **Bağımlılık:** MRNG-075, MRNG-077 (yeni Upgrade track'lerin şemaya sığıp sığmadığı ekonomi
   kararına bağlı).
 - **Etkilenen:** Yalnız planlama belgesi (gerçek `Types.luau`/`Migrations.luau` DEĞİŞİKLİĞİ
@@ -232,9 +237,13 @@ MRNG-075 ile MRNG-089 arası tamamen boş. Kullanıcının önerdiği numaraland
 - **Kapsam dışı:** Mevcut rotunda/Ember Grove'un yeniden yapımı.
 
 #### MRNG-084 — New Upgrade Tracks
-- **Amaç:** MRNG-077'de GÜVENLİ bulunan track'lerin (adaylar: Shard Gain, Potion Duration, Potion
-  Strength, sınırlı Zone Progression Support; Auto-Roll Eligibility YALNIZ iskelet, flag kapalı
-  kalır) gerçek implementasyonu.
+- **Amaç:** 0.7 için onaylı YALNIZ 3 track'in (kullanıcı kararı, 2026-07-22: Shard Gain, Potion
+  Duration, Potion Strength) — MRNG-077'nin GÜVENLİ bulması koşuluyla — gerçek implementasyonu.
+  **Auto-Roll Eligibility ve Zone Progression Support 0.7 KAPSAMI DIŞINDA ERTELENDİ** (ayrı ürün
+  kararı gerekiyor — Auto-Roll `FeatureFlags.AUTO_ROLL_ENABLED` ayrı onay bekliyor, Zone
+  Progression Support kalıcı zone-kilit felsefesini trivialize etme riski taşıyor). Bu ikisi
+  için 0.7'de EKONOMİK İSKELET DAHİL hiçbir tasarım/implementasyon işi yapılmaz — yalnız
+  gelecek-planlama notu olarak tutulur (bkz. "Sürüm disiplini" bölümü).
 - **Bağımlılık:** MRNG-077 (hangi track'ler güvenli), MRNG-080 (şema — yeni track'ler mevcut
   `progression` tablosuna mı ayrı bir yapıya mı gireceği kararı zaten MRNG-078'de verildi).
 - **Etkilenen:** `EconomyConfig.UPGRADES` (yeni track girdileri — MEVCUT Luck/RollSpeed/Storage
@@ -370,8 +379,14 @@ MRNG-089 (kapanış) ← 088
 
 0.8 ve 0.9 bu belgede AYRINTILI PLANLANMADI — yalnız yer tutucu:
 - **0.8 (yer tutucu):** MRNG-089 kapanışından SONRA, kullanıcı onayıyla planlanır. Muhtemel aday
-  alanlar (henüz ONAYLANMADI): 0.7'de ERTELENEN track'ler (Auto-Roll flag açılırsa), Future Zone
-  C+, ekonomi ikinci-tur dengeleme. **İCAT EDİLMEDİ, yalnız olası yön notu.**
+  alanlar (henüz ONAYLANMADI): **Auto-Roll Eligibility** (yalnız `FeatureFlags.AUTO_ROLL_ENABLED`
+  ayrı ürün kararıyla açılırsa anlamlı), **Zone Progression Support** (zone kilit eşiklerini
+  hafifletme track'i — kalıcı-kazanım felsefesini trivialize etmeme garantisi ayrı tasarım
+  gerektirir), **Discovery Potion** (matematiksel etki + gösterilen-odds davranışı + zone-özel
+  havuz etkileşimi + duplicate/undiscovered mutation davranışı + pity etkileşimi + ekonomi/exploit
+  riski TANIMLANMADAN onaylanmaz — bkz. `18_0_7_ECONOMY_REVIEW_SPEC.md` §6), zone-özel potion'lar,
+  Future Zone C+, ekonomi ikinci-tur dengeleme. **İCAT EDİLMEDİ, yalnız olası yön notu — 0.7'de bu
+  dört kavram için hiçbir tasarım/implementasyon işi yapılmaz (kullanıcı kararı, 2026-07-22).**
 - **0.9 (yer tutucu):** `docs/planning/0.9_FINAL_REVISION_BACKLOG.md`'nin kapanış turu (kullanıcının
   0.7-0.9 boyunca biriktirdiği kozmetik/polish notlarının atomik mini-görevlere dönüştürülüp
   yürütüldüğü sürüm) + final release candidate.

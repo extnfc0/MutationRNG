@@ -59,6 +59,11 @@ Storage/Shared` — DOĞRU yer, genişletilecek).
 kombinasyonu için `RNGShared.getTierProbability(...) == (RNGEngine'in fiilen kullandığı ağırlık)`
 property-test'i — bu belge bu testin VAR OLMASINI zorunlu kılar, kodu yazmaz.
 
+**Bağlayıcı ek gereksinimler (kullanıcı kararı, 2026-07-22):** İKİNCİ bir RNG sistemi
+OLUŞTURULMAZ — tek pipeline (mevcut `LuckMath`/`RNGEngine`/`RNGShared` genişletilir). Geliştirme
+diagnostikleri (`DevTools` deseni) her ara katkıyı (base luck, zone bonus, potion bonus, pity)
+AYRI AYRI göstermelidir — yalnız nihai birleşik değeri değil.
+
 ## 4. Zone kilit-eşiği aday bileşenleri (proposal §"Zone requirements")
 
 MRNG-077'nin sayısal olarak dolduracağı tablo iskeleti:
@@ -85,11 +90,13 @@ dakika/roll'da eşiğe ulaştığını simüle ederek) belirler — "düşük s�
 | Shard Gain | **YÜKSEK** — roll başına Shard çarpanı, daha fazla Shard → daha hızlı Upgrade → daha fazla Shard (kendi-kendini-büyütme) | Sert üst-çarpan sınırı (ör. maksimum ×1.5) simülasyonda 1 haftalık oyuncu için enflasyonu makul bandın içinde tutuyor mu? |
 | Potion Duration | DÜŞÜK (Potion sisteminin kendisi kadar güvenli) | Potion sistemi olmadan track anlamsız — bağımlılık sırası MRNG-084 Potion'dan SONRA mı doğrulanıyor? |
 | Potion Strength | DÜŞÜK-ORTA (potion'ın kendi gücünü çarpıyor, potion zaten süreli) | Potion Strength × Potion Duration bileşimi kontrolsüz mü büyüyor? |
-| Auto-Roll Eligibility | Flag kapalıyken RİSK YOK (yapısal olarak erişilemez) | Yalnız EKONOMİK iskelet (maliyet eğrisi) tasarlanır mı, yoksa track TAMAMEN 0.8'e mi ertelenir? |
-| Zone Progression Support (sınırlı) | ORTA — zone kilit felsefesini ("kalıcı, roll/keşif temelli") ihlal etme riski | Bu track yalnız eşiği HAFİFLETİYOR mu (ör. %10 daha az roll gerekli) yoksa BYPASS mı ediyor? İkincisi proposal §4'ü ihlal eder, YASAK. |
+| Auto-Roll Eligibility | Flag kapalıyken RİSK YOK (yapısal olarak erişilemez) | **KARAR VERİLDİ (kullanıcı, 2026-07-22): ERTELENDİ (0.8+).** Ayrı ürün kararı gerekiyor — MRNG-077 bu track için EKONOMİK İSKELET DAHİL hiçbir simülasyon çalıştırmaz. |
+| Zone Progression Support (sınırlı) | ORTA — zone kilit felsefesini ("kalıcı, roll/keşif temelli") ihlal etme riski | **KARAR VERİLDİ (kullanıcı, 2026-07-22): ERTELENDİ (0.8+).** Kalıcı zone-unlock koşullarını trivialize etme riski nedeniyle 0.7'de değerlendirilmez — MRNG-077 bu track için simülasyon ÇALIŞTIRMAZ. |
 
-**Karar formatı:** MRNG-077 her track için `GÜVENLİ (0.7'ye dahil)` / `ERTELENDİ (0.8+)` /
-`YASAK (asla)` etiketi + gerekçe yazar; bu tablo o zaman güncellenir.
+**Karar formatı:** MRNG-077, kalan track'ler (Shard Gain, Potion Duration, Potion Strength) için
+`GÜVENLİ (0.7'ye dahil)` / `ERTELENDİ (0.8+)` / `YASAK (asla)` etiketi + gerekçe yazar; Auto-Roll
+Eligibility ve Zone Progression Support için karar YUKARIDA zaten kullanıcı tarafından verildi,
+MRNG-077 bunları yeniden açmaz.
 
 ## 6. Potion değer aralıkları (aday, MRNG-077 kalibre eder)
 
@@ -98,11 +105,15 @@ dakika/roll'da eşiğe ulaştığını simüle ederek) belirler — "düşük s�
 | Luck Potion | `effectiveBonus`'a potion terimi ekler | §2 formülü |
 | Roll Speed Potion | `Config.ROLL_COOLDOWN_SECONDS`'ı geçici azaltır | Sert alt-sınır (aşırı hızlı roll spam riskine karşı — RateLimiter ile TUTARLI kalmalı) |
 | Shard Gain Potion | `EconomyConfig.SALVAGE_VALUE_BY_RARITY` çarpanı | Sert üst-çarpan (Shard Gain upgrade ile BİRLEŞTİĞİNDE toplam enflasyon simülasyonu ZORUNLU) |
-| Discovery Potion | Yeni-keşif olasılığını/oranını etkiler (mekanizma MRNG-077'de netleşir — mevcut sistemde "keşif" zaten roll'un doğal sonucu, bu potion'un NASIL farklı bir etki sağladığı TANIMLANMALI, yoksa Discovery Potion Luck Potion'un yinelenen bir versiyonu olur) |
 
-**Açık tasarım sorusu (MRNG-077'de çözülecek):** Discovery Potion'ın Luck Potion'dan yapısal
-farkı netleştirilmeli — aksi halde iki potion aynı mekanizmayı ikiletir (proposal'ın "tek
-denetlenebilir pipeline" ilkesine aykırı olmasa da UX açısından kafa karıştırıcı olur).
+**Onaylı 0.7 ilk-tur Potion tipleri (kullanıcı kararı, 2026-07-22): Luck Potion, Roll Speed
+Potion, Shard Gain Potion — YALNIZ bu üçü.**
+
+**Discovery Potion — ERTELENDİ (kullanıcı kararı, 2026-07-22), MRNG-077'de ÇÖZÜLMEZ.** Ayrı bir
+tasarım turu olmadan onaylanmaz; o tasarımın tanımlaması gereken unsurlar: (1) tam matematiksel
+etki, (2) gösterilen-odds davranışı, (3) zone-özel havuzlarla etkileşim, (4) yinelenen/keşfedilmemiş
+mutasyon davranışı, (5) pity etkileşimi, (6) ekonomi ve exploit riski. Zone-özel potion'lar da
+AYNI şekilde 0.7 kapsamı dışında ERTELENDİ.
 
 ## 7. Simülasyon metodolojisi
 
@@ -123,7 +134,11 @@ ekonomisi eğrisi (enflasyon kontrolü), zone-unlock süresi tahmini (sürtünme
 
 - [ ] `effectiveBonus` formülü seçildi + katsayılar kalibre edildi (bu belgeye eklendi).
 - [ ] Zone kilit eşiği (Ember Grove) TEK bileşenli, kesin sayı belirlendi.
-- [ ] Her Upgrade track için GÜVENLİ/ERTELENDİ/YASAK kararı verildi.
-- [ ] Potion değer aralıkları + Discovery Potion'ın yapısal farkı netleşti.
+- [x] Auto-Roll Eligibility / Zone Progression Support kararı verildi — **ERTELENDİ (0.8+)**.
+- [ ] Kalan 3 track (Shard Gain, Potion Duration, Potion Strength) için GÜVENLİ/ERTELENDİ/YASAK
+      kararı verildi.
+- [x] Potion tipi kapsamı netleşti — **Luck/RollSpeed/ShardGain onaylı; Discovery Potion ve
+      zone-özel potion'lar ERTELENDİ.**
+- [ ] Onaylı 3 potion tipinin değer aralıkları kalibre edildi.
 - [ ] "En kötü senaryo" stres testi PASS (enflasyon makul bantta).
 - [ ] Kullanıcı balance-bandı ONAYI alındı.
