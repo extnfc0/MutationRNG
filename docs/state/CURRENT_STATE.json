@@ -57,7 +57,7 @@
     "MRNG-061/062 r3 kalici hale getirildi: Place1.rbxl (canonical, sha256 A4DAD277...63E0, 216205 bayt) + builds/Place1_v0_6_after_062_r3.rbxl (hash-dogrulanmis checkpoint, git-disi ikisi de) - cold-reopen ile bagimsiz dogrulandi. ONEMLI: builds/Place1_v0_6_after_062.rbxl (r1) VE _r2.rbxl artik ESKI/gecersiz icerik tasiyor, gelecekte referans alinmamali - guncel checkpoint HER ZAMAN dosya adindaki en yuksek '_rN' sufiksi. r3 ekran goruntusu paketi: D:/MutationRNG/builds/screenshots_v0_6_after_062_r3/ (13 dosya).",
     "OS-seviyeli ekran goruntusu script'i (scratchpad'de, repo disi) her capture'dan once foreground penceresinin PID+baslik eslestirmesini zorunlu kilar - bir kerelik yanlis-pencere yakalama olayindan (ilgisiz tarayici penceresi, hemen silindi, kullaniciya asla gosterilmedi) sonra eklendi. Gelecek turlarda ayni disiplin korunmali."
   ],
-  "lastVerifiedCommit": "PENDING - bu oturumda commit atilacak (MRNG-068-071)",
+  "lastVerifiedCommit": "e70d525",
   "nextAction": "DURULDU - kombine kapi 4/5 (MRNG-068-071) teslim edildi: checkpoint builds/Place1_v0_6_after_071.rbxl (sha256 6C96EBB7CE4B0F52247D56D91F41577978C6C1A5AB402E46AF8C1DF4E262AA78, 240057 bayt, soguk-acilista dogrulandi). Kullanicinin incelemesi/onayi bekleniyor. MRNG-072 bu onay olmadan BASLAMAZ.",
   "notebookLastSyncedAt": "2026-07-21"
 }
