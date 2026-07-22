@@ -61,8 +61,8 @@ dengeleme, yeni schema/migration, yeni DataStore alanları, yeni remote/hook.
   §9'a bakınız — bu istisna DEĞİL, zaten onaylı 0.6 Faz A'nın parçasıdır.)
 - Mevcut rotunda ve Ember Grove geometrisi/ışığı — silinmez, yeniden inşa edilmez, üzerine
   yazılmaz.
-- Mevcut RemoteEvent'ler, `Validators.luau` şemaları, DataStore şeması (`v4`), ProfileStore
-  yapılandırması.
+- Mevcut RemoteEvent'ler, `Validators.luau` şemaları, DataStore şeması (`v2`, düzeltildi —
+  bkz. §8a başındaki not), ProfileStore yapılandırması.
 
 ---
 
@@ -316,8 +316,8 @@ zaten TAM FONKSİYONEL bir panelde sunulur (§3/§6).
 | Shard Gain | Roll başına Shard çarpanı | YÜKSEK risk (kendi kendini büyütme) — Faz B ekonomi incelemesi ZORUNLU |
 | Potion Duration | Potion süresini uzatır | Potion sistemi (§8) OLMADAN anlamsız — Potion'dan SONRA |
 | Potion Strength | Potion gücünü artırır | Potion sistemi (§8) OLMADAN anlamsız — Potion'dan SONRA |
-| Auto-Roll Eligibility | Auto-roll hakkı | Yalnız `FeatureFlags.AUTO_ROLL_ENABLED` AYRI onay aldıktan SONRA anlamlı |
-| Zone Progression Support (SINIRLI) | Zone kilit eşiklerini HAFİFLETİR, BYPASS ETMEZ | §4 kilit-açma felsefesini ihlal edecek şekilde tasarlanamaz |
+| Auto-Roll Eligibility | Auto-roll hakkı | **ERTELENDİ 0.8+ (kullanıcı kararı, 2026-07-22)** — `FeatureFlags.AUTO_ROLL_ENABLED` AYRI onay gerektirir, 0.7'de hiçbir tasarım/ekonomi işi yapılmaz |
+| Zone Progression Support (SINIRLI) | Zone kilit eşiklerini HAFİFLETİR, BYPASS ETMEZ | **ERTELENDİ 0.8+ (kullanıcı kararı, 2026-07-22)** — kalıcı zone-unlock koşullarını trivialize etme riski, 0.7'de değerlendirilmez |
 
 **Ortak tasarım kuralı:** her yeni track, MEVCUT `EconomyConfig.UPGRADES` desenini (baseCost,
 growth, maxLevel) TAKİP EDER — uyumlu değilse ayrı bir tasarım notu gerekir. Kesin maliyetler,
@@ -329,9 +329,12 @@ büyüme eğrileri ve seviye sınırları Faz B ekonomi incelemesini gerektirir.
 
 **Mevcut durum:** Potion sistemi ŞU AN HİÇ YOK.
 
-**Onaylanan ilk tur kategoriler:** Luck Potion, Roll Speed Potion, Shard Gain Potion, Discovery
-Potion. **Zone-spesifik potion'lar ilk implementasyonda EKLENMEZ**, yalnız Faz B ekonomi
-incelemesi net bir ihtiyaç kanıtlarsa değerlendirilir.
+**Onaylanan ilk tur kategoriler (kullanıcı kararı, 2026-07-22 — Discovery Potion listeden
+ÇIKARILDI):** Luck Potion, Roll Speed Potion, Shard Gain Potion — YALNIZ bu üçü. **Discovery
+Potion ERTELENDİ** — ayrı bir tasarım turu, tam matematiksel etki + gösterilen-odds davranışı +
+zone-özel havuz etkileşimi + yinelenen/keşfedilmemiş mutasyon davranışı + pity etkileşimi +
+ekonomi/exploit riski tanımlamadan onaylanmaz (bkz. `18_0_7_ECONOMY_REVIEW_SPEC.md` §6).
+**Zone-spesifik potion'lar da ilk implementasyonda EKLENMEZ**, ayrı ürün kararı gerektirir.
 
 **Bağlayıcı kurallar (kullanıcı düzeltmeleri dahil):**
 - Sunucu-yetkili verilme (grant) ve aktivasyon; client yalnız NİYET gönderir.
@@ -365,7 +368,12 @@ Bu proposal'ın önceki taslağındaki "0.7 yalnız TEK yeni profil alanı gerek
 ifadesi kullanıcı tarafından REDDEDİLDİ. İmplementasyondan ÖNCE gerçek bir profil-şema DENETİMİ
 yapılmalıdır (Faz B kapsamında).
 
-**Muhtemel v4→v5 migration, EN AZINDAN şu alanları gerektirir:**
+**Düzeltme (2026-07-22, kullanıcı kararı — repo kanıtıyla teyit edildi):** `Migrations.
+CURRENT_VERSION = 2` (`Migrations.luau:15`, git log ile doğrulandı — bu dosyaya `f8c9ba8`'den
+sonra dokunulmadı), bu yüzden gerçek migration **v2→v3**'tür, aşağıdaki "v4→v5" referansları
+tarihsel taslak metni olarak kalır ama artık geçersizdir — güncel spec `19_0_7_SCHEMA_V3_SPEC.md`.
+
+**Muhtemel v2→v3 migration, EN AZINDAN şu alanları gerektirir:**
 - `unlockedZones` — kalıcı zone kilit-açma durumu (§4).
 - `potionInventory` — kullanılmamış/edinilmiş potion envanteri (§8).
 - `activePotions` — aktif, sunucu-yetkili `expiresAt` zamanlayıcıları (§8).
@@ -375,7 +383,7 @@ yapılmalıdır (Faz B kapsamında).
 Yalnız mevcut yapı bunları temsil edemiyorsa EK bir migration alanı eklenir.
 
 **Migration gereksinimleri (CLAUDE.md güvenlik istisnası — kısayol YOK):**
-- Gerçek v4→v5 migration.
+- Gerçek v2→v3 migration (düzeltildi — bkz. §8a başındaki not).
 - Fixture testleri.
 - İdempotent migration (birden çok kez çalıştırılsa bile güvenli).
 - Tüm mevcut profil verisinin KORUNMASI.
@@ -437,12 +445,12 @@ OLUŞTURULMAZ.
 1. Future Zone A/B tam tasarım dokümanı (isim, tema, kesin kilit eşiği, mutasyon ailesi).
 2. Ekonomi inceleme görevi: zone-luck-çarpanı + potion-çarpanı + upgrade-çarpanı birleşim
    formülü, tüm kesin sayılar (bu proposal'da DEĞİL, burada belirlenir).
-3. §8a'daki tam şema denetimi + v4→v5 migration tasarımı + fixture test planı.
+3. §8a'daki tam şema denetimi + v2→v3 migration tasarımı + fixture test planı.
 4. **Onay kapısı:** kullanıcı Faz B çıktısını (kesin sayılar dahil) AYRICA onaylar.
 
 ## Faz C — 0.7 İmplementasyon (yalnız Faz B onayından SONRA)
 
-1. Şema migration (v4→v5) + fixture testleri.
+1. Şema migration (v2→v3) + fixture testleri.
 2. Yeni zone geometrisi (mevcut rotunda/Ember Grove'a DOKUNMADAN, yalnız EKLEME).
 3. Zone kilit mantığı (+ Validators şeması + fuzz test, yeni remote gerekiyorsa threat-model
    satırı ZORUNLU).
@@ -459,7 +467,7 @@ ekonomi incelemesi. Faz A HUD mimarisi → tüm 0.7 panelleri AYNI temel üzerin
 
 | Risk kategorisi | Değerlendirme | Azaltma |
 |---|---|---|
-| DataStore/şema riski | YÜKSEK — §8a düzeltmesiyle en az 3 yeni alan (`unlockedZones`, `potionInventory`, `activePotions`) + olası upgrade-yapısı uyuşmazlığı doğrulanmalı | Faz B'de tam şema denetimi ZORUNLU; gerçek v4→v5 migration + fixture testi, kısayol YOK |
+| DataStore/şema riski | YÜKSEK — §8a düzeltmesiyle en az 3 yeni alan (`unlockedZones`, `potionInventory`, `activePotions`) + olası upgrade-yapısı uyuşmazlığı doğrulanmalı | Faz B'de tam şema denetimi ZORUNLU; gerçek v2→v3 migration + fixture testi, kısayol YOK |
 | Ekonomi enflasyonu | YÜKSEK — zone-çarpanı + potion-çarpanı + Shard Gain upgrade'i BİRLEŞTİĞİNDE kontrolsüz büyüme riski | Faz B ekonomi inceleme görevi ZORUNLU; tek denetlenebilir hesaplama hattı (§8); gösterilen-odds=gerçek-odds her çarpan için sınanır |
 | UI dağınıklığı | ORTA — 0.6'da kilitli/gizli kurallarla (§3) azaltıldı | §2 Art Direction Bible + §6 "yalnız aktif bilgi" ilkesi + art-director incelemesi |
 | Mobil performans | DÜŞÜK-ORTA | Mevcut performans-bütçe disiplini, her yeni zone için ayrı ölçüm |
