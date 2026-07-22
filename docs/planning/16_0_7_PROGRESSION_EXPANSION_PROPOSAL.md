@@ -61,8 +61,8 @@ dengeleme, yeni schema/migration, yeni DataStore alanları, yeni remote/hook.
   §9'a bakınız — bu istisna DEĞİL, zaten onaylı 0.6 Faz A'nın parçasıdır.)
 - Mevcut rotunda ve Ember Grove geometrisi/ışığı — silinmez, yeniden inşa edilmez, üzerine
   yazılmaz.
-- Mevcut RemoteEvent'ler, `Validators.luau` şemaları, DataStore şeması (`v4`), ProfileStore
-  yapılandırması.
+- Mevcut RemoteEvent'ler, `Validators.luau` şemaları, DataStore şeması (`v2`, düzeltildi —
+  bkz. §8a başındaki not), ProfileStore yapılandırması.
 
 ---
 
