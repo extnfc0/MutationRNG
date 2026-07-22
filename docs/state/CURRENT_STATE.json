@@ -45,10 +45,11 @@
   ],
   "requiredApprovals": [
     "0.6 KAPANDI - ek onay gerekmiyor. Kalan 5 manuel QA maddesi (dokunmatik/notch, gamepad, published-place smoke test, 30dk soak/coklu-client, taze Legendary reveal) kapanisi BLOKE ETMEYEN standing kontrol listesi (docs/handoffs/0.6_COMPLETION.md).",
-    "0.7 Faz B/C + 0.8 + 0.9 KAPSAMI GEREKLI - kullanici 'devam et' dedi ama gercek plan icerigi hicbir yerde yok (NotebookLM auth suresi dolmus). nlm login VEYA kullanicinin dogrudan kapsam vermesi bekleniyor - CLAUDE.md kurali geregi plan ICAT EDILMEDI."
+    "0.7 Faz B tasarim/ekonomi/sema/guvenlik paketi (docs/planning/17-22) TAMAMLANDI, main'e push edildi (commit 3897764) - kullanicinin bu paketi (kesin sayilar dahil) onaylamasi gerekiyor. Onay sonrasi MRNG-080+ (gercek implementasyon: schema migration, ZoneProgressionService, zone-luck RNG entegrasyonu, world genisletme, upgrade track'leri, potion sistemi, UI wiring) baslar - hicbiri bu oturumda YAPILMADI.",
+    "0.8 + 0.9 KAPSAMI HALA GEREKLI - 0.7 Faz B onayindan SONRA, ayri bir kullanici kararidir."
   ],
   "blockers": [
-    "NotebookLM auth suresi dolmus (interaktif nlm login gerektiriyor, ajan yapamaz) - 0.7 Faz B/C + 0.8 + 0.9 kapsami bu yuzden BASLATILAMADI."
+    "YOK (0.7 Faz B icin) - NotebookLM hala erisilemez durumda ama kullanici bu oturumda 0.7 Faz B kapsamini DOGRUDAN verdi (CLAUDE.md'nin izin verdigi istisna: 'yalniz acik kullanici yetkisiyle kanonik planning belgesinden siradaki kapsam cikarilabilir'). NotebookLM senkronu hala BEKLIYOR (0.8/0.9 ve QA ozeti gonderimi icin gerekecek)."
   ],
   "notes": [
     "Studio Edit-mode execute_luau require() cache'i dosya degisikliklerini yansitmiyor - Play/Server datamodeline gecmek gerekir.",
@@ -60,7 +61,7 @@
     "OS-seviyeli ekran goruntusu script'i (scratchpad'de, repo disi) her capture'dan once foreground penceresinin PID+baslik eslestirmesini zorunlu kilar - bir kerelik yanlis-pencere yakalama olayindan (ilgisiz tarayici penceresi, hemen silindi, kullaniciya asla gosterilmedi) sonra eklendi. Gelecek turlarda ayni disiplin korunmali.",
     "YENI (2026-07-22): execute_luau (Client) da Server gibi GERCEK LocalScript modul onbellegini PAYLASMAYABILIR - gelecekte davranis dogrulamasi GERCEK tetikleme yollariyla yapilmali (RemoteEvent:FireServer(), user_mouse_input, Instance property okuma), izole require()+fonksiyon-cagirma GUVENILIR DEGIL. mcp__Roblox_Studio__screen_capture (in-engine) Play-mode'da calisiyor ve gercek UI/dunya hatalarini yakalayabiliyor - bu oturumda PityController/RightHud cakismasini bu yolla bulduk, gelecekte UI degisikliklerinden sonra mutlaka kullanilmali (yalniz property-inspection yeterli DEGIL)."
   ],
-  "lastVerifiedCommit": "64a76e9",
-  "nextAction": "DURULDU - 0.6 KAPANDI (checkpoint Place1.rbxl sha256 cb3c8aeeaa4fa10c3032cfb7f460b18334c21c7692d3955833c5bf433f79ab6b, 248911 bayt, detay docs/handoffs/0.6_COMPLETION.md). 0.7 Faz B/C implementasyonuna gecmek icin: (a) kullanici kendi ortaminda 'nlm login' calistirip NotebookLM'i yeniden erisilebilir kilmali, VEYA (b) kullanici 0.7 Faz B/C + 0.8 + 0.9 kapsamini dogrudan bu konusmada vermeli. Ikisi de olmadan yeni gameplay/zone implementasyonu BASLAMAZ (CLAUDE.md: plan icat edilmez).",
+  "lastVerifiedCommit": "3897764",
+  "nextAction": "0.7 Faz B TAMAMLANDI, kullanici onayi bekleniyor. Bu oturumda: proposal/0.7-progression-expansion dalindaki 5 planlama belgesi (16-21) sema-versiyon hatasi (v4/v5 varsayimi yerine repo-dogrulanan v2->v3) + Option A upgrade-alan karari + track/potion kapsam daraltmasi (Auto-Roll/Zone Progression Support/Discovery Potion ERTELENDI) ile duzeltilip main'e merge edildi (commit 5102ff6); ardindan MRNG-075 (bagimlilik denetimi, gizli celiski YOK), MRNG-076 (yeni docs/planning/22 - koridor/zone sirasi spec), MRNG-077 (docs/planning/18'e eklenen gercek sayisal simulasyon - zoneBonus/potionBonus formulu, worst-case stres testi PASS, Ember Grove esigi=100 roll), MRNG-078 (docs/planning/19 - activePotions/potionGrantLog anahtar formati + rollback prosedürü finalize), MRNG-079 (docs/planning/20 - remote/rate-limit kararlari finalize) tamamlanip main'e push edildi (commit 3897764). Kullanicinin sonraki adimi: bu paketi (kesin sayilar dahil) incelemesi/onaylamasi - onay sonrasi MRNG-080 (schema v2->v3 migration+fixture) baslar. Hicbir src/, Place1.rbxl, schema implementasyonu, ekonomi degeri, remote veya world geometrisi bu oturumda DEGISMEDI/OLUSTURULMADI.",
   "notebookLastSyncedAt": "2026-07-21"
 }
