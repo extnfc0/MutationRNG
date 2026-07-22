@@ -60,7 +60,7 @@
     "OS-seviyeli ekran goruntusu script'i (scratchpad'de, repo disi) her capture'dan once foreground penceresinin PID+baslik eslestirmesini zorunlu kilar - bir kerelik yanlis-pencere yakalama olayindan (ilgisiz tarayici penceresi, hemen silindi, kullaniciya asla gosterilmedi) sonra eklendi. Gelecek turlarda ayni disiplin korunmali.",
     "YENI (2026-07-22): execute_luau (Client) da Server gibi GERCEK LocalScript modul onbellegini PAYLASMAYABILIR - gelecekte davranis dogrulamasi GERCEK tetikleme yollariyla yapilmali (RemoteEvent:FireServer(), user_mouse_input, Instance property okuma), izole require()+fonksiyon-cagirma GUVENILIR DEGIL. mcp__Roblox_Studio__screen_capture (in-engine) Play-mode'da calisiyor ve gercek UI/dunya hatalarini yakalayabiliyor - bu oturumda PityController/RightHud cakismasini bu yolla bulduk, gelecekte UI degisikliklerinden sonra mutlaka kullanilmali (yalniz property-inspection yeterli DEGIL)."
   ],
-  "lastVerifiedCommit": "7641f69",
+  "lastVerifiedCommit": "64a76e9",
   "nextAction": "DURULDU - 0.6 KAPANDI (checkpoint Place1.rbxl sha256 cb3c8aeeaa4fa10c3032cfb7f460b18334c21c7692d3955833c5bf433f79ab6b, 248911 bayt, detay docs/handoffs/0.6_COMPLETION.md). 0.7 Faz B/C implementasyonuna gecmek icin: (a) kullanici kendi ortaminda 'nlm login' calistirip NotebookLM'i yeniden erisilebilir kilmali, VEYA (b) kullanici 0.7 Faz B/C + 0.8 + 0.9 kapsamini dogrudan bu konusmada vermeli. Ikisi de olmadan yeni gameplay/zone implementasyonu BASLAMAZ (CLAUDE.md: plan icat edilmez).",
   "notebookLastSyncedAt": "2026-07-21"
 }
