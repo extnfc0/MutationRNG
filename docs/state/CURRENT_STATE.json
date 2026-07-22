@@ -59,7 +59,7 @@
     "OS-seviyeli ekran goruntusu script'i (scratchpad'de, repo disi) her capture'dan once foreground penceresinin PID+baslik eslestirmesini zorunlu kilar - bir kerelik yanlis-pencere yakalama olayindan (ilgisiz tarayici penceresi, hemen silindi, kullaniciya asla gosterilmedi) sonra eklendi. Gelecek turlarda ayni disiplin korunmali.",
     "YENI (2026-07-22): execute_luau (Client) da Server gibi GERCEK LocalScript modul onbellegini PAYLASMAYABILIR - gelecekte davranis dogrulamasi GERCEK tetikleme yollariyla yapilmali (RemoteEvent:FireServer(), user_mouse_input, Instance property okuma), izole require()+fonksiyon-cagirma GUVENILIR DEGIL. mcp__Roblox_Studio__screen_capture (in-engine) Play-mode'da calisiyor ve gercek UI/dunya hatalarini yakalayabiliyor - bu oturumda PityController/RightHud cakismasini bu yolla bulduk, gelecekte UI degisikliklerinden sonra mutlaka kullanilmali (yalniz property-inspection yeterli DEGIL)."
   ],
-  "lastVerifiedCommit": "e70d525",
+  "lastVerifiedCommit": "7641f69",
   "nextAction": "DURULDU - 0.6 FINAL KAPI (MRNG-072+065R2/066R2+073+074) teslim edildi: checkpoint Place1.rbxl (canonical) = builds/Place1_v0_6_final_candidate.rbxl, sha256 cb3c8aeeaa4fa10c3032cfb7f460b18334c21c7692d3955833c5bf433f79ab6b, 248911 bayt, soguk-acilista+gercek roll->reveal zinciriyle dogrulandi. Detay: docs/handoffs/0.6_COMPLETION.md. Kullanicinin incelemesi/0.6 kapanis onayi bekleniyor.",
   "notebookLastSyncedAt": "2026-07-21"
 }
