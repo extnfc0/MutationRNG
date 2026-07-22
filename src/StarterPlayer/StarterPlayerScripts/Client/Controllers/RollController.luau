@@ -5,6 +5,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
+local Workspace = game:GetService("Workspace")
 
 local RarityConfig = require(ReplicatedStorage.Shared.RarityConfig)
 local MutationCatalog = require(ReplicatedStorage.Shared.MutationCatalog)
@@ -91,6 +92,33 @@ function RollController.init()
 		rollRequestEvent:FireServer()
 	end)
 
+	-- MRNG-066: roll istasyonu üzerinden KASITLI roll girişi (0.7 proposal §5) — HUD butonuyla
+	-- eşdeğer, AYNI mevcut RollRequest sözleşmesini kullanır (yeni remote/Validator şeması YOK,
+	-- yalnız client-side ikinci bir tetikleyici). Dünya nesnesi bulunamazsa (henüz inşa
+	-- edilmemiş/isim değişmiş) sessizce atlanır — HUD butonu birincil yol olarak çalışmaya devam eder.
+	task.spawn(function()
+		local map = Workspace:WaitForChild("Map", 10)
+		local defaultZone = map and map:WaitForChild("DefaultZone", 10)
+		local rollStation = defaultZone and defaultZone:WaitForChild("RollStation", 10)
+		local displayPlate = rollStation and rollStation:WaitForChild("PlinthDisplayPlate", 10)
+		if displayPlate == nil or not displayPlate:IsA("BasePart") then
+			return
+		end
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.Name = "RollStationPrompt"
+		prompt.ActionText = "Roll"
+		prompt.ObjectText = "Numune İstasyonu"
+		prompt.HoldDuration = 0
+		prompt.MaxActivationDistance = 10
+		prompt.RequiresLineOfSight = false
+		prompt.Parent = displayPlate
+		prompt.Triggered:Connect(function(triggeringPlayer: Player)
+			if triggeringPlayer == player then
+				rollRequestEvent:FireServer()
+			end
+		end)
+	end)
+
 	rollResultEvent.OnClientEvent:Connect(function(payload: any)
 		if payload.success then
 			-- MRNG-037: ilk başarılı roll'da FTUE rehberliğini (glow+ok) kapat.
@@ -99,7 +127,9 @@ function RollController.init()
 			local entry = MutationCatalog.ById[payload.mutationId]
 			local tier = RarityConfig.ById[payload.rarityId]
 			if entry ~= nil and tier ~= nil then
-				UIController.setResultText(handles, `{entry.displayName} — {tier.displayName}!`, tier.color)
+				-- MRNG-066: roll SONUCU artık kalıcı panel metni değil, KASITLI eylemden sonra
+				-- görünen ayrı bir reveal overlay'de gösterilir (§5 roll-entry UX).
+				UIController.showReveal(handles, entry.displayName, `{tier.displayName}!`, tier.color)
 				-- MRNG-053: 0.6 sunum kancaları (hook contract freeze) — 0.5'te dinleyicisi yok,
 				-- yalnız tetikleme noktası dondurulur.
 				HookBus.fire(`VFX_REVEAL_{payload.rarityId}`, { mutationId = payload.mutationId, rarityId = payload.rarityId })

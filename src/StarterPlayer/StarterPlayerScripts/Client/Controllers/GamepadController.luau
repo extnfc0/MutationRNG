@@ -1,20 +1,23 @@
 --!strict
--- GamepadController: konsol/gamepad odak navigasyonu (MRNG-057). Client-only.
--- KAPSAM SINIRI: bu servis YALNIZ hangi GuiButton'ın gamepad odağında olduğunu yönetir
--- (NextSelectionUp/Down + GuiService.SelectedObject). Roll/equip/salvage/upgrade AKSİYONLARI
--- ayrı bir "gamepad roll" fonksiyonu GEREKTİRMEZ — Roblox motoru, Selected bir GuiButton'da
--- gamepad ButtonA/klavye Enter basıldığında o butonun MouseButton1Click'ini OTOMATİK ateşler;
--- UIController/DailyController'daki mevcut MouseButton1Click bağlantıları (RollController,
--- DailyController) DEĞİŞTİRİLMEDİ (D3: gereksiz katman yasağı, D2: bu dosya salt navigasyon).
+-- GamepadController: konsol/gamepad odak navigasyonu (MRNG-057, MRNG-067 genişletmesi).
+-- Client-only. KAPSAM SINIRI: bu servis YALNIZ hangi GuiButton'ın gamepad odağında olduğunu
+-- yönetir (NextSelectionUp/Down + GuiService.SelectedObject). Roll/equip/salvage/upgrade
+-- AKSİYONLARI ayrı bir "gamepad roll" fonksiyonu GEREKTİRMEZ — Roblox motoru, Selected bir
+-- GuiButton'da gamepad ButtonA/klavye Enter basıldığında o butonun MouseButton1Click'ini
+-- OTOMATİK ateşler; RollController/UIController'daki mevcut MouseButton1Click bağlantıları
+-- DEĞİŞTİRİLMEDİ (D3: gereksiz katman yasağı, D2: bu dosya salt navigasyon).
+--
+-- MRNG-065/066 panel mimarisi: dış zincir (her zaman erişilebilir HUD butonları) + panel
+-- açıldığında o panele özel iç zincir (CloseButton + içerik butonları). Panel kapanınca odak,
+-- paneli AÇAN butona geri döner (Back/Close davranışı, MRNG-067).
 --
 -- Bu controller diğer UI controller'ların (RollController/UIController/DailyController)
 -- ÜRETTİĞİ mevcut Instance'ları PlayerGui üzerinden BULUR ve okur — onları OLUŞTURMAZ/
--- DEĞİŞTİRMEZ (read-only tüketici; MRNG-045'te test edilmiş kırılgan UI kodu dokunulmadan kalır).
+-- DEĞİŞTİRMEZ (read-only tüketici).
 --
 -- GERÇEK DONANIM NOTU: bu dosya yalnız TEKNİK navigasyon iskeletini kurar. Backlog acceptance'ı
--- ("PC'ye bağlı gamepad ile doğrulama") gerçek fiziksel donanım gerektirir — 0.4'teki gerçek
--- Android/iOS testleri gibi MCP ortamında YAPILAMAZ; kullanıcının kendi donanımıyla doğrulaması
--- gerekir (bkz. CURRENT_STATE.json notu).
+-- ("PC'ye bağlı gamepad ile doğrulama") gerçek fiziksel donanım gerektirir — MCP ortamında
+-- YAPILAMAZ; kullanıcının kendi donanımıyla doğrulaması gerekir.
 
 local UserInputService = game:GetService("UserInputService")
 local GuiService = game:GetService("GuiService")
@@ -23,95 +26,25 @@ local HookBus = require(script.Parent.Parent.HookBus)
 
 local GamepadController = {}
 
-local rollButton: GuiButton? = nil
-local upgradeButtonsOrdered: { GuiButton } = {}
-local inventoryFrame: Instance? = nil
-local dailyClaimButton: GuiButton? = nil
+local outerChain: { GuiButton } = {}
+local lastOuterSelection: GuiButton? = nil
+local currentPanelName: string? = nil
 
 local rewireScheduled = false
 
--- Envanter satırları (EquipButton + SalvageButton çiftleri) her StateSync'te yeniden çizilir
--- (UIController.setInventory: eski Frame'ler Destroy edilip yeniden oluşturulur) — bu yüzden
--- zincir STATİK kurulamaz, içerik her değiştiğinde YENİDEN kurulur (bkz. scheduleRewire).
-local function collectInventoryButtons(): { GuiButton }
-	local buttons: { GuiButton } = {}
-	if inventoryFrame == nil then
-		return buttons
-	end
-	local rows: { Instance } = {}
-	for _, child in inventoryFrame:GetChildren() do
-		if child:IsA("Frame") then
-			table.insert(rows, child)
-		end
-	end
+local function sortByLayoutOrder(rows: { Instance }): { Instance }
 	table.sort(rows, function(a, b)
-		return (a :: Frame).LayoutOrder < (b :: Frame).LayoutOrder
+		return (a :: any).LayoutOrder < (b :: any).LayoutOrder
 	end)
-	for _, row in rows do
-		local equipBtn = row:FindFirstChild("EquipButton")
-		local salvageBtn = row:FindFirstChild("SalvageButton")
-		if equipBtn ~= nil and equipBtn:IsA("GuiButton") then
-			table.insert(buttons, equipBtn)
-		end
-		if salvageBtn ~= nil and salvageBtn:IsA("GuiButton") then
-			table.insert(buttons, salvageBtn)
-		end
-	end
-	return buttons
+	return rows
 end
 
--- Basit doğrusal zincir: RollButton -> Upgrade butonları -> envanter (Equip/Salvage çiftleri) ->
--- Daily claim (görünürse). Yön hassasiyeti (satır-içi Left/Right vs satırlar-arası Up/Down)
--- BİLEREK uygulanmadı — placeholder UI (ADR-009), 0.6'da final UI polish'inde ayrıntılı
--- yön haritası yeniden kurulabilir; kabul kriteri ("odak navigasyonuyla roll/equip yapılır")
--- doğrusal zincirle de tam karşılanır.
-local function rewireChain()
-	rewireScheduled = false
-
-	local chain: { GuiButton } = {}
-	if rollButton ~= nil then
-		table.insert(chain, rollButton)
-	end
-	for _, btn in upgradeButtonsOrdered do
-		table.insert(chain, btn)
-	end
-	for _, btn in collectInventoryButtons() do
-		table.insert(chain, btn)
-	end
-	if dailyClaimButton ~= nil and dailyClaimButton.Visible then
-		table.insert(chain, dailyClaimButton)
-	end
-
+local function linkChain(chain: { GuiButton }, loop: boolean)
 	for i, btn in chain do
 		btn.SelectionOrder = i
-		btn.NextSelectionUp = chain[i - 1]
-		btn.NextSelectionDown = chain[i + 1]
+		btn.NextSelectionUp = if i > 1 then chain[i - 1] elseif loop then chain[#chain] else nil
+		btn.NextSelectionDown = if i < #chain then chain[i + 1] elseif loop then chain[1] else nil
 	end
-end
-
-local function scheduleRewire()
-	if rewireScheduled then
-		return
-	end
-	rewireScheduled = true
-	task.defer(rewireChain)
-end
-
-local function ensureInitialSelection()
-	if GuiService.SelectedObject == nil and rollButton ~= nil then
-		GuiService.SelectedObject = rollButton
-	end
-end
-
-local hasFiredGamepadHook = false
--- MRNG-053: hook contract freeze — 0.6'nın gamepad-özel sunum ayarlamaları için tek seferlik
--- bildirim (yalnız İLK bağlantıda; her yeniden bağlanışta tekrar tekrar ateşlemez).
-local function fireGamepadConnectedHookOnce()
-	if hasFiredGamepadHook then
-		return
-	end
-	hasFiredGamepadHook = true
-	HookBus.fire("INPUT_GAMEPAD_CONNECTED", {})
 end
 
 function GamepadController.init()
@@ -119,27 +52,204 @@ function GamepadController.init()
 	local playerGui = player:WaitForChild("PlayerGui") :: PlayerGui
 
 	local rollUi = playerGui:WaitForChild("MutationRollUI")
-	local main = rollUi:WaitForChild("Main")
-	rollButton = main:WaitForChild("RollButton") :: GuiButton
-	upgradeButtonsOrdered = {
-		main:WaitForChild("UpgradeLuck") :: GuiButton,
-		main:WaitForChild("UpgradeRollSpeed") :: GuiButton,
-		main:WaitForChild("UpgradeStorage") :: GuiButton,
-	}
-	inventoryFrame = main:WaitForChild("InventoryList")
+	local rightHud = rollUi:WaitForChild("RightHud")
+	local bottomBar = rollUi:WaitForChild("BottomBar")
+	local backpackPanel = rollUi:WaitForChild("BackpackPanel")
+	local indexPanel = rollUi:WaitForChild("IndexPanel")
+	local upgradePanel = rollUi:WaitForChild("UpgradePanel")
+	local potionsPanel = rollUi:WaitForChild("PotionsPanel")
+	local revealOverlay = rollUi:WaitForChild("RevealOverlay")
+
+	local rollButton = bottomBar:WaitForChild("RollButton") :: GuiButton
+	local backpackButton = bottomBar:WaitForChild("BackpackButton") :: GuiButton
+	local upgradeBottomButton = bottomBar:WaitForChild("UpgradeButton") :: GuiButton
+	local indexButton = rightHud:WaitForChild("IndexButton") :: GuiButton
+	local potionsButton = rightHud:WaitForChild("PotionsButton") :: GuiButton
+	local upgradesQuickButton = rightHud:WaitForChild("UpgradesButton") :: GuiButton
 
 	local dailyUi = playerGui:WaitForChild("DailyPanelGui")
 	local dailyPanel = dailyUi:WaitForChild("DailyPanel")
-	dailyClaimButton = dailyPanel:WaitForChild("ClaimButton") :: GuiButton
+	local dailyClaimButton = dailyPanel:WaitForChild("ClaimButton") :: GuiButton
 
-	local inv = inventoryFrame :: Instance
-	inv.ChildAdded:Connect(scheduleRewire)
-	inv.ChildRemoved:Connect(scheduleRewire)
+	------------------------------------------------------------------
+	-- DIŞ ZİNCİR: her zaman erişilebilir HUD butonları (yalnız GÖRÜNÜR olanlar zincire girer —
+	-- Shop/Teleport 0.7'ye kadar gizli, MRNG-062R4/proposal §3 kararı).
+	------------------------------------------------------------------
+	local function rewireOuterChain()
+		rewireScheduled = false
+		local candidates: { GuiButton } = { backpackButton, rollButton, upgradeBottomButton, indexButton, potionsButton, upgradesQuickButton }
+		outerChain = {}
+		for _, btn in candidates do
+			if btn.Visible then
+				table.insert(outerChain, btn)
+			end
+		end
+		if dailyClaimButton.Visible then
+			table.insert(outerChain, dailyClaimButton)
+		end
+		linkChain(outerChain, true)
+	end
 
-	local claimBtn = dailyClaimButton :: GuiButton
-	claimBtn:GetPropertyChangedSignal("Visible"):Connect(scheduleRewire)
+	local function scheduleOuterRewire()
+		if rewireScheduled then
+			return
+		end
+		rewireScheduled = true
+		task.defer(rewireOuterChain)
+	end
 
-	rewireChain()
+	------------------------------------------------------------------
+	-- PANEL İÇ ZİNCİRLERİ: panel açıldığında CloseButton + içerik butonları zincirlenir,
+	-- odak panele taşınır. Panel kapanınca odak DIŞ zincirdeki tetikleyici butona döner
+	-- (Back/Close davranışı).
+	------------------------------------------------------------------
+	local function collectRowButtons(container: Instance, buttonNames: { string }): { GuiButton }
+		local rows: { Instance } = {}
+		for _, child in container:GetChildren() do
+			if child:IsA("Frame") or child:IsA("GuiButton") then
+				table.insert(rows, child)
+			end
+		end
+		sortByLayoutOrder(rows)
+		local buttons: { GuiButton } = {}
+		for _, row in rows do
+			if row:IsA("GuiButton") then
+				table.insert(buttons, row)
+			else
+				for _, name in buttonNames do
+					local btn = row:FindFirstChild(name)
+					if btn ~= nil and btn:IsA("GuiButton") then
+						table.insert(buttons, btn)
+					end
+				end
+			end
+		end
+		return buttons
+	end
+
+	local function wirePanel(panel: Instance, contentContainer: Instance?, buttonNames: { string })
+		local closeButton = panel:WaitForChild("CloseButton") :: GuiButton
+		local chain: { GuiButton } = { closeButton }
+		if contentContainer ~= nil then
+			for _, btn in collectRowButtons(contentContainer, buttonNames) do
+				table.insert(chain, btn)
+			end
+		end
+		linkChain(chain, true)
+		return closeButton, chain
+	end
+
+	local function focusPanel(panelName: string, panel: Frame, contentContainer: Instance?, buttonNames: { string })
+		local closeButton, _chain = wirePanel(panel, contentContainer, buttonNames)
+		currentPanelName = panelName
+		if GuiService.SelectedObject ~= nil and (GuiService.SelectedObject :: GuiObject):IsDescendantOf(panel) == false then
+			lastOuterSelection = GuiService.SelectedObject :: GuiButton
+		end
+		GuiService.SelectedObject = closeButton
+	end
+
+	local function unfocusPanel()
+		currentPanelName = nil
+		if lastOuterSelection ~= nil and lastOuterSelection.Visible then
+			GuiService.SelectedObject = lastOuterSelection
+		elseif #outerChain > 0 then
+			GuiService.SelectedObject = outerChain[1]
+		end
+	end
+
+	backpackPanel:GetPropertyChangedSignal("Visible"):Connect(function()
+		if (backpackPanel :: Frame).Visible then
+			focusPanel("Backpack", backpackPanel :: Frame, backpackPanel:FindFirstChild("InventoryList"), { "EquipButton", "SalvageButton" })
+		elseif currentPanelName == "Backpack" then
+			unfocusPanel()
+		end
+	end)
+	indexPanel:GetPropertyChangedSignal("Visible"):Connect(function()
+		if (indexPanel :: Frame).Visible then
+			focusPanel("Index", indexPanel :: Frame, nil, {})
+		elseif currentPanelName == "Index" then
+			unfocusPanel()
+		end
+	end)
+	upgradePanel:GetPropertyChangedSignal("Visible"):Connect(function()
+		if (upgradePanel :: Frame).Visible then
+			local body = upgradePanel:FindFirstChild("Body")
+			focusPanel("Upgrade", upgradePanel :: Frame, body, {})
+		elseif currentPanelName == "Upgrade" then
+			unfocusPanel()
+		end
+	end)
+	potionsPanel:GetPropertyChangedSignal("Visible"):Connect(function()
+		if (potionsPanel :: Frame).Visible then
+			focusPanel("Potions", potionsPanel :: Frame, nil, {})
+		elseif currentPanelName == "Potions" then
+			unfocusPanel()
+		end
+	end)
+	revealOverlay:GetPropertyChangedSignal("Visible"):Connect(function()
+		if (revealOverlay :: Frame).Visible then
+			local continueButton = revealOverlay:WaitForChild("ContinueButton") :: GuiButton
+			if GuiService.SelectedObject ~= nil then
+				lastOuterSelection = GuiService.SelectedObject :: GuiButton
+			end
+			GuiService.SelectedObject = continueButton
+		elseif GuiService.SelectedObject == revealOverlay:FindFirstChild("ContinueButton") then
+			unfocusPanel()
+		end
+	end)
+
+	------------------------------------------------------------------
+	-- Konsol Back/B tuşu: açık panel varsa kapatır (Roblox otomatik atamıyor, elle bağlanır).
+	------------------------------------------------------------------
+	UserInputService.InputBegan:Connect(function(input, gameProcessed)
+		if gameProcessed then
+			return
+		end
+		if input.KeyCode == Enum.KeyCode.ButtonB or input.KeyCode == Enum.KeyCode.Escape then
+			if currentPanelName ~= nil then
+				local panel = rollUi:FindFirstChild(currentPanelName .. "Panel")
+				if panel ~= nil and panel:IsA("Frame") then
+					panel.Visible = false
+				end
+			end
+		end
+	end)
+
+	local inv = backpackPanel:FindFirstChild("InventoryList")
+	if inv ~= nil then
+		inv.ChildAdded:Connect(function()
+			if currentPanelName == "Backpack" then
+				focusPanel("Backpack", backpackPanel :: Frame, inv, { "EquipButton", "SalvageButton" })
+			end
+		end)
+		inv.ChildRemoved:Connect(function()
+			if currentPanelName == "Backpack" then
+				focusPanel("Backpack", backpackPanel :: Frame, inv, { "EquipButton", "SalvageButton" })
+			end
+		end)
+	end
+
+	for _, btn in { backpackButton, rollButton, upgradeBottomButton, indexButton, potionsButton, upgradesQuickButton } do
+		btn:GetPropertyChangedSignal("Visible"):Connect(scheduleOuterRewire)
+	end
+	dailyClaimButton:GetPropertyChangedSignal("Visible"):Connect(scheduleOuterRewire)
+
+	rewireOuterChain()
+
+	local function ensureInitialSelection()
+		if GuiService.SelectedObject == nil and #outerChain > 0 then
+			GuiService.SelectedObject = outerChain[1]
+		end
+	end
+
+	local hasFiredGamepadHook = false
+	local function fireGamepadConnectedHookOnce()
+		if hasFiredGamepadHook then
+			return
+		end
+		hasFiredGamepadHook = true
+		HookBus.fire("INPUT_GAMEPAD_CONNECTED", {})
+	end
 
 	UserInputService.GamepadConnected:Connect(function()
 		ensureInitialSelection()
