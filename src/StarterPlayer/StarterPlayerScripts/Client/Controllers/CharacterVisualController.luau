@@ -1,6 +1,6 @@
 --!strict
--- CharacterVisualController: equip PLACEHOLDER görsellerinin diğer oyunculara uygulanması
--- (MRNG-040). Client-only. Sunucu equip state'ini Player Attribute (EquippedStateJson)
+-- CharacterVisualController: equip görsellerinin diğer oyunculara uygulanması (MRNG-040 iskelet,
+-- MRNG-063 final shell+core sunumu). Client-only. Sunucu equip state'ini Player Attribute (EquippedStateJson)
 -- üzerinden yayınlar (bkz. ProfileSync.syncEquipVisualAttribute) — bu controller HER oyuncu
 -- (kendisi dahil) için attribute + Character (re)spawn olaylarını dinleyip placeholder
 -- Part/Highlight kurar. Late-join: Attribute'lar Instance replikasyonunun parçası olduğundan
@@ -48,6 +48,11 @@ local function clearVisuals(character: Model)
 	end
 end
 
+-- MRNG-063: her equip görseli bir kabuk (facet-okunabilir, yarı-saydam Glass) + çekirdek
+-- (küçük, Neon, rarity-renk, uzaktan okunabilirlik) ikilisidir — Specimen Ring/Facet Seam ile
+-- aynı "küçük odaklı parlaklık + donuk gövde" dili (MRNG-060 §15/§16). İki parça aynı
+-- VISUAL_TAG_PREFIX ile başlar (Shell/Core soneki) — clearVisuals/updateLod prefix-eşlemesi
+-- değişiklik gerektirmeden ikisini de kapsar.
 local function createSlotVisual(character: Model, slot: string, tierColor: Color3)
 	local def = EquipVisualConfig.SLOT_VISUALS[slot]
 	if def == nil then
@@ -58,24 +63,46 @@ local function createSlotVisual(character: Model, slot: string, tierColor: Color
 		return
 	end
 
-	local part = Instance.new("Part")
-	part.Name = VISUAL_TAG_PREFIX .. slot
-	part.Shape = def.shape
-	part.Size = def.size
-	part.Anchored = false
-	part.CanCollide = false
-	part.CanQuery = false
-	part.CanTouch = false
-	part.Massless = true
-	part.Material = Enum.Material.Neon
-	part.Color = tierColor
-	part.CFrame = bodyPart.CFrame * def.offset
-	part.Parent = character
+	local baseCFrame = bodyPart.CFrame * def.offset
 
-	local weld = Instance.new("WeldConstraint")
-	weld.Part0 = bodyPart
-	weld.Part1 = part
-	weld.Parent = part
+	local shell = Instance.new("Part")
+	shell.Name = VISUAL_TAG_PREFIX .. slot .. "_Shell"
+	shell.Shape = def.shellShape
+	shell.Size = def.shellSize
+	shell.Anchored = false
+	shell.CanCollide = false
+	shell.CanQuery = false
+	shell.CanTouch = false
+	shell.Massless = true
+	shell.Material = EquipVisualConfig.SHELL_MATERIAL
+	shell.Transparency = EquipVisualConfig.SHELL_TRANSPARENCY
+	shell.Color = tierColor
+	shell.CFrame = baseCFrame
+	shell.Parent = character
+
+	local shellWeld = Instance.new("WeldConstraint")
+	shellWeld.Part0 = bodyPart
+	shellWeld.Part1 = shell
+	shellWeld.Parent = shell
+
+	local core = Instance.new("Part")
+	core.Name = VISUAL_TAG_PREFIX .. slot .. "_Core"
+	core.Shape = Enum.PartType.Ball
+	core.Size = def.coreSize
+	core.Anchored = false
+	core.CanCollide = false
+	core.CanQuery = false
+	core.CanTouch = false
+	core.Massless = true
+	core.Material = EquipVisualConfig.CORE_MATERIAL
+	core.Color = tierColor
+	core.CFrame = baseCFrame
+	core.Parent = character
+
+	local coreWeld = Instance.new("WeldConstraint")
+	coreWeld.Part0 = bodyPart
+	coreWeld.Part1 = core
+	coreWeld.Parent = core
 end
 
 local function createFullFormHighlight(character: Model, tierColor: Color3)
