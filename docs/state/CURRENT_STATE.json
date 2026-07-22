@@ -51,7 +51,7 @@
     "MRNG-061/062 r3 kalici hale getirildi: Place1.rbxl (canonical, sha256 A4DAD277...63E0, 216205 bayt) + builds/Place1_v0_6_after_062_r3.rbxl (hash-dogrulanmis checkpoint, git-disi ikisi de) - cold-reopen ile bagimsiz dogrulandi. ONEMLI: builds/Place1_v0_6_after_062.rbxl (r1) VE _r2.rbxl artik ESKI/gecersiz icerik tasiyor, gelecekte referans alinmamali - guncel checkpoint HER ZAMAN dosya adindaki en yuksek '_rN' sufiksi. r3 ekran goruntusu paketi: D:/MutationRNG/builds/screenshots_v0_6_after_062_r3/ (13 dosya).",
     "OS-seviyeli ekran goruntusu script'i (scratchpad'de, repo disi) her capture'dan once foreground penceresinin PID+baslik eslestirmesini zorunlu kilar - bir kerelik yanlis-pencere yakalama olayindan (ilgisiz tarayici penceresi, hemen silindi, kullaniciya asla gosterilmedi) sonra eklendi. Gelecek turlarda ayni disiplin korunmali."
   ],
-  "lastVerifiedCommit": "5d497f6 (main; src/ MRNG-063 degisiklikleri bu turda HENUZ commit edilmedi, sonraki adim)",
-  "nextAction": "DURULDU - kombine kapi 2/5 (MRNG-062R4+063+064) teslim edildi: checkpoint builds/Place1_v0_6_after_064.rbxl (sha256 9722C790...610E0C, soguk-acilista dogrulandi) + 7 ekran goruntusu D:/MutationRNG/builds/screenshots_v0_6_after_064/. Kullanicinin incelemesi/onayi bekleniyor. MRNG-065 bu onay olmadan BASLAMAZ. src/EquipVisualConfig.luau ve src/CharacterVisualController.luau degisiklikleri henuz commit edilmedi (bu oturumun bir sonraki adiminda commit atilmali).",
+  "lastVerifiedCommit": "602c3ac",
+  "nextAction": "DURULDU - kombine kapi 2/5 (MRNG-062R4+063+064) teslim edildi: checkpoint builds/Place1_v0_6_after_064.rbxl (sha256 9722C790...610E0C, soguk-acilista dogrulandi) + 7 ekran goruntusu D:/MutationRNG/builds/screenshots_v0_6_after_064/. Kullanicinin incelemesi/onayi bekleniyor. MRNG-065 bu onay olmadan BASLAMAZ.",
   "notebookLastSyncedAt": "2026-07-21"
 }
