@@ -12,13 +12,20 @@ local Workspace = game:GetService("Workspace")
 local TweenService = game:GetService("TweenService")
 local RarityConfig = require(game:GetService("ReplicatedStorage").Shared.RarityConfig)
 local HookBus = require(script.Parent.Parent.HookBus)
+local AccessibilitySettings = require(script.Parent.Parent.AccessibilitySettings)
 
 local CameraController = {}
 
 local BASE_FOV = 70
 local activeTween: Tween? = nil
 
+-- MRNG-072: "camera shake must be removable or reducible" — bu projede gerçek CFrame shake YOK,
+-- FOV punch tek kamera-hareketi efekti; reduced-motion açıkken TAMAMEN atlanır (kamera BASE_FOV'da
+-- sabit kalır, kontrol/CFrame zaten hiç ele geçirilmiyordu).
 local function pulseFov(dip: number, duration: number)
+	if AccessibilitySettings.isReducedMotion() then
+		return
+	end
 	local camera = Workspace.CurrentCamera
 	if camera == nil then
 		return

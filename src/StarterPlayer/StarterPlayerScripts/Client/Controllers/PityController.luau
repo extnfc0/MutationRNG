@@ -21,15 +21,30 @@ local function buildPanel(playerGui: PlayerGui): Panel
 	screenGui.ResetOnSpawn = false
 	screenGui.Parent = playerGui
 
+	-- MRNG-072 BULGU+DÜZELTME: bu panelin eski konumu (y=-238) DailyPanel'in ESKİ 126px yüksekliğine
+	-- göre elle hesaplanmıştı — MRNG-065R2'de DailyPanel 130px'e ve x=-226'ya taşınınca bu panel
+	-- GERÇEK OYUNDA DailyPanel'in üstüne 8px BİNİYORDU (screen_capture ile doğrulandı). Artık
+	-- DailyPanel'in GÜNCEL geometrisiyle hizalı + ayrı bir kompakt kart stiline çevrildi
+	-- (LeaderboardPanel/DailyPanel ile TUTARLI PANEL_BG/ACCENT_STROKE, eski düz-koyu kutu YERİNE).
+	local PANEL_BG = Color3.fromRGB(34, 31, 28)
+	local ACCENT_STROKE = Color3.fromRGB(210, 170, 100)
+
 	local frame = Instance.new("Frame")
 	frame.Name = "PityPanel"
-	frame.Size = UDim2.new(0, 240, 0, 34)
-	-- DailyPanel (1,-256, 1,-200) ile MRNG-045 mobil zıplama butonu çakışmasını kalıtır;
-	-- bu panel DailyPanel'in HEMEN ÜSTÜNE (y=-238) konumlanır, ikisi de örtüşmez.
-	frame.Position = UDim2.new(1, -256, 1, -238)
-	frame.BackgroundColor3 = Color3.fromRGB(24, 24, 24)
-	frame.BackgroundTransparency = 0.1
+	frame.Size = UDim2.new(0, 210, 0, 30)
+	frame.Position = UDim2.new(1, -226, 1, -248)
+	frame.BackgroundColor3 = PANEL_BG
+	frame.BackgroundTransparency = 0.3
 	frame.Parent = screenGui
+
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 8)
+	corner.Parent = frame
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = ACCENT_STROKE
+	stroke.Thickness = 1
+	stroke.Transparency = 0.5
+	stroke.Parent = frame
 
 	local padding = Instance.new("UIPadding")
 	padding.PaddingLeft = UDim.new(0, 8)
@@ -41,8 +56,8 @@ local function buildPanel(playerGui: PlayerGui): Panel
 	label.Size = UDim2.new(1, 0, 1, 0)
 	label.BackgroundTransparency = 1
 	label.Font = Enum.Font.SourceSans
-	label.TextSize = 14
-	label.TextColor3 = Color3.fromRGB(200, 200, 200)
+	label.TextSize = 13
+	label.TextColor3 = Color3.fromRGB(210, 204, 195)
 	label.TextXAlignment = Enum.TextXAlignment.Left
 	label.Text = ""
 	label.Parent = frame

@@ -16,6 +16,19 @@ local MutationCatalog = require(ReplicatedStorage.Shared.MutationCatalog)
 local RNGShared = require(ReplicatedStorage.Shared.RNGShared)
 local EconomyConfig = require(ReplicatedStorage.Shared.EconomyConfig)
 local Sfx = require(script.Parent.Parent.Sfx)
+local AccessibilitySettings = require(script.Parent.Parent.AccessibilitySettings)
+
+-- MRNG-072: rarity'nin renk-DIŞI ikinci kodlaması (colorblind-safe) — rank arttıkça hem şekil hem
+-- de "yoğunluk" değişir (Common=tek nokta .. Legendary=çok-uçlu patlaması), Art Direction Bible §16
+-- motifleriyle tutarlı bir okuma sırası. "★" KASITLI OLARAK kullanılmadı — Backpack kartlarında
+-- ZATEN "equipped" durumunu işaretlemek için kullanılıyor, rarity ikonuyla ÇAKIŞMASIN diye.
+local RARITY_ICON: { [number]: string } = {
+	[1] = "●",
+	[2] = "◆",
+	[3] = "▲",
+	[4] = "✦",
+	[5] = "✵",
+}
 
 -- MRNG-070: HOOK'A BAĞLI OLMAYAN saf-UI olayları (panel aç/kapa, roll-button basma, kilitli
 -- toast) — UI_* hook kategorisi yalnız FTUE highlight içerir, yeni hook icat edilmez (bkz.
@@ -28,12 +41,18 @@ local UIController = {}
 
 -- Restrained warm-galeri paleti (MRNG-060 ile tutarlı, mevcut RollButton mavisi/Shards altını
 -- KORUNDU — yalnız çerçeve/panel dili eklendi, mevcut renk kimliği DEĞİŞMEDİ).
-local PANEL_BG = Color3.fromRGB(22, 20, 18)
-local PANEL_BG_TRANSPARENCY = 0.06
-local ACCENT_STROKE = Color3.fromRGB(196, 154, 84)
-local LOCKED_BG = Color3.fromRGB(46, 44, 41)
-local LOCKED_TEXT = Color3.fromRGB(150, 144, 135)
-local HUD_CHIP_BG = Color3.fromRGB(18, 17, 15)
+-- MRNG-065R2/072: panel/chip zeminleri okunabilirlik/kontrast için AYDINLATILDI (eski 18-22 aralığı
+-- çok koyuydu, içerik-arka plan ayrımı zayıftı; LOCKED_TEXT eski (150,144,135) LOCKED_BG üzerinde
+-- ~3.7:1 kontrasttı, WCAG AA 4.5:1 hedefinin altında — aydınlatıldı). İKİNCİ TUR: ilk aydınlatma
+-- (34,31,28) gerçek Play-mode screen_capture'da HALA belirgin şekilde koyu okunuyordu (kısmi blur/
+-- CinematicGrade üst üste bindiğinde) — panel zemini bir kademe daha AÇILDI, HUD_CHIP_BG (kart/
+-- buton zemini) panelden GÖRÜNÜR şekilde daha açık tutuldu (hiyerarşi: panel < chip < vurgu).
+local PANEL_BG = Color3.fromRGB(48, 44, 39)
+local PANEL_BG_TRANSPARENCY = 0.04
+local ACCENT_STROKE = Color3.fromRGB(214, 176, 108)
+local LOCKED_BG = Color3.fromRGB(58, 55, 50)
+local LOCKED_TEXT = Color3.fromRGB(200, 194, 184)
+local HUD_CHIP_BG = Color3.fromRGB(58, 54, 47)
 
 local TOUCH_TARGET = 44 -- MRNG-045/067: mobil erişilebilirlik minimumu (px eşdeğeri)
 
@@ -99,8 +118,10 @@ local function makeListRow(parent: Instance, layoutOrder: number, text: string, 
 	return label
 end
 
--- Sol HUD kaynak satırı: küçük kesik-köşe ikon kabı + sayı. TÜM slotlar aynı dili paylaşır.
-local function makeResourceChip(parent: Instance, order: number, icon: string, accentColor: Color3): TextLabel
+-- Sol HUD kaynak satırı: küçük kesik-köşe ikon kabı + sayı + kısa etiket (MRNG-072: "icon plus
+-- label or concise tooltip" — dört kaynak artık AYRIT EDİLEBİLİR ikonlar kullanır, eskiden Shards
+-- ve Luck ikisi de "◆" paylaşıyordu, yalnız renkle ayrılıyordu). Hover'da isim tooltip'i gösterir.
+local function makeResourceChip(parent: Instance, order: number, icon: string, accentColor: Color3, label: string): TextLabel
 	local row = Instance.new("Frame")
 	row.Name = `Chip{order}`
 	row.LayoutOrder = order
@@ -138,6 +159,27 @@ local function makeResourceChip(parent: Instance, order: number, icon: string, a
 	valueLabel.TextStrokeTransparency = 0.5 -- okunabilir outline (kalın kontur tipografi)
 	valueLabel.Text = "0"
 	valueLabel.Parent = row
+
+	local tip = Instance.new("TextLabel")
+	tip.Name = "Tooltip"
+	tip.Size = UDim2.new(0, 110, 0, 20)
+	tip.Position = UDim2.new(1, 6, 0.5, -10)
+	tip.BackgroundTransparency = 1
+	tip.Font = Enum.Font.SourceSans
+	tip.TextSize = 13
+	tip.TextColor3 = Color3.new(1, 1, 1)
+	tip.TextStrokeTransparency = 0.4
+	tip.TextXAlignment = Enum.TextXAlignment.Left
+	tip.Text = label
+	tip.Visible = false
+	tip.ZIndex = 5
+	tip.Parent = row
+	row.MouseEnter:Connect(function()
+		tip.Visible = true
+	end)
+	row.MouseLeave:Connect(function()
+		tip.Visible = false
+	end)
 
 	return valueLabel
 end
@@ -320,20 +362,79 @@ function UIController.build(
 	leftPadding.PaddingBottom = UDim.new(0, 8)
 	leftPadding.Parent = leftHud
 
-	local shardsLabel = makeResourceChip(leftHud, 1, "◆", Color3.fromRGB(240, 200, 80))
-	local luckChip = makeResourceChip(leftHud, 2, "◆", RarityConfig.ById.LEGENDARY.color)
-	local rollSpeedChip = makeResourceChip(leftHud, 3, "▲", Color3.fromRGB(120, 200, 255))
-	local storageChip = makeResourceChip(leftHud, 4, "■", Color3.fromRGB(150, 200, 150))
+	-- MRNG-072: dört ikon artık BİRBİRİNDEN AYRIT EDİLEBİLİR şekiller (eskiden Shards/Luck ikisi de
+	-- "◆" paylaşıyordu, yalnız renk farkıyla ayrılıyordu — renk-körü/hızlı-tarama için yetersizdi).
+	local shardsLabel = makeResourceChip(leftHud, 1, "◆", Color3.fromRGB(240, 200, 80), "Shards")
+	local luckChip = makeResourceChip(leftHud, 2, "✦", RarityConfig.ById.LEGENDARY.color, "Luck")
+	local rollSpeedChip = makeResourceChip(leftHud, 3, "▲", Color3.fromRGB(120, 200, 255), "Roll Speed")
+	local storageChip = makeResourceChip(leftHud, 4, "■", Color3.fromRGB(150, 200, 150), "Storage")
 	shardsLabel.Text = "0"
 
 	----------------------------------------------------------------------
-	-- SAĞ HUD: dikey hızlı-erişim sütunu (Shop/Index/Teleport/Potions/Upgrades)
+	-- MRNG-072: erişilebilirlik anahtarı (reduced-motion) — schema/profil YOK, yalnız
+	-- AccessibilitySettings client-belleği. Sağ-üst köşede, ana döngü butonlarından AYRI (yanlışlıkla
+	-- basılmasın diye küçük ama TOUCH_TARGET boyutunda dokunma alanı korunur).
 	----------------------------------------------------------------------
+	local accessibilityButton = Instance.new("TextButton")
+	accessibilityButton.Name = "AccessibilityButton"
+	accessibilityButton.AnchorPoint = Vector2.new(1, 0)
+	accessibilityButton.Position = UDim2.new(1, -12, 0, 12)
+	accessibilityButton.Size = UDim2.new(0, TOUCH_TARGET, 0, TOUCH_TARGET)
+	accessibilityButton.BackgroundColor3 = HUD_CHIP_BG
+	accessibilityButton.BackgroundTransparency = 0.15
+	accessibilityButton.Font = Enum.Font.SourceSansBold
+	accessibilityButton.TextSize = 18
+	accessibilityButton.TextColor3 = Color3.new(1, 1, 1)
+	accessibilityButton.Text = "◐"
+	accessibilityButton.Parent = screenGui
+	applyFrameStyle(accessibilityButton, 6, 0.3)
+
+	local accessibilityTip = Instance.new("TextLabel")
+	accessibilityTip.Name = "Tooltip"
+	accessibilityTip.Size = UDim2.new(0, 190, 0, 20)
+	accessibilityTip.Position = UDim2.new(-1, -6, 0.5, -10)
+	accessibilityTip.BackgroundTransparency = 1
+	accessibilityTip.Font = Enum.Font.SourceSans
+	accessibilityTip.TextSize = 13
+	accessibilityTip.TextColor3 = Color3.new(1, 1, 1)
+	accessibilityTip.TextStrokeTransparency = 0.4
+	accessibilityTip.TextXAlignment = Enum.TextXAlignment.Right
+	accessibilityTip.Text = "Reduced Motion: OFF"
+	accessibilityTip.Visible = false
+	accessibilityTip.Parent = accessibilityButton
+	accessibilityButton.MouseEnter:Connect(function()
+		accessibilityTip.Visible = true
+	end)
+	accessibilityButton.MouseLeave:Connect(function()
+		accessibilityTip.Visible = false
+	end)
+	accessibilityButton.MouseButton1Click:Connect(function()
+		local active = AccessibilitySettings.toggle()
+		accessibilityTip.Text = if active then "Reduced Motion: ON" else "Reduced Motion: OFF"
+		accessibilityButton.Text = if active then "◑" else "◐"
+		Sfx.play(SFX_CLICK, 0.3, 1)
+	end)
+
+	----------------------------------------------------------------------
+	-- SAĞ HUD: dikey hızlı-erişim sütunu (Shop/Index/Teleport/Potions/Upgrades)
+	-- MRNG-072 BULGU+DÜZELTME: eskiden dikey-ORTALI idi (AnchorPoint 0.5) — LeaderboardController'ın
+	-- ÜST-sağ köşedeki paneliyle ve DailyController/PityController'ın ALT-sağ köşedeki kartlarıyla
+	-- gerçek oyunda ÇAKIŞIYORDU (screen_capture ile doğrulandı, "right-side visual competition"
+	-- bulgusunun somut kanıtı). Artık LeaderboardPanel'in HEMEN ALTINA sabit ÜST-anchor ile
+	-- yerleştirildi — quick-access sütunu artık kendi net dikey şeridine sahip, alt-sağ bilgi
+	-- kartlarıyla (Daily/Pity) makul viewport yüksekliklerinde (>=~500px) ÇAKIŞMAZ.
 	local rightHud = Instance.new("Frame")
 	rightHud.Name = "RightHud"
-	rightHud.AnchorPoint = Vector2.new(1, 0.5)
-	rightHud.Position = UDim2.new(1, -12, 0.5, 0)
-	rightHud.Size = UDim2.new(0, TOUCH_TARGET, 0, (TOUCH_TARGET + 8) * 5)
+	rightHud.AnchorPoint = Vector2.new(1, 0)
+	rightHud.Position = UDim2.new(1, -12, 0, 178)
+	-- MRNG-072 İKİNCİ BULGU: sabit (TOUCH_TARGET+8)*5 yükseklik TÜM 5 butonu (Shop/Teleport dahil)
+	-- varsayıyordu, ama ikisi 0.6'da HER ZAMAN gizli — gerçekte yalnız 3 buton render oluyor, geri
+	-- kalan ~112px BOŞ ama YİNE DE çakışma hesabına giriyordu (dar/kısa viewport'ta screen_capture
+	-- ile 714x568'de doğrulanan çakışma). AutomaticSize.Y ile çerçeve GERÇEKTEN GÖRÜNÜR içeriğe göre
+	-- boyutlanır (UIListLayout görünmeyen çocukları zaten atlıyor) — 0.7'de Shop/Teleport açılırsa
+	-- kod değişikliği GEREKMEDEN otomatik büyür.
+	rightHud.Size = UDim2.new(0, TOUCH_TARGET, 0, 0)
+	rightHud.AutomaticSize = Enum.AutomaticSize.Y
 	rightHud.BackgroundTransparency = 1
 	rightHud.Parent = screenGui
 
@@ -351,16 +452,62 @@ function UIController.build(
 	local potionsButton = makeQuickAccessButton(rightHud, 4, "PotionsButton", "⚗", "Potions — 0.7'de geliyor", true, false)
 	local upgradesQuickButton = makeQuickAccessButton(rightHud, 5, "UpgradesButton", "⬆", "Upgrades", false, false)
 
+	-- MRNG-072 ÜÇÜNCÜ DÜZELTME: sabit piksel ofseti (top=178) HALA kısa viewport'larda
+	-- (1484x576, screen_capture ile doğrulandı: -56px çakışma) Leaderboard/Daily/Pity ile
+	-- çakışabiliyordu. Statik sabit YERİNE, RightHud artık komşu panellerin (Leaderboard/Pity —
+	-- ayrı controller'ların ürettiği ayrı ScreenGui'ler) GERÇEK AbsolutePosition/AbsoluteSize'ına
+	-- göre RUNTIME'da kendini aralarındaki boşlukta ORTALAR — her viewport boyutunda mümkün olan
+	-- en iyi konumu garanti eder (D2 notu: UIController bu panelleri OLUŞTURMUYOR/DEĞİŞTİRMİYOR,
+	-- yalnız kendi konumunu onlara göre okuyup ayarlıyor — salt-okunur çakışma-önleme).
+	task.spawn(function()
+		local leaderboardGui = playerGui:WaitForChild("LeaderboardPanelGui", 5)
+		local pityGui = playerGui:WaitForChild("PityPanelGui", 5)
+		local leaderboardFrame = leaderboardGui and leaderboardGui:WaitForChild("LeaderboardPanel", 5)
+		local pityFrame = pityGui and pityGui:WaitForChild("PityPanel", 5)
+		if leaderboardFrame == nil or pityFrame == nil then
+			return -- diğer controller'lar henüz kurulmadıysa sabit fallback (Position'daki top=178) kalır
+		end
+
+		local GAP = 10
+		local function reposition()
+			local topBound = leaderboardFrame.AbsolutePosition.Y + leaderboardFrame.AbsoluteSize.Y + GAP
+			local bottomBound = pityFrame.AbsolutePosition.Y - GAP
+			local available = bottomBound - topBound
+			local contentHeight = rightHud.AbsoluteSize.Y
+			local targetAbsY = topBound
+			if available >= contentHeight then
+				targetAbsY = topBound + (available - contentHeight) / 2 -- boşlukta ortala
+			end
+			-- Aşırı küçük viewport'ta (available < contentHeight) en iyi çaba: üste hizala,
+			-- hata/crash OLMAZ, yalnız minimal bindirme kalabilir (fiziksel olarak sığmıyorsa).
+			local delta = targetAbsY - rightHud.AbsolutePosition.Y
+			if math.abs(delta) > 0.5 then
+				local pos = rightHud.Position
+				rightHud.Position = UDim2.new(pos.X.Scale, pos.X.Offset, pos.Y.Scale, pos.Y.Offset + delta)
+			end
+		end
+
+		reposition()
+		leaderboardFrame:GetPropertyChangedSignal("AbsolutePosition"):Connect(reposition)
+		leaderboardFrame:GetPropertyChangedSignal("AbsoluteSize"):Connect(reposition)
+		pityFrame:GetPropertyChangedSignal("AbsolutePosition"):Connect(reposition)
+		rightHud:GetPropertyChangedSignal("AbsoluteSize"):Connect(reposition)
+	end)
+
 	----------------------------------------------------------------------
-	-- ALT-ORTA: birincil döngü eylemleri (Backpack / Roll / Upgrade)
+	-- ALT-ORTA: birincil döngü eylemleri (Backpack / Roll / Upgrade) — MRNG-065R2: kompakt
+	-- YÜZEN dock (eski tam-genişlik opak şerit YERİNE) — içerik-boyutlu chamfered kap, dünya
+	-- dock'un ETRAFINDA ve ALTINDA görünür kalır (yalnız 3 buton genişliği + boşluk kadar).
 	----------------------------------------------------------------------
 	local bottomBar = Instance.new("Frame")
 	bottomBar.Name = "BottomBar"
 	bottomBar.AnchorPoint = Vector2.new(0.5, 1)
-	bottomBar.Position = UDim2.new(0.5, 0, 1, -16)
-	bottomBar.Size = UDim2.new(0, 3 * TOUCH_TARGET + 2 * 10 + 160, 0, TOUCH_TARGET + 10)
-	bottomBar.BackgroundTransparency = 1
+	bottomBar.Position = UDim2.new(0.5, 0, 1, -14)
+	bottomBar.Size = UDim2.new(0, 3 * TOUCH_TARGET + 2 * 10 + 160 + 16, 0, TOUCH_TARGET + 10 + 12)
+	bottomBar.BackgroundColor3 = PANEL_BG
+	bottomBar.BackgroundTransparency = 0.35
 	bottomBar.Parent = screenGui
+	applyFrameStyle(bottomBar, 12, 0.3)
 
 	local bottomLayout = Instance.new("UIListLayout")
 	bottomLayout.FillDirection = Enum.FillDirection.Horizontal
@@ -522,7 +669,7 @@ function UIController.build(
 	local inventoryFrame = backpackBody
 	inventoryFrame.Name = "InventoryList"
 	local inventoryGrid = Instance.new("UIGridLayout")
-	inventoryGrid.CellSize = UDim2.new(0, 150, 0, 56)
+	inventoryGrid.CellSize = UDim2.new(0, 150, 0, 62) -- MRNG-072: büyütülmüş SalvageButton'a yer açmak için
 	inventoryGrid.CellPadding = UDim2.new(0, 8, 0, 8)
 	inventoryGrid.SortOrder = Enum.SortOrder.LayoutOrder
 	inventoryGrid.Parent = inventoryFrame
@@ -640,18 +787,26 @@ function UIController.build(
 
 	-- MRNG-068: panel aç/kapa artık ani Visible-toggle DEĞİL, kısık bir scale+fade tween
 	-- (bounce/elastic YOK - kullanıcı talimatı, yalnız Quad tek-yönlü).
+	-- MRNG-072: reduced-motion açıkken SCALE bileşeni tamamen atlanır (yalnız fade kalır) —
+	-- "reduced-motion client option for reveal scale, camera focus, and screen motion" kapsamı.
 	local function animatePanelIn(panel: Frame)
 		local scale = panel:FindFirstChildOfClass("UIScale") :: UIScale
+		local reduced = AccessibilitySettings.isReducedMotion()
 		panel.Visible = true
-		scale.Scale = 0.88
+		scale.Scale = if reduced then 1 else 0.88
 		panel.BackgroundTransparency = 1
-		TweenService:Create(scale, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+		if not reduced then
+			TweenService:Create(scale, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+		end
 		TweenService:Create(panel, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = PANEL_BG_TRANSPARENCY }):Play()
 	end
 
 	local function animatePanelOut(panel: Frame)
 		local scale = panel:FindFirstChildOfClass("UIScale") :: UIScale
-		TweenService:Create(scale, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale = 0.92 }):Play()
+		local reduced = AccessibilitySettings.isReducedMotion()
+		if not reduced then
+			TweenService:Create(scale, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale = 0.92 }):Play()
+		end
 		local fade = TweenService:Create(panel, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { BackgroundTransparency = 1 })
 		fade:Play()
 		fade.Completed:Connect(function(state: Enum.PlaybackState)
@@ -663,6 +818,22 @@ function UIController.build(
 		end)
 	end
 
+	-- MRNG-065R2: "bottom action dock does not remain visually active beneath a major open panel" —
+	-- panel açıkken dock butonları GÖRSEL OLARAK SÖNÜKLEŞİR + tıklanamaz olur (Active=false), panel
+	-- kapanınca eski parlaklığa/tıklanabilirliğe döner.
+	local dockButtons = { backpackButton, rollButton, upgradeButtonBottom }
+	local dockBaseTransparency = { backpackButton.BackgroundTransparency, rollButton.BackgroundTransparency, upgradeButtonBottom.BackgroundTransparency }
+	local dockChassisBaseTransparency = bottomBar.BackgroundTransparency
+	local function setDockActive(active: boolean)
+		for i, btn in dockButtons do
+			btn.Active = active
+			local target = if active then dockBaseTransparency[i] else 0.72
+			TweenService:Create(btn, TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = target }):Play()
+		end
+		local chassisTarget = if active then dockChassisBaseTransparency else 0.75
+		TweenService:Create(bottomBar, TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = chassisTarget }):Play()
+	end
+
 	local function closeAllPanels()
 		local wasOpen = currentOpenPanel ~= nil
 		for _, panel in panels do
@@ -672,6 +843,7 @@ function UIController.build(
 		end
 		currentOpenPanel = nil
 		setBlur(0)
+		setDockActive(true)
 		if wasOpen then
 			Sfx.play(SFX_PANEL_OPEN, 0.18, 0.85)
 		end
@@ -691,6 +863,7 @@ function UIController.build(
 			animatePanelIn(panel)
 			currentOpenPanel = name
 			setBlur(14)
+			setDockActive(false)
 			Sfx.play(SFX_PANEL_OPEN, 0.3, 1.1)
 		end
 	end
@@ -791,41 +964,50 @@ end
 -- MRNG-068: reveal artık ani Visible=true DEĞİL, rank'a göre ölçeklenen bir giriş tweeni
 -- (Common=hızlı/kısık ~0.2s, Legendary=daha belirgin ~0.36s - "fast and restrained" / "longer
 -- and more dramatic ama frustrating DEĞİL" kullanıcı talimatı). rank verilmezse Common varsayılır.
+-- MRNG-072: başlık artık RARITY_ICON prefix'i taşır (renk-körü çift-kodlama) + reduced-motion
+-- açıkken scale tweeni tamamen atlanır (yalnız fade, "reveal scale" azaltma kapsamı).
 function UIController.showReveal(handles: Handles, title: string, subtitle: string, color: Color3, rank: number?)
 	local r = math.clamp(rank or 1, 1, 5)
+	local reduced = AccessibilitySettings.isReducedMotion()
 	for _, panel in handles.panels do
 		panel.Visible = false
 	end
 	local overlay = handles.revealOverlay
 	local scale = overlay:FindFirstChildOfClass("UIScale") :: UIScale
 	handles.blurEffect.Size = 10
-	handles.revealTitle.Text = title
+	handles.revealTitle.Text = `{RARITY_ICON[r] or "●"} {title}`
 	handles.revealTitle.TextColor3 = color
 	handles.revealSubtitle.Text = subtitle
 	overlay.Visible = true
 	overlay.BackgroundTransparency = 1
-	scale.Scale = 0.82
+	scale.Scale = if reduced then 1 else 0.82
 
 	local inDuration = 0.16 + 0.04 * r
-	TweenService:Create(scale, TweenInfo.new(inDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	if not reduced then
+		TweenService:Create(scale, TweenInfo.new(inDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	end
 	TweenService:Create(overlay, TweenInfo.new(inDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = 0.08 }):Play()
 
 	local autoDismiss = 3.2 + 0.3 * r -- Common ~3.5s .. Legendary ~4.7s
 	task.delay(autoDismiss, function()
-		if handles.revealTitle.Text == title then
+		if handles.revealTitle.Text == `{RARITY_ICON[r] or "●"} {title}` then
 			UIController.hideReveal(handles)
 		end
 	end)
 end
 
 -- MRNG-068: reveal çıkış tweeni - "Devam" butonu VEYA otomatik dismiss ile aynı yoldan geçer.
+-- MRNG-072: reduced-motion açıkken scale bileşeni atlanır.
 function UIController.hideReveal(handles: Handles)
 	local overlay = handles.revealOverlay
 	if not overlay.Visible then
 		return
 	end
 	local scale = overlay:FindFirstChildOfClass("UIScale") :: UIScale
-	TweenService:Create(scale, TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale = 0.86 }):Play()
+	local reduced = AccessibilitySettings.isReducedMotion()
+	if not reduced then
+		TweenService:Create(scale, TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale = 0.86 }):Play()
+	end
 	local fade = TweenService:Create(overlay, TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { BackgroundTransparency = 1 })
 	fade:Play()
 	fade.Completed:Connect(function(state: Enum.PlaybackState)
@@ -894,7 +1076,8 @@ function UIController.setOdds(handles: Handles, luckLevel: number)
 	for _, row in RNGShared.getAllOdds(luckLevel) do
 		order += 1
 		local tier = RarityConfig.ById[row.rarityId]
-		makeListRow(handles.oddsFrame, order, `{row.displayName} ({row.rarityId}) — {RNGShared.formatOneInN(row.probability)}`, tier.color)
+		local icon = RARITY_ICON[tier.rank] or "●"
+		makeListRow(handles.oddsFrame, order, `{icon} {row.displayName} ({row.rarityId}) — {RNGShared.formatOneInN(row.probability)}`, tier.color)
 	end
 end
 
@@ -933,7 +1116,8 @@ function UIController.setCollection(handles: Handles, collectionDiscovered: { [s
 		if collectionDiscovered[entry.id] == true then
 			discoveredCount += 1
 			local tier = RarityConfig.ById[entry.rarityId]
-			local cell = makeListRow(handles.collectionFrame, order, `{entry.displayName}`, tier.color)
+			local icon = RARITY_ICON[tier.rank] or "●"
+			local cell = makeListRow(handles.collectionFrame, order, `{icon} {entry.displayName}`, tier.color)
 			cell.Size = UDim2.new(1, 0, 1, 0)
 			cell.TextWrapped = true
 			local cellFrame = Instance.new("Frame")
@@ -942,7 +1126,10 @@ function UIController.setCollection(handles: Handles, collectionDiscovered: { [s
 			cellFrame.BackgroundColor3 = HUD_CHIP_BG
 			cellFrame.BackgroundTransparency = 0.3
 			cellFrame.Parent = handles.collectionFrame
-			applyFrameStyle(cellFrame, 4, 0.5)
+			local _cellCorner, cellStroke = applyFrameStyle(cellFrame, 4, 0.5)
+			-- MRNG-072: renk-dışı üçüncü kodlama katmanı — kenarlık kalınlığı da rank'a göre artar.
+			cellStroke.Color = tier.color
+			cellStroke.Thickness = 1 + tier.rank * 0.3
 			cell.Parent = cellFrame
 		else
 			local cellFrame = Instance.new("Frame")
@@ -994,7 +1181,9 @@ function UIController.setInventory(handles: Handles, mutationIds: { string }, eq
 			card.Parent = handles.inventoryFrame
 			local _corner, cardStroke = applyFrameStyle(card, 6, 0.15)
 			cardStroke.Color = tier.color
-			cardStroke.Thickness = if isEquipped then 2.5 else 1.5
+			-- MRNG-072: kenarlık kalınlığı artık rank'a göre de ölçekleniyor (renk-dışı kodlama),
+			-- equipped bonusu üzerine EKLENİYOR (eski salt equipped-only ayrım YERİNE).
+			cardStroke.Thickness = 1 + tier.rank * 0.3 + (if isEquipped then 1 else 0)
 
 			local nameLabel = Instance.new("TextLabel")
 			nameLabel.Name = "NameLabel"
@@ -1007,13 +1196,14 @@ function UIController.setInventory(handles: Handles, mutationIds: { string }, eq
 			nameLabel.TextWrapped = true
 			nameLabel.Font = Enum.Font.SourceSansBold
 			nameLabel.TextSize = 14
-			nameLabel.Text = (if isEquipped then "★ " else "") .. entry.displayName
+			local rarityIcon = RARITY_ICON[tier.rank] or "●"
+			nameLabel.Text = (if isEquipped then "★ " else "") .. rarityIcon .. " " .. entry.displayName
 			nameLabel.Parent = card
 			nameLabel.ZIndex = 2
 
 			local clickCatcher = Instance.new("TextButton")
 			clickCatcher.Name = "EquipButton"
-			clickCatcher.Size = UDim2.new(1, 0, 1, -18)
+			clickCatcher.Size = UDim2.new(1, 0, 1, -24)
 			clickCatcher.BackgroundTransparency = 1
 			clickCatcher.Text = ""
 			clickCatcher.Parent = card
@@ -1021,14 +1211,17 @@ function UIController.setInventory(handles: Handles, mutationIds: { string }, eq
 				handles.onInventoryItemClick(mutationId)
 			end)
 
+			-- MRNG-072: mobil okunabilirlik için büyütüldü (eski 16px/11px hem dokunma hem okuma için
+			-- çok küçüktü) — birincil aksiyon zaten tam-kart clickCatcher (>=44px), bu yalnız ikincil/
+			-- destekleyici bir aksiyon olduğu için tam 44px'e ZORLANMADI, ama belirgin ölçüde büyütüldü.
 			local salvageButton = Instance.new("TextButton")
 			salvageButton.Name = "SalvageButton"
-			salvageButton.Size = UDim2.new(1, -8, 0, 16)
-			salvageButton.Position = UDim2.new(0, 4, 1, -18)
-			salvageButton.BackgroundTransparency = 0.4
+			salvageButton.Size = UDim2.new(1, -8, 0, 22)
+			salvageButton.Position = UDim2.new(0, 4, 1, -24)
+			salvageButton.BackgroundTransparency = 0.35
 			salvageButton.BackgroundColor3 = Color3.fromRGB(120, 60, 60)
-			salvageButton.Font = Enum.Font.SourceSans
-			salvageButton.TextSize = 11
+			salvageButton.Font = Enum.Font.SourceSansBold
+			salvageButton.TextSize = 13
 			salvageButton.TextColor3 = Color3.new(1, 1, 1)
 			salvageButton.Text = "Parçala"
 			salvageButton.Parent = card

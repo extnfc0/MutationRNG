@@ -21,6 +21,8 @@ Kapsam dışı: gerçek VFX/SFX/animasyon/kamera **üretimi**. Bu 0.6'nın işid
 | `VFX_EQUIP_DEFAULT` | Equip başarılı olduğunda | `{ mutationId: string, slot: string? }` | Bağlı — `RollController.luau` (equipResultEvent handler) |
 | `VFX_RARITY_ANNOUNCE_GLOBAL` | Sunucu geneli nadir roll duyurusu (AnnounceRare) | `{ kind: "single"\|"batch", mutationId: string?, rarityId: string?, playerName: string?, count: number? }` (ham `AnnounceRare` payload'ı) | Bağlı — `RollController.luau` (announceRareEvent handler) |
 
+> **Çoklu-dinleyici / çapraz-alan not (MRNG-070):** `HookBus.connect` her hook ID için bir dinleyici LİSTESİ tutar (fan-out, her çağrı `pcall` ile izole) — mekanizma tasarım gereği aynı ID'ye birden fazla dinleyicinin bağlanmasına İZİN VERİR ve kategori sınırı ZORLAMAZ. Bu sayede `AudioController.luau`, ayrı bir `AUDIO_REVEAL_*` ID'si İCAT ETMEDEN, reveal sesi için `VFX_REVEAL_*` kancalarına ikinci bir (çapraz-alan) dinleyici olarak bağlanır — aynı `{mutationId, rarityId}` payload'ını tüketir. Bu, yeni ID eklemez/kaldırmaz/yeniden adlandırmaz, `CONTRACT_VERSION` değişmez; yalnız var olan bir fire noktasının birden fazla sunum tüketicisi tarafından paylaşılabildiğini belgeler.
+
 ### SFX (`AudioHooks`)
 
 | ID | Tetiklenme anı | Payload | Üretim durumu |

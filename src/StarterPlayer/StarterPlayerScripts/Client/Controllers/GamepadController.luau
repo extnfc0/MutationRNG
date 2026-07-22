@@ -32,6 +32,45 @@ local currentPanelName: string? = nil
 
 local rewireScheduled = false
 
+-- MRNG-072: "visible keyboard/gamepad focus states" — Roblox'un varsayılan SelectedObject
+-- vurgusu platforma göre tutarsız görünebilir; burada GuiService.SelectedObject her değiştiğinde
+-- ACCENT rengi bir UIStroke ekleyip/kaldıran EXPLICIT bir odak halkası eklenir (mevcut buton
+-- stiline dokunmadan, additive bir çocuk UIStroke olarak).
+local FOCUS_RING_COLOR = Color3.fromRGB(255, 221, 130)
+local currentFocusRing: UIStroke? = nil
+local currentFocusTarget: GuiObject? = nil
+
+local function clearFocusRing()
+	if currentFocusRing ~= nil then
+		currentFocusRing:Destroy()
+		currentFocusRing = nil
+	end
+	currentFocusTarget = nil
+end
+
+local function applyFocusRing(target: GuiObject?)
+	clearFocusRing()
+	if target == nil then
+		return
+	end
+	local ring = Instance.new("UIStroke")
+	ring.Name = "GamepadFocusRing"
+	ring.Color = FOCUS_RING_COLOR
+	ring.Thickness = 2.5
+	ring.Transparency = 0
+	ring.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	ring.Parent = target
+	currentFocusRing = ring
+	currentFocusTarget = target
+end
+
+GuiService:GetPropertyChangedSignal("SelectedObject"):Connect(function()
+	local selected = GuiService.SelectedObject
+	if selected ~= currentFocusTarget then
+		applyFocusRing(if selected ~= nil and selected:IsA("GuiObject") then selected :: GuiObject else nil)
+	end
+end)
+
 local function sortByLayoutOrder(rows: { Instance }): { Instance }
 	table.sort(rows, function(a, b)
 		return (a :: any).LayoutOrder < (b :: any).LayoutOrder
@@ -66,6 +105,7 @@ function GamepadController.init()
 	local indexButton = rightHud:WaitForChild("IndexButton") :: GuiButton
 	local potionsButton = rightHud:WaitForChild("PotionsButton") :: GuiButton
 	local upgradesQuickButton = rightHud:WaitForChild("UpgradesButton") :: GuiButton
+	local accessibilityButton = rollUi:WaitForChild("AccessibilityButton") :: GuiButton
 
 	local dailyUi = playerGui:WaitForChild("DailyPanelGui")
 	local dailyPanel = dailyUi:WaitForChild("DailyPanel")
@@ -77,7 +117,8 @@ function GamepadController.init()
 	------------------------------------------------------------------
 	local function rewireOuterChain()
 		rewireScheduled = false
-		local candidates: { GuiButton } = { backpackButton, rollButton, upgradeBottomButton, indexButton, potionsButton, upgradesQuickButton }
+		local candidates: { GuiButton } =
+			{ backpackButton, rollButton, upgradeBottomButton, indexButton, potionsButton, upgradesQuickButton, accessibilityButton }
 		outerChain = {}
 		for _, btn in candidates do
 			if btn.Visible then
@@ -229,7 +270,7 @@ function GamepadController.init()
 		end)
 	end
 
-	for _, btn in { backpackButton, rollButton, upgradeBottomButton, indexButton, potionsButton, upgradesQuickButton } do
+	for _, btn in { backpackButton, rollButton, upgradeBottomButton, indexButton, potionsButton, upgradesQuickButton, accessibilityButton } do
 		btn:GetPropertyChangedSignal("Visible"):Connect(scheduleOuterRewire)
 	end
 	dailyClaimButton:GetPropertyChangedSignal("Visible"):Connect(scheduleOuterRewire)

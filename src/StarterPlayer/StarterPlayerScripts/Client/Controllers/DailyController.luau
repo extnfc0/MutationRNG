@@ -34,16 +34,31 @@ local function buildPanel(playerGui: PlayerGui): Panel
 	screenGui.ResetOnSpawn = false
 	screenGui.Parent = playerGui
 
+	-- MRNG-065R2: kompakt kart stiline çevrildi (PANEL_BG/ACCENT_STROKE, LeaderboardPanel ile
+	-- TUTARLI), "büyük kalıcı duvar" yerine küçük/yarı-saydam bilgi kartı — RightHud sütunuyla
+	-- görsel yarışmayı azaltmak için (kullanıcı talimatı).
+	local PANEL_BG = Color3.fromRGB(34, 31, 28)
+	local ACCENT_STROKE = Color3.fromRGB(210, 170, 100)
+
 	local frame = Instance.new("Frame")
 	frame.Name = "DailyPanel"
-	frame.Size = UDim2.new(0, 240, 0, 126)
+	frame.Size = UDim2.new(0, 210, 0, 130)
 	-- MRNG-045: Roblox'un varsayılan mobil dokunmatik zıplama butonu sağ-alt köşede sabit
-	-- bir alan kaplar — panel buraya çakışmaması için yeterli boşlukla (y=-200) konumlandırıldı
+	-- bir alan kaplar — panel buraya çakışmaması için yeterli boşlukla (y=-212) konumlandırıldı
 	-- (masaüstünde de zararsız, yalnız biraz daha yukarıda).
-	frame.Position = UDim2.new(1, -256, 1, -200)
-	frame.BackgroundColor3 = Color3.fromRGB(24, 24, 24)
-	frame.BackgroundTransparency = 0.1
+	frame.Position = UDim2.new(1, -226, 1, -212)
+	frame.BackgroundColor3 = PANEL_BG
+	frame.BackgroundTransparency = 0.3
 	frame.Parent = screenGui
+
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 8)
+	corner.Parent = frame
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = ACCENT_STROKE
+	stroke.Thickness = 1
+	stroke.Transparency = 0.5
+	stroke.Parent = frame
 
 	local layout = Instance.new("UIListLayout")
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
@@ -60,24 +75,25 @@ local function buildPanel(playerGui: PlayerGui): Panel
 	local header = Instance.new("TextLabel")
 	header.Name = "Header"
 	header.LayoutOrder = 1
-	header.Size = UDim2.new(1, 0, 0, 18)
+	header.Size = UDim2.new(1, 0, 0, 16)
 	header.BackgroundTransparency = 1
 	header.Font = Enum.Font.SourceSansBold
-	header.TextSize = 14
-	header.TextColor3 = Color3.fromRGB(200, 200, 200)
+	header.TextSize = 13
+	header.TextColor3 = Color3.fromRGB(230, 220, 205)
 	header.TextXAlignment = Enum.TextXAlignment.Left
-	header.Text = "Günlük Görev"
+	header.Text = "📋 Günlük Görev"
 	header.Parent = frame
 
 	local objectiveLabel = Instance.new("TextLabel")
 	objectiveLabel.Name = "ObjectiveLabel"
 	objectiveLabel.LayoutOrder = 2
-	objectiveLabel.Size = UDim2.new(1, 0, 0, 20)
+	objectiveLabel.Size = UDim2.new(1, 0, 0, 18)
 	objectiveLabel.BackgroundTransparency = 1
 	objectiveLabel.Font = Enum.Font.SourceSans
-	objectiveLabel.TextSize = 16
+	objectiveLabel.TextSize = 14
 	objectiveLabel.TextColor3 = Color3.new(1, 1, 1)
 	objectiveLabel.TextXAlignment = Enum.TextXAlignment.Left
+	objectiveLabel.TextWrapped = true
 	objectiveLabel.Text = ""
 	objectiveLabel.Parent = frame
 
