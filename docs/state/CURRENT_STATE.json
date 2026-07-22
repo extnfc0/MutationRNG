@@ -55,7 +55,7 @@
     "MRNG-061/062 r3 kalici hale getirildi: Place1.rbxl (canonical, sha256 A4DAD277...63E0, 216205 bayt) + builds/Place1_v0_6_after_062_r3.rbxl (hash-dogrulanmis checkpoint, git-disi ikisi de) - cold-reopen ile bagimsiz dogrulandi. ONEMLI: builds/Place1_v0_6_after_062.rbxl (r1) VE _r2.rbxl artik ESKI/gecersiz icerik tasiyor, gelecekte referans alinmamali - guncel checkpoint HER ZAMAN dosya adindaki en yuksek '_rN' sufiksi. r3 ekran goruntusu paketi: D:/MutationRNG/builds/screenshots_v0_6_after_062_r3/ (13 dosya).",
     "OS-seviyeli ekran goruntusu script'i (scratchpad'de, repo disi) her capture'dan once foreground penceresinin PID+baslik eslestirmesini zorunlu kilar - bir kerelik yanlis-pencere yakalama olayindan (ilgisiz tarayici penceresi, hemen silindi, kullaniciya asla gosterilmedi) sonra eklendi. Gelecek turlarda ayni disiplin korunmali."
   ],
-  "lastVerifiedCommit": "PENDING - bu turda commit atilacak (src/EquipVisualConfig, CharacterVisualController, GamepadController, RollController, UIController degisiklikleri)",
+  "lastVerifiedCommit": "e82b87d",
   "nextAction": "DURULDU - kombine kapi 3/5 (MRNG-062R4+063R2+064R2+065+066+067) teslim edildi: checkpoint builds/Place1_v0_6_after_067.rbxl (sha256 0303F8C1...598A4C, soguk-acilista dogrulandi) + 18 ekran goruntusu D:/MutationRNG/builds/screenshots_v0_6_after_067/. Kullanicinin incelemesi/onayi VE 1 manuel ekran goruntusu (RightHud+BottomBar) bekleniyor. MRNG-068 bu onay olmadan BASLAMAZ.",
   "notebookLastSyncedAt": "2026-07-21"
 }
