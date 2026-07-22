@@ -288,6 +288,46 @@ odak-navigasyonu deseni) ile uyumlu tasarlanır — YENİ bir input sistemi İCA
 
 ---
 
+## 6a. Kullanıcı Referans-UI Netleştirmesi (doğrudan kullanıcı açıklaması)
+
+Önceki turda yüklenen referans görseller bu oturumda erişilebilir değildi (kullanıcı tarafça
+görülüyordu, ancak modele iletilmedi). Kullanıcı bunu doğrulayıp §6'yı yazılı bir açıklamayla
+netleştirdi. Bu bölüm o açıklamayı doğrudan kullanıcı talimatı olarak kayda geçirir; §6'nın
+üstüne YENİ bir tasarım katmanı EKLEMEZ, yalnızca §6'daki elemanların YAPISAL karakterini
+netleştirir.
+
+**Yapısal olarak benimsenecek özellikler** (referans arayüzlerden, yalnızca strüktürel ilham):
+- Sol tarafta büyük, kolay okunur sayaç grupları (§6 "Sol taraf" — mevcut Shards/Luck/RollSpeed/
+  Storage verisiyle aynı, yalnız büyük/okunur biçimde).
+- Sağda dikey hızlı-erişim menüsü (§6 "Sağ taraf" ile birebir örtüşüyor).
+- Altta-ortada büyük, birincil-döngü butonları (§6 "Alt orta" ile birebir örtüşüyor).
+- Kalın kontur/outline tipografi ve okunaklı ikonografi.
+- Mobil-öncelikli dokunma hedefleri (§6'daki ≥44px kuralıyla tutarlı, ayrıca pekiştiriliyor).
+- Panel arka planlarının dünyadan görsel olarak net ayrışması (kontrast/çerçeve/gölge).
+- Büyük panel açıkken isteğe bağlı arka plan bulanıklaştırması (world blur) — yeni bir sistem
+  değil, mevcut panel-açma akışına eklenecek bir görsel geçiş.
+- Görsel envanter/index ızgaraları (§6 Backpack/Collection Index ızgara düzeniyle örtüşüyor).
+- Genel "güçlü, ticari Roblox-simulator netliği" hissi — okunabilirlik ve anlık anlaşılırlık
+  önceliği.
+
+**Kopyalanmayacaklar (açık kullanıcı kısıtı):** referans arayüzlerin tam ikonları, evcil
+hayvan/karakter varlıkları, renk paleti, marka/logo öğeleri, tipografi tedavisi (yazı tipi
+ailesi/ağırlığı), buton şekilleri, piksel-piksel yerleşimler. Hiçbiri asset, kod veya doğrudan
+görsel referans olarak içe aktarılmaz.
+
+**Mutation RNG kimliğine çeviri zorunluluğu:** yukarıdaki yapısal özellikler yalnızca MRNG-060
+Art Direction Bible'ın onaylı diliyle uygulanabilir — faceted/kesik-köşe (chamfered) çerçeveler,
+kristal-kesim ikon kapları, kanonik rarity-renk vurguları (`RarityConfig`), Specimen Ring, Facet
+Seam, Catalogue Mark, ölçülü müze/galeri-kabini sunumu (§18 müze/lab sınır tablosu). Herhangi bir
+panel bu dilin dışına çıkarsa (örn. jenerik yuvarlak-köşe kart, marka-nötr ikon seti) §21
+anti-generic kurallarını ihlal eder ve reddedilir.
+
+**Kapsam notu:** bu netleştirme §6'yı DEĞİŞTİRMEZ, yalnız onun yorumunu bağlar. Hiçbir yeni
+gameplay, remote, schema veya ekonomi öğesi eklemez; implementasyon bu belgenin onayından önce
+başlamaz.
+
+---
+
 ## 7. Upgrade Sistemi Tasarım Taslağı (implementasyon DEĞİL)
 
 **Mevcut durum (önemli):** Luck/RollSpeed/Storage ZATEN VAR (`EconomyConfig.UPGRADES`,
