@@ -13,6 +13,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 
 local MutationCatalog = require(ReplicatedStorage.Shared.MutationCatalog)
 local RarityConfig = require(ReplicatedStorage.Shared.RarityConfig)
@@ -80,6 +81,19 @@ local function newPiece(
 	weld.Part0 = bodyPart
 	weld.Part1 = part
 	weld.Parent = part
+
+	-- MRNG-068: equip anı görsel geri bildirimi - kısık/restrained bir "materyalleşme" tweeni
+	-- (küçükten tam boyuta, saydamdan hedef saydamlığa). Bounce/elastic YOK (kullanıcı talimatı:
+	-- "childish simulator-style animation" yasak) - yalnız Quad-Out, tek yönlü, ~0.22s.
+	local targetSize = part.Size
+	local targetTransparency = part.Transparency
+	part.Size = targetSize * 0.05
+	part.Transparency = 1
+	TweenService:Create(
+		part,
+		TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+		{ Size = targetSize, Transparency = targetTransparency }
+	):Play()
 end
 
 local function newFacet(character: Model, bodyPart: BasePart, name: string, size: Vector3, transparency: number, color: Color3, cframe: CFrame)

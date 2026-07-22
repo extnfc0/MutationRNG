@@ -129,7 +129,7 @@ function RollController.init()
 			if entry ~= nil and tier ~= nil then
 				-- MRNG-066: roll SONUCU artık kalıcı panel metni değil, KASITLI eylemden sonra
 				-- görünen ayrı bir reveal overlay'de gösterilir (§5 roll-entry UX).
-				UIController.showReveal(handles, entry.displayName, `{tier.displayName}!`, tier.color)
+				UIController.showReveal(handles, entry.displayName, `{tier.displayName}!`, tier.color, tier.rank)
 				-- MRNG-053: 0.6 sunum kancaları (hook contract freeze) — 0.5'te dinleyicisi yok,
 				-- yalnız tetikleme noktası dondurulur.
 				HookBus.fire(`VFX_REVEAL_{payload.rarityId}`, { mutationId = payload.mutationId, rarityId = payload.rarityId })

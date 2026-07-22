@@ -15,6 +15,14 @@ local RarityConfig = require(ReplicatedStorage.Shared.RarityConfig)
 local MutationCatalog = require(ReplicatedStorage.Shared.MutationCatalog)
 local RNGShared = require(ReplicatedStorage.Shared.RNGShared)
 local EconomyConfig = require(ReplicatedStorage.Shared.EconomyConfig)
+local Sfx = require(script.Parent.Parent.Sfx)
+
+-- MRNG-070: HOOK'A BAĞLI OLMAYAN saf-UI olayları (panel aç/kapa, roll-button basma, kilitli
+-- toast) — UI_* hook kategorisi yalnız FTUE highlight içerir, yeni hook icat edilmez (bkz.
+-- AudioController üst yorumu). Bu yüzden bu üç ses burada DOĞRUDAN çalınır.
+local SFX_CLICK = "rbxassetid://88442833509532"
+local SFX_PANEL_OPEN = "rbxassetid://100832247919675"
+local SFX_LOCKED = "rbxassetid://83600603085349"
 
 local UIController = {}
 
@@ -209,6 +217,11 @@ local function makePanelBase(screenGui: ScreenGui, name: string, title: string):
 	panel.ZIndex = 10
 	panel.Parent = screenGui
 	applyFrameStyle(panel, 10, 0.2)
+
+	-- MRNG-068: panel aç/kapa tweeni bu UIScale üzerinden (openPanel/closeAllPanels'de kullanılır).
+	local scale = Instance.new("UIScale")
+	scale.Scale = 1
+	scale.Parent = panel
 
 	local header = Instance.new("TextLabel")
 	header.Name = "Header"
@@ -450,6 +463,11 @@ function UIController.build(
 	revealOverlay.Parent = screenGui
 	applyFrameStyle(revealOverlay, 10, 0.1)
 
+	-- MRNG-068: reveal overlay giriş/çıkış tweeni bu UIScale üzerinden.
+	local revealScale = Instance.new("UIScale")
+	revealScale.Scale = 1
+	revealScale.Parent = revealOverlay
+
 	local revealTitle = Instance.new("TextLabel")
 	revealTitle.Name = "Title"
 	revealTitle.Size = UDim2.new(1, -24, 0, 50)
@@ -620,12 +638,43 @@ function UIController.build(
 		tween:Play()
 	end
 
+	-- MRNG-068: panel aç/kapa artık ani Visible-toggle DEĞİL, kısık bir scale+fade tween
+	-- (bounce/elastic YOK - kullanıcı talimatı, yalnız Quad tek-yönlü).
+	local function animatePanelIn(panel: Frame)
+		local scale = panel:FindFirstChildOfClass("UIScale") :: UIScale
+		panel.Visible = true
+		scale.Scale = 0.88
+		panel.BackgroundTransparency = 1
+		TweenService:Create(scale, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+		TweenService:Create(panel, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = PANEL_BG_TRANSPARENCY }):Play()
+	end
+
+	local function animatePanelOut(panel: Frame)
+		local scale = panel:FindFirstChildOfClass("UIScale") :: UIScale
+		TweenService:Create(scale, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale = 0.92 }):Play()
+		local fade = TweenService:Create(panel, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { BackgroundTransparency = 1 })
+		fade:Play()
+		fade.Completed:Connect(function(state: Enum.PlaybackState)
+			if state == Enum.PlaybackState.Completed then
+				panel.Visible = false
+				scale.Scale = 1
+				panel.BackgroundTransparency = PANEL_BG_TRANSPARENCY
+			end
+		end)
+	end
+
 	local function closeAllPanels()
+		local wasOpen = currentOpenPanel ~= nil
 		for _, panel in panels do
-			panel.Visible = false
+			if panel.Visible then
+				animatePanelOut(panel)
+			end
 		end
 		currentOpenPanel = nil
 		setBlur(0)
+		if wasOpen then
+			Sfx.play(SFX_PANEL_OPEN, 0.18, 0.85)
+		end
 	end
 
 	local function openPanel(name: string)
@@ -639,9 +688,10 @@ function UIController.build(
 		closeAllPanels()
 		local panel = panels[name]
 		if panel ~= nil then
-			panel.Visible = true
+			animatePanelIn(panel)
 			currentOpenPanel = name
 			setBlur(14)
+			Sfx.play(SFX_PANEL_OPEN, 0.3, 1.1)
 		end
 	end
 
@@ -667,12 +717,24 @@ function UIController.build(
 	local function showLockedToast(message: string)
 		lockedToast.Text = "🔒 " .. message
 		lockedToast.Visible = true
+		Sfx.play(SFX_LOCKED, 0.3)
 		task.delay(2.5, function()
 			if lockedToast.Text == "🔒 " .. message then
 				lockedToast.Visible = false
 			end
 		end)
 	end
+
+	-- MRNG-068: roll butonu basma geri bildirimi - kısa bir renk-koyulaşma round-trip (Size
+	-- DEĞİL, çünkü BottomBar UIListLayout içinde - Size tweeni komşu butonları kaydırırdı).
+	-- MouseButton1Click kullanılır (Down/Up DEĞİL) - GamepadController'ın belgelediği gibi
+	-- gamepad ButtonA/dokunmatik hepsi Click'i tetikler, cihaz-bağımsız garanti.
+	local rollButtonBaseColor = rollButton.BackgroundColor3
+	rollButton.MouseButton1Click:Connect(function()
+		rollButton.BackgroundColor3 = rollButtonBaseColor:Lerp(Color3.new(0, 0, 0), 0.22)
+		TweenService:Create(rollButton, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundColor3 = rollButtonBaseColor }):Play()
+		Sfx.play(SFX_CLICK, 0.3, 0.9)
+	end)
 	shopButton.MouseButton1Click:Connect(function()
 		showLockedToast("Shop 0.7'de geliyor.")
 	end)
@@ -681,10 +743,6 @@ function UIController.build(
 	end)
 	potionsButton.MouseButton1Click:Connect(function()
 		openPanel("Potions") -- kilitli AMA bilgilendirici bir önizleme paneli göstermesi istendi
-	end)
-
-	revealContinueButton.MouseButton1Click:Connect(function()
-		revealOverlay.Visible = false
 	end)
 
 	local handles: Handles = {
@@ -718,6 +776,10 @@ function UIController.build(
 	handlesAny._rollSpeedChip = rollSpeedChip
 	handlesAny._storageChip = storageChip
 
+	revealContinueButton.MouseButton1Click:Connect(function()
+		UIController.hideReveal(handles)
+	end)
+
 	UIController.setOdds(handles, 0)
 	return handles
 end
@@ -726,18 +788,50 @@ end
 -- Reveal: yalnız kasıtlı roll eyleminden SONRA çağrılır (RollController). Panel açıksa
 -- otomatik kapatılır (overlap önleme) — reveal her zaman ÖNCELİKLİDİR.
 ----------------------------------------------------------------------
-function UIController.showReveal(handles: Handles, title: string, subtitle: string, color: Color3)
+-- MRNG-068: reveal artık ani Visible=true DEĞİL, rank'a göre ölçeklenen bir giriş tweeni
+-- (Common=hızlı/kısık ~0.2s, Legendary=daha belirgin ~0.36s - "fast and restrained" / "longer
+-- and more dramatic ama frustrating DEĞİL" kullanıcı talimatı). rank verilmezse Common varsayılır.
+function UIController.showReveal(handles: Handles, title: string, subtitle: string, color: Color3, rank: number?)
+	local r = math.clamp(rank or 1, 1, 5)
 	for _, panel in handles.panels do
 		panel.Visible = false
 	end
+	local overlay = handles.revealOverlay
+	local scale = overlay:FindFirstChildOfClass("UIScale") :: UIScale
 	handles.blurEffect.Size = 10
 	handles.revealTitle.Text = title
 	handles.revealTitle.TextColor3 = color
 	handles.revealSubtitle.Text = subtitle
-	handles.revealOverlay.Visible = true
-	task.delay(4, function()
+	overlay.Visible = true
+	overlay.BackgroundTransparency = 1
+	scale.Scale = 0.82
+
+	local inDuration = 0.16 + 0.04 * r
+	TweenService:Create(scale, TweenInfo.new(inDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	TweenService:Create(overlay, TweenInfo.new(inDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = 0.08 }):Play()
+
+	local autoDismiss = 3.2 + 0.3 * r -- Common ~3.5s .. Legendary ~4.7s
+	task.delay(autoDismiss, function()
 		if handles.revealTitle.Text == title then
-			handles.revealOverlay.Visible = false
+			UIController.hideReveal(handles)
+		end
+	end)
+end
+
+-- MRNG-068: reveal çıkış tweeni - "Devam" butonu VEYA otomatik dismiss ile aynı yoldan geçer.
+function UIController.hideReveal(handles: Handles)
+	local overlay = handles.revealOverlay
+	if not overlay.Visible then
+		return
+	end
+	local scale = overlay:FindFirstChildOfClass("UIScale") :: UIScale
+	TweenService:Create(scale, TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale = 0.86 }):Play()
+	local fade = TweenService:Create(overlay, TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { BackgroundTransparency = 1 })
+	fade:Play()
+	fade.Completed:Connect(function(state: Enum.PlaybackState)
+		if state == Enum.PlaybackState.Completed then
+			overlay.Visible = false
+			scale.Scale = 1
 			handles.blurEffect.Size = 0
 		end
 	end)
