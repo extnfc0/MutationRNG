@@ -1,9 +1,23 @@
 # 17. 0.7 Master Plan — Corridor Progression, Zone Unlocks, Upgrades, Potions
 
-Statü: PLANLAMA. Bu belge implementasyon YETKİSİ VERMEZ — yalnız Faz B tasarım detaylandırmasının
-çıktısıdır (`docs/planning/16_0_7_PROGRESSION_EXPANSION_PROPOSAL.md` Faz B). Hiçbir `src/` dosyası,
-`Place1.rbxl`, şema, ekonomi değeri, remote veya hook bu belgeyle DEĞİŞTİRİLMEDİ. MRNG-075
-implementasyonu bu belgenin kullanıcı onayından SONRA başlar.
+Statü: **KULLANICI ONAYI ALINDI (2026-08-01, ŞARTLI)** — MRNG-075-079 paketi (docs/planning/
+17-22) aşağıdaki şartlarla onaylandı, detaylar ilgili belgelerde:
+- **MRNG-075:** onay (koşulsuz).
+- **MRNG-076** (`22`): Seçenek B onaylı + kilitli-zone geri bildirim şablonu BAĞLAYICI (§6a) —
+  sessiz fayda-bloklaması YASAK.
+- **MRNG-077** (`18`): formül yapısı+additive-cap onaylı; **100 roll/TOTAL_HARD_CAP=0.55/
+  ZONE_CAP=0.12/Shard Gain cap=0.45 GEÇİCİ** — MRNG-080 motor-içi doğrulaması olmadan
+  kesinleşmez; §13a'ya cap'e-ulaşma-süresi hesabı eklendi.
+- **MRNG-078** (`19`): Seçenek A onaylı + downgrade'de 4 yeni alanın SİLİNMEMESİ ŞARTI + yeni
+  roll-forward fixture senaryosu (§5 madde 7).
+- **MRNG-079** (`20`): 3 yeni RemoteEvent onaylı; PotionActivate rate limit **5/10sn→2/10sn**
+  DEĞİŞTİRİLDİ; ZoneUnlockClaimRequest/PotionActivateRequest için idempotency ŞARTI eklendi.
+
+Bu belge implementasyon YETKİSİ VERMEZ — yalnız Faz B tasarım detaylandırmasının çıktısıdır
+(`docs/planning/16_0_7_PROGRESSION_EXPANSION_PROPOSAL.md` Faz B). Hiçbir `src/` dosyası,
+`Place1.rbxl`, şema, ekonomi değeri, remote veya hook bu belgeyle DEĞİŞTİRİLMEDİ. MRNG-080
+implementasyonu bu onayla başlayabilir (kullanıcı ayrıca "MRNG-080'e geçmeye hazır" bildirimini
+bekliyor — kendiliğinden başlanmaz).
 
 Kaynak: bu plan tamamen gerçek koddan türetildi (dosya/satır referanslarıyla) — icat edilmiş
 varsayım yok. Okunan dosyalar: `16_0_7_PROGRESSION_EXPANSION_PROPOSAL.md`, `CURRENT_STATE.json`,
@@ -102,7 +116,9 @@ MRNG-075 ile MRNG-089 arası tamamen boş. Kullanıcının önerdiği numaraland
   rezerve), `Config.luau` (ROLL_COOLDOWN_SECONDS=2). **Gizli bağımlılık bulunmadı** — mimari
   bulgular (yukarıdaki liste) bu okumalarla BİREBİR teyit edildi, MRNG-076-089'u geçersiz kılacak
   hiçbir çelişki YOK. MRNG-076 (§22), MRNG-077 (§18 §9-15), MRNG-078 (§19), MRNG-079 (§20)
-  tamamlandı — bu belgeler artık kullanıcı incelemesi/onayı bekliyor (final rapor, görev sonu).
+  tamamlandı. **DURUM GÜNCELLEMESİ (2026-08-01): kullanıcı onayı ALINDI — ŞARTLI (üstteki Statü
+  bölümüne bkz.).** MRNG-080 bu onayla başlayabilir; otomatik başlatılmadı, kullanıcının ayrı
+  "hazırım" bildirimi bekleniyor.
 - **Kapsam dışı:** Hiçbir kod/world/schema değişikliği.
 
 #### MRNG-076 — Corridor World and Zone Sequence Specification
@@ -182,7 +198,12 @@ MRNG-075 ile MRNG-089 arası tamamen boş. Kullanıcının önerdiği numaraland
   deseniyle tutarlı).
 - **Kabul kriteri (proposal §8a'dan, BAĞLAYICI):** gerçekçi v2→v3 fixture, zaten-v3 profil,
   idempotent ikinci çalıştırma, bozuk/eksik opsiyonel alan, envanter/koleksiyon/Shards/upgrade/
-  pity/daily/receipts/timestamp'lerin KORUNMASI, rollback dokümantasyonu.
+  pity/daily/receipts/timestamp'lerin KORUNMASI, rollback dokümantasyonu. **EK ŞARTLAR
+  (2026-08-01 onayından):** (1) downgrade→upgrade roll-forward fixture'ı da PASS etmeli
+  (`19_0_7_SCHEMA_V3_SPEC.md` §5 madde 7 — 4 yeni alan downgrade'de silinmemeli); (2)
+  `18_0_7_ECONOMY_REVIEW_SPEC.md`'deki GEÇİCİ sabitler (100 roll, `TOTAL_HARD_CAP=0.55`,
+  `ZONE_CAP=0.12`, Shard Gain `cap=0.45` vb.) gerçek Studio/RNGEngine ile yeniden hesaplanıp
+  Node-mirror sonuçlarıyla eşleştiği kanıtlanmadan `EconomyConfig.luau`'ya YAZILAMAZ.
 - **Otomatik test:** Fixture test paketi (MRNG-050/051'in v1→v2 testleriyle AYNI disiplin).
 - **Manuel test:** Gerçek profil ile Studio'da migration çalıştırma + DataService quarantine
   davranışı doğrulaması (schemaVersion>CURRENT senaryosu dahil).

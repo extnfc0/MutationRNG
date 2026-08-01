@@ -1,6 +1,7 @@
 # 22. 0.7 Corridor World and Zone Sequence Specification (MRNG-076)
 
-Statü: PLANLAMA. Bu belge yalnız TASARIM üretir — gerçek geometri/ışık üretimi (world-builder/
+Statü: KULLANICI ONAYI ALINDI (2026-08-01, şartlı — Seçenek B + §6a kilitli-zone geri bildirim
+şablonu BAĞLAYICI). Bu belge yalnız TASARIM üretir — gerçek geometri/ışık üretimi (world-builder/
 lighting-director çağrısı) MRNG-083'e kadar YAPILMAZ. `Place1.rbxl` bu belgeyle DEĞİŞMEDİ.
 
 Kaynak: `ZoneConfig.luau` (mevcut 2 zone: `default`, `ember_grove`), `ZoneService.luau`
@@ -49,13 +50,17 @@ tek-önceki-zone tespit modeliyle (XZ-kutu, birbirini dışlayan bölgeler) doğ
   (yeni hook İCAT EDİLMEDEN — mevcut `ZONE_ENTER_TRANSITION`/`ZONE_EXIT_TRANSITION` rezerve
   ID'leri MRNG-079 §5'te zaten bu amaç için işaretli) + HUD'da kilitli-ikondan açık-ikona geçiş
   (mevcut kilitli-buton görsel dili, MRNG-072 kontrast disiplinini takip eder).
-- **Fiziksel giriş kısıtlaması:** kilitliyken Ember Grove'a fiziksel giriş ya (a) görünmez bir
-  duvar/ışık-bariyeriyle ENGELLENİR ya da (b) girilse bile `ZoneService.getPlayerZone` zone'u
-  doğru rapor etse dahi `RNGEngine.roll`'un zone-luck teriminin uygulanması `unlockedZones`
-  kontrolüne BAĞLI kılınır (server-authoritative "girilse bile fayda YOK" — MRNG-081/082
-  kesişimi). **Önerilen: (b)** — (a) fiziksel bariyer world-builder işi gerektirir ve oyuncuyu
-  dünyayı keşfetmekten mahrum bırakır; (b) zaten server-authoritative doğrulamayla tutarlı ve
-  ek geometri gerektirmez.
+- **Fiziksel giriş kısıtlaması — ONAYLANDI (kullanıcı kararı, 2026-08-01): Seçenek (b).**
+  Kilitliyken Ember Grove'a fiziksel giriş ENGELLENMEZ — oyuncu bölgeye girebilir,
+  `ZoneService.getPlayerZone` zone'u doğru rapor eder, ama `RNGEngine.roll`'un zone-luck
+  teriminin uygulanması `unlockedZones` kontrolüne BAĞLI kılınır (server-authoritative "girilse
+  bile fayda YOK" — MRNG-081/082 kesişimi). Seçenek (a) (görünmez duvar/ışık-bariyeri)
+  REDDEDİLDİ — dünyayı keşfetmekten mahrum bırakır ve ek world-builder işi gerektirir.
+  - **BAĞLAYICI ŞART (kullanıcı kararı, 2026-08-01): sessiz fayda-bloklaması KABUL EDİLMİYOR.**
+    Kilitli bir zonda roll denemesi (veya zone içinde bulunma durumu) HER ZAMAN açıkça
+    sinyallenmelidir — oyuncu "neden odds değişmedi" diye merak edip sessizce yanıltılmamalı.
+    Bkz. §6a aşağıda: bu şart hem MRNG-081 (server mantığı) hem MRNG-087 (UI wiring) için
+    bağlayıcı kabul kriteridir.
 
 ## 4. Portal/geçiş noktası yerleşimi
 
@@ -98,6 +103,33 @@ yalnız EKLEME (proposal §1 "NE DOKUNULMADAN KALIYOR" ilkesi).
   desenine PARALEL ama "artık açıldı" yönünde) — sürükleyici bir cutscene İCAT EDİLMEZ (0.7
   kapsamı dışı, gereksiz karmaşıklık).
 
+## 6a. Kilitli-zone geri bildirim ŞABLONU (BAĞLAYICI — kullanıcı kararı, 2026-08-01)
+
+Seçenek (b)'nin (§3) gerektirdiği zorunlu karşı-önlem: fiziksel giriş serbest ama RNG faydası
+server-side bloklu olduğu için, oyuncunun bunu SESSİZCE fark edememesi riski var — bu KABUL
+EDİLMİYOR. Aşağıdaki geri bildirim deseni bu 0.7 turunda yalnız Ember Grove için tanımlı, ama
+**gelecek tüm zone'lar için de şablon olarak bağlayıcıdır** (proposal'ın "her yeni zone aynı
+deseni takip eder" ilkesiyle tutarlı, §7).
+
+- **Ne zaman gösterilir:** (1) oyuncu kilitli bir zone'un fiziksel sınırları içindeyken HUD'da
+  sürekli bir kilit-durumu göstergesi görünür (yalnız zone'a girince değil, kilitli kaldığı
+  SÜRECE — geçici bir toast YETERSİZ); (2) oyuncu kilitliyken bir roll denemesinde bulunursa
+  (`RollRequest` çağrısı, herhangi bir zone'da geçerli — bu genel roll akışını DEĞİŞTİRMEZ,
+  yalnız sonucun zone-luck teriminin 0 olduğu bilgisini ayrıca yüzeye çıkarır).
+- **Format (BAĞLAYICI metin şablonu):** `"Bu zone kilitli · {eşikBileşeni} {eşikDeğeri} gerekli
+  (şu an {mevcutDeğer})"` — Ember Grove için somut örnek: `"Bu zone kilitli · 100 roll gerekli
+  (şu an 37)"`. `{mevcutDeğer}` server-authoritative ilerleme sayacından (MRNG-081'in okuduğu
+  gerçek roll sayısı) gelir, client tahmini DEĞİLDİR.
+- **Nerede:** HUD'daki zone-seçici/Teleport girişinin kilitli-ikonu (§6) bu bilgiyi barındırır
+  (hover/tap ile detay) + kilitli zone'un fiziksel sınırları içindeyken ekranın üst-orta
+  şeridinde kısa bir kalıcı-ama-göze batmayan gösterge (proposal §6 "yalnız aktif olan bilgi
+  gösterilir" ilkesiyle tutarlı — yalnız oyuncu fiilen kilitli bir zone'daysa görünür).
+- **Kabul kriteri:** hiçbir senaryoda oyuncu kilitli bir zone'da "neden odds/luck değişmedi"
+  sorusuna sessiz kalınarak bırakılamaz — bu, MRNG-081 (server: ilerleme sayacının client'a
+  okunabilir kılınması, bkz. `20_0_7_SECURITY_AND_REMOTE_SPEC.md` §2 `ZoneUnlockStatusRequest`
+  kararı — mevcut `GetProfileState`/`StateSync` genişlemesi) ve MRNG-087'nin (UI: yukarıdaki
+  format+konum) İKİSİNİN de kabul kriterine eklenir.
+
 ## 7. Mevcut zone'ların değeri (rotunda + Ember Grove'un "eskimemesi")
 
 Proposal §"Earlier zones retain exclusive mutation pools" kararı: `ZoneConfig.ember_grove.
@@ -128,5 +160,9 @@ oluşturulmadı.**
 - [x] Portal/köprü yerleşimi (mevcut ZoneBridge korunuyor) doğrulandı.
 - [x] Hareket mesafesi/backtracking/teleport davranışı tanımlandı.
 - [x] Pure-geometry vs. gameplay-service sorumluluk tablosu net.
-- [ ] Kullanıcı bu belgeyi + art-director/world-builder feasibility yorumunu (salt-okunur,
-      ÜRETİM YOK) onaylar.
+- [x] Fiziksel giriş kısıtlaması — **Seçenek (b) ONAYLANDI** (kullanıcı kararı, 2026-08-01).
+- [x] Kilitli-zone geri bildirim şablonu (§6a) tanımlandı ve BAĞLAYICI kılındı — sessiz
+      fayda-bloklaması YASAK, MRNG-081+087 kabul kriterine eklendi.
+- [x] Kullanıcı bu belgeyi (yukarıdaki şartlarla) onayladı (2026-08-01) — art-director/
+      world-builder feasibility yorumu (salt-okunur, ÜRETİM YOK) hâlâ MRNG-083 öncesi ayrıca
+      alınabilir, bu onayı BLOKE ETMEZ.

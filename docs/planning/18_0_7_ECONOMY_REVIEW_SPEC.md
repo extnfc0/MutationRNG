@@ -1,13 +1,17 @@
 # 18. 0.7 Economy Simulation and Balance Gate Spec (MRNG-077)
 
-Statü: SİMÜLASYON TAMAMLANDI (2026-07-22) — aday sayılar üretildi, bkz. §9-13. **Bu belge hâlâ
-`EconomyConfig.luau`'yu DEĞİŞTİRMEZ** — aşağıdaki sayılar MRNG-080+ implementasyonu için ÖNERİ,
-kullanıcı balance-bandı onayı MRNG-078/079 ile birlikte gerekir. Simülasyon RNGEngine/LuckMath/
-EconomyConfig formüllerinin birebir mirror'ı ile (Node, deterministik/kapalı-form — RNG gerekmez,
-ağırlıklar kapalı-form hesaplanabilir) çalıştırıldı; Roblox Studio bu oturumda bağlı DEĞİLDİ
-(`list_roblox_studios` → inactive) — bu nedenle §9-13 **motor-dışı sayısal doğrulama** olarak
-işaretli. MRNG-080 öncesi `tools/economy_sim.luau` deseniyle GERÇEK Studio/RNGEngine çalıştırması
-önerilir (kanıt kuralı R-12 gereği, bu belge o farkı gizlemez).
+Statü: FORMÜL YAPISI + ADDITIVE-CAP TERCİHİ ONAYLANDI (kullanıcı kararı, 2026-08-01). **Aşağıdaki
+somut sabitler (100 roll eşiği, `TOTAL_HARD_CAP=0.55`, `ZONE_CAP=0.12`/`ZONE_K=1.2`,
+`POTION_BASE/CAP/K`, Shard Gain `cap=0.45`) GEÇİCİ olarak işaretlidir — MRNG-080'de gerçek
+Studio/RNGEngine üzerinde motor-içi doğrulama yapılmadan KESİNLEŞMİŞ SAYILMAZ.** Bu belge hâlâ
+`EconomyConfig.luau`'yu DEĞİŞTİRMEZ. Simülasyon RNGEngine/LuckMath/EconomyConfig formüllerinin
+birebir mirror'ı ile (Node, deterministik/kapalı-form — RNG gerekmez, ağırlıklar kapalı-form
+hesaplanabilir) çalıştırıldı; Roblox Studio bu oturumda bağlı DEĞİLDİ (`list_roblox_studios` →
+inactive) — bu nedenle §9-13 **motor-dışı sayısal doğrulama** olarak işaretli. **MRNG-080'in
+kabul kriterine bağlayıcı bir madde olarak eklendi: bu sabitler gerçek Studio/RNGEngine ile
+yeniden hesaplanıp bu belgedeki Node-mirror sonuçlarıyla eşleştiği KANITLANMADAN
+`EconomyConfig.luau`/yeni shared modüle YAZILAMAZ** (kanıt kuralı R-12 gereği, bu belge o farkı
+gizlemez).
 
 ## 1. Neden yeni bir formül gerekiyor (mimari düzeltme)
 
@@ -137,16 +141,23 @@ ekonomisi eğrisi (enflasyon kontrolü), zone-unlock süresi tahmini (sürtünme
 
 ## 8. Kabul kriteri (MRNG-077'nin kapanışı için)
 
-- [ ] `effectiveBonus` formülü seçildi + katsayılar kalibre edildi (bu belgeye eklendi).
-- [ ] Zone kilit eşiği (Ember Grove) TEK bileşenli, kesin sayı belirlendi.
+- [x] `effectiveBonus` formül YAPISI (logaritmik azalan-getiri + additive + hard-cap) ONAYLANDI
+      (kullanıcı kararı, 2026-08-01) — **katsayılar GEÇİCİ**, MRNG-080'de motor-içi doğrulama
+      bekliyor.
+- [x] Zone kilit eşiği (Ember Grove) TEK bileşenli MODEL onaylandı; **100 sayısı GEÇİCİ**.
 - [x] Auto-Roll Eligibility / Zone Progression Support kararı verildi — **ERTELENDİ (0.8+)**.
-- [ ] Kalan 3 track (Shard Gain, Potion Duration, Potion Strength) için GÜVENLİ/ERTELENDİ/YASAK
-      kararı verildi.
+- [x] Kalan 3 track (Shard Gain, Potion Duration, Potion Strength) için GÜVENLİ/ERTELENDİ/YASAK
+      kararı verildi (§5) — Shard Gain GÜVENLİ (additive+cap disiplinli), sayısal değerler GEÇİCİ.
 - [x] Potion tipi kapsamı netleşti — **Luck/RollSpeed/ShardGain onaylı; Discovery Potion ve
       zone-özel potion'lar ERTELENDİ.**
-- [ ] Onaylı 3 potion tipinin değer aralıkları kalibre edildi.
+- [x] Onaylı 3 potion tipinin değer aralıkları kalibre edildi — **GEÇİCİ**, MRNG-080/084'te
+      motor-içi doğrulama bekliyor.
 - [x] "En kötü senaryo" stres testi PASS (enflasyon makul bantta — bkz. §11).
-- [ ] Kullanıcı balance-bandı ONAYI alındı.
+- [x] TOTAL_HARD_CAP=0.55'e ulaşma süresi soruldu + kısmen cevaplandı (§13a, gerçek
+      `EconomyConfig.luau` maliyet eğrisiyle) — potion-bağımlı kısım MRNG-084'ün Potion Strength
+      maliyet eğrisini bekliyor.
+- [x] Kullanıcı balance-bandı ONAYI alındı (2026-08-01, ŞARTLI — bkz. yukarıdaki GEÇİCİ
+      işaretleri, kesinleşme MRNG-080 motor-içi doğrulamasına bağlı).
 
 ---
 
@@ -164,18 +175,21 @@ effectiveBonus(rank, luckLevel, zoneUnlockedCount, potionActive, potionStrengthL
     )
 ```
 
-**Zone terimi (aday):** `zoneBonusTerm(n) = ZONE_CAP * (1 - 1/(1 + ZONE_K * n))`, `n` = açık
-zone sayısı (default hariç). Aday katsayılar: `ZONE_CAP = 0.12`, `ZONE_K = 1.2`.
+**Zone terimi (aday, GEÇİCİ — MRNG-080 motor-içi doğrulaması bekliyor):**
+`zoneBonusTerm(n) = ZONE_CAP * (1 - 1/(1 + ZONE_K * n))`, `n` = açık zone sayısı (default hariç).
+Aday katsayılar: `ZONE_CAP = 0.12`, `ZONE_K = 1.2`.
 
-**Luck Potion terimi (aday):** `potionBonusTerm = POTION_BASE + (POTION_CAP - POTION_BASE) *
-(1 - 1/(1 + POTION_K * potionStrengthLevel))` — Potion Strength upgrade seviyesi 0 iken bile
-`POTION_BASE` uygulanır (potion'un kendisi bir taban etkiye sahip olmalı, yoksa Potion Strength
-Lv.0'da potion "hissedilmez" olur). Aday katsayılar: `POTION_BASE = 0.04`, `POTION_CAP = 0.10`
-(Potion Strength maxLevel=10'da ulaşılan tavan), `POTION_K = 0.35`.
+**Luck Potion terimi (aday, GEÇİCİ):** `potionBonusTerm = POTION_BASE + (POTION_CAP -
+POTION_BASE) * (1 - 1/(1 + POTION_K * potionStrengthLevel))` — Potion Strength upgrade seviyesi
+0 iken bile `POTION_BASE` uygulanır (potion'un kendisi bir taban etkiye sahip olmalı, yoksa
+Potion Strength Lv.0'da potion "hissedilmez" olur). Aday katsayılar: `POTION_BASE = 0.04`,
+`POTION_CAP = 0.10` (Potion Strength maxLevel=10'da ulaşılan tavan), `POTION_K = 0.35`.
 
-**Hard cap (bağlayıcı — proposal §4):** `TOTAL_HARD_CAP = 0.55` — luck+zone+potion toplamı bu
-değeri AŞARSA kesilir (clamp), katsayılar ne olursa olsun. Bu, gelecekte tek tek katsayılar
-ayarlansa bile toplam etkiyi sabit bir tavanda tutan İKİNCİ bir güvenlik katmanı.
+**Hard cap (formül yapısı BAĞLAYICI — proposal §4; sayısal değer GEÇİCİ):**
+`TOTAL_HARD_CAP = 0.55` — luck+zone+potion toplamı bu değeri AŞARSA kesilir (clamp), katsayılar
+ne olursa olsun. Bu, gelecekte tek tek katsayılar ayarlansa bile toplam etkiyi sabit bir tavanda
+tutan İKİNCİ bir güvenlik katmanı. **Additive+cap YAPISI onaylandı (kullanıcı kararı,
+2026-08-01) — yalnız `0.55` sayısının kendisi MRNG-080'de motor-içi doğrulama bekliyor.**
 
 ## 10. Regresyon-sıfır ve mevcut-davranış doğrulaması
 
@@ -221,10 +235,11 @@ gereksinimi karşılanıyor).
 
 ## 12. Shard Gain upgrade + Shard Gain Potion kombinasyonu (proposal'ın açıkça istediği stres testi)
 
-**Aday değerler:** Shard Gain upgrade `baseCost=150, growth=1.28, maxLevel=15`, her seviye
-`+2%` (maxLevel'da toplam `+30%`); Shard Gain Potion aktifken düz `+15%`. **Bağlayıcı kural
-(additive, çarpımsal DEĞİL):** `combinedBonus = min(SHARD_GAIN_HARD_CAP=0.45, upgradeBonus +
-potionBonus)`.
+**Aday değerler (GEÇİCİ — MRNG-080 motor-içi doğrulaması bekliyor):** Shard Gain upgrade
+`baseCost=150, growth=1.28, maxLevel=15`, her seviye `+2%` (maxLevel'da toplam `+30%`); Shard
+Gain Potion aktifken düz `+15%`. **Bağlayıcı kural (additive, çarpımsal DEĞİL — YAPI onaylı):**
+`combinedBonus = min(SHARD_GAIN_HARD_CAP=0.45, upgradeBonus + potionBonus)` (`0.45` sayısının
+kendisi GEÇİCİ, yapı BAĞLAYICI).
 
 ```
 upgrade(max)=+30%  potion=+15%  ham toplam=+45%  clamp(cap=0.45)=+45%  (çarpan x1.45)
@@ -259,10 +274,62 @@ cap + additive disiplin bunu yapısal olarak engelliyor.
 | 150 roll | 5.0 dk | Kabul edilebilir alternatif, biraz daha muhafazakâr |
 | 250 roll | 8.3 dk | Çok yüksek — "düşük sürtünmeli erken ilerleme" (proposal §4) hedefini ihlal eder |
 
-**Öneri: 100 roll, TEK bileşen** (roll sayısı) — koleksiyon keşfi/Shards/Luck seviyesi gibi ek
-bileşenler EKLENMEZ (proposal'ın "aşırı bileşik ilk-kilit YASAK" kısıtı). Sonraki zone'lar için
-eşik MRNG-083 sırasında (o zonun tasarımı netleştiğinde) ayrıca kalibre edilir — proposal §4'ün
-"sonraki zone'lar önceki-zone-tamamlama zorunlu bileşen" kuralı ile.
+**ONAYLANDI (GEÇİCİ, kullanıcı kararı 2026-08-01): 100 roll, TEK bileşen** (roll sayısı) —
+koleksiyon keşfi/Shards/Luck seviyesi gibi ek bileşenler EKLENMEZ (proposal'ın "aşırı bileşik
+ilk-kilit YASAK" kısıtı). Sonraki zone'lar için eşik MRNG-083 sırasında (o zonun tasarımı
+netleştiğinde) ayrıca kalibre edilir — proposal §4'ün "sonraki zone'lar önceki-zone-tamamlama
+zorunlu bileşen" kuralı ile. **`100` sayısının kendisi MRNG-080'de motor-içi doğrulama
+bekliyor** — yalnız TEK-bileşen (roll sayısı) modeli kesinleşmiş kabul edilir, sayı değil.
+
+## 13a. TOTAL_HARD_CAP=0.55'e ulaşma süresi — gerçek EconomyConfig maliyet eğrisiyle (kullanıcı istekli ek)
+
+**Kaynak:** `src/ReplicatedStorage/Shared/EconomyConfig.luau` (Node mirror DEĞİL, gerçek repo
+dosyası okundu) — `Luck = { baseCost = 100, growth = 1.30, maxLevel = 20 }`,
+`cost(level) = floor(baseCost * growth^level)`.
+
+**Luck'ı 20. seviyeye maksimize etmenin kümülatif maliyeti** (level 0→20, 20 satın alma):
+
+| Seviye aralığı | Maliyet | Kümülatif |
+|---|---|---|
+| 0→1 | 100 | 100 |
+| 5→6 | 371 | 1,274 |
+| 10→11 | 1,378 | 5,636 |
+| 15→16 | 5,118 | 21,840 |
+| 19→20 | 14,619 | **63,008** |
+
+**Toplam: 63,008 Shards** Luck'ı maksimize etmek için gerekli.
+
+**Süre tahmini** (§7/§12'nin kendi "yeni oyuncu" kazanç oranı — 39,060 Shards/saat,
+cooldown-bound sürekli-durum varsayımı, AYNI muhafazakâr-olmayan üst-sınır disipliniyle):
+
+```
+63,008 Shards ÷ 39,060 Shards/saat ≈ 1.61 saat  (Luck Lv.20'ye, yalnız-luck senaryosu)
+```
+
+Bu, `EconomyConfig.luau`'nun kendi yorum satırındaki ("Luck BİLEREK 1 saatlik üst-sınır
+senaryosunda bile maxLevel'a ulaşmaz") disiplinle KABA olarak tutarlı — idealize edilmiş
+cooldown-bound model bile Luck'ı maksimize etmek için 1 saatin biraz ÜZERİNDE gerektiriyor;
+gerçekçi (roll-dışı UI/hareket zamanı dahil) oynanışta bu süre GÖZLE GÖRÜLÜR biçimde daha uzun
+olur (§7/§12 disipliniyle tutarlı bir üst-sınır/muhafazakâr-olmayan tahmin, gerçek sayı MRNG-080
+öncesi `tools/economy_sim.luau` ile doğrulanmalı).
+
+**Ember Grove zone-unlock süresi** (100 roll, §13) bu sürenin yanında İHMAL EDİLEBİLİR
+büyüklükte (~3.3-10 dakika vs ~1.6 saat) — oyuncu Luck'ı maksimize etmeden ÇOK ÖNCE Ember
+Grove'u açar.
+
+**ÖNEMLİ SINIR — `TOTAL_HARD_CAP=0.55`'in KENDİSİ yalnız-Luck+zone ile ULAŞILAMAZ:**
+`luckTerm(20) + zoneTerm(1) = 0.4000 + 0.0655 = 0.4655` (§11) — cap'in `%85`'i, potion OLMADAN.
+Cap'e (`0.55`) fiilen dokunmak için EK OLARAK `potionTerm ≥ 0.0845` gerekir, bu da yaklaşık
+`potionStrengthLevel ≥ 9` (§9 formülüyle, `POTION_K=0.35`) VE o anda AKTİF bir Luck Potion
+gerektirir — yani cap yalnız "Luck maksimize + Ember Grove açık + güçlü bir Luck Potion aktifken"
+ULAŞILAN GEÇİCİ bir tavan, sürekli/dinlenme-durumu bir seviye DEĞİL.
+
+**Hesaplanamayan kısım (AÇIK BAĞIMLILIK):** Potion Strength upgrade'inin kendi maliyet eğrisi
+(`baseCost`/`growth`/`maxLevel`) henüz `EconomyConfig.luau`'da YOK — MRNG-084'ün tasarlayacağı
+bir track (§5). Bu yüzden "cap'e TAM olarak kaç saatte ulaşılır" sorusunun potion-bağımlı kısmı
+MRNG-084'ün Potion Strength maliyet eğrisi belirlenmeden KESİN sayıyla cevaplanamaz — yalnız
+yukarıdaki yalnız-Luck+zone bileşeni (≈1.6 saat, cap'in %85'i) gerçek kaynaktan hesaplanabildi.
+MRNG-084 sırasında bu bölüm güncellenmelidir.
 
 ## 14. Reddedilen alternatifler
 

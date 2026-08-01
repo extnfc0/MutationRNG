@@ -1,6 +1,8 @@
 # 20. 0.7 Security, Remote, Validator, and Threat-Model Spec (MRNG-079)
 
-Statü: FİNALİZE (2026-07-22). CLAUDE.md kuralı: "yeni remote = threat model satırı + Validators
+Statü: KULLANICI ONAYI ALINDI (2026-08-01, şartlı — PotionActivate rate limit 5/10sn→2/10sn
+DEĞİŞTİRİLDİ + ZoneUnlockClaimRequest/PotionActivateRequest idempotency ŞARTI eklendi, bkz. §2).
+CLAUDE.md kuralı: "yeni remote = threat model satırı + Validators
 şeması + fuzz testi, üçü olmadan merge edilmez." Bu belge her üçünü TASLAK olarak sağlar; gerçek
 kod MRNG-080+'de yazılır. Mevcut threat-model numaralandırması `docs/planning/
 04_SECURITY_THREAT_MODEL.md`'de T-01'den T-23'e kadar dolu (repo'da doğrulandı) — 0.7 yeni
@@ -42,7 +44,12 @@ yapılır — Validators yalnız **payload ŞEKLİ**. 0.7 remote'ları AYNI ikil
   eşik karşılanıp karşılanmadığı TAMAMEN server-side `ZoneProgressionService`'te (gerçek
   roll/discover sayaçlarından) hesaplanır, client'ın "eşiğe ulaştım" iddiası asla GÜVENİLMEZ
   (D6 ile TUTARLI). Zaten-açık bir zone'a tekrar claim isteği ZARARSIZ no-op döner (idempotent —
-  `unlockedZones[zoneId]` zaten true ise erken çıkış).
+  `unlockedZones[zoneId]` zaten true ise erken çıkış). **İdempotency ŞARTI ONAYLANDI (kullanıcı
+  kararı, 2026-08-01):** bu davranış zaten MonetizationService'in "check-önce → işle → check
+  gerekmez çünkü hedef durum (`true`) tekrar yazılsa da zararsız" desenine denk düşüyor — AYNI
+  isteğin ağ-tekrarında (retry) veya kullanıcının art arda tıklamasında `unlockedZones[zoneId]`
+  İKİ KEZ `true`'ya YAZILMAZ/ikinci bir yan etki (ör. ikinci bir unlock-bildirimi) TETİKLENMEZ —
+  MRNG-081'in kabul kriterine bu açık ifadeyle eklenir.
 - **Rate limit — FİNALİZE:** `ZONE_UNLOCK_CLAIM_REQUESTS_PER_WINDOW = 3`,
   `ZONE_UNLOCK_CLAIM_WINDOW_SECONDS = 10` (nadir bir eylem, düşük limit yeterli — spam'in
   TEK gerçek riski gereksiz sunucu yükü, exploit riski YOK çünkü zaten-açık zone idempotent
@@ -87,10 +94,27 @@ yapılır — Validators yalnız **payload ŞEKLİ**. 0.7 remote'ları AYNI ikil
   `EconomyService`'te yapılma desenine TUTARLI, burada `PotionService`'te). Çift-aktivasyon race
   — `DataService.enqueue` seri-kuyruk deseni (mevcut RollService/ProgressionService ile AYNI)
   kullanılır, "yield yok, tek thread'de sıralı işlenir" varsayımı KORUNUR.
-- **Rate limit — FİNALİZE:** `POTION_ACTIVATE_REQUESTS_PER_WINDOW = 5`,
-  `POTION_ACTIVATE_WINDOW_SECONDS = 10` (aynı-tip süre-uzatma senaryosu birden fazla ardışık
-  aktivasyonu MEŞRU kılabilir — RollRequest'e yakın ama daha sıkı olmayan bir limit).
-- **Validator taslağı:** `ZoneUnlockClaimRequest` ile AYNI şekil.
+- **Rate limit — DEĞİŞTİRİLDİ (kullanıcı kararı, 2026-08-01):**
+  `POTION_ACTIVATE_REQUESTS_PER_WINDOW = 2`, `POTION_ACTIVATE_WINDOW_SECONDS = 10` (önceki
+  aday `5/10sn`'den DÜŞÜRÜLDÜ — aynı-tip süre-uzatma senaryosu hâlâ mümkün, yalnız daha sıkı bir
+  spam tavanıyla; envanterdeki potion sayısı zaten doğal bir üst sınır koyduğu için düşük limit
+  meşru kullanımı ENGELLEMEZ).
+- **İdempotency ŞARTI (kullanıcı kararı, 2026-08-01, BAĞLAYICI):** `PotionActivateRequest`,
+  MonetizationService'in `ProcessReceipt` desenindeki "check-önce → enqueue-içinde-işaretle →
+  check-sonra" disiplinini İZLER — AMA `receipts` tablosunun KENDİSİ kullanılmaz (proposal §8
+  bağlayıcı kuralı: `receipts` yalnız Developer Product). Somut mekanizma: client her aktivasyon
+  denemesinde kısa ömürlü bir istek-nonce'u (UUID) gönderir; server bu nonce'u
+  `Config.ACTIVE_ROLL_TTL_SECONDS` ile AYNI desende (mevcut RollService kilit-TTL mekanizması,
+  YENİ bir mimari İCAT EDİLMEDEN) kısa süreli bellek-içi bir dedupe tablosunda tutar — AYNI
+  nonce'lu ikinci bir istek (ağ tekrarı/çift-tıklama) `activePotions`'ı İKİNCİ KEZ
+  GÜNCELLEMEZ/gücü ÇARPMAZ. Bu, aynı-tipin MEŞRU art arda aktivasyonuyla (§8, süre uzatma) ÇAKIŞMAZ
+  çünkü ayırt edici anahtar nonce'tur, potion tipi değil — kullanıcı KASITLI olarak iki AYRI
+  aktivasyon tıklaması yaparsa ikisi de FARKLI nonce taşır ve ikisi de işlenir (süre uzatma
+  meşru kalır), yalnız TEK bir tıklamanın YANLIŞLIKLA iki kez server'a ulaşması engellenir. Kesin
+  TTL değeri ve tablo implementasyonu MRNG-086'da kod-seviyesinde netleşir, bu belge yalnız
+  ŞARTI ve mekanizma seçimini kayda geçirir.
+- **Validator taslağı:** `ZoneUnlockClaimRequest` ile AYNI şekil (artı nonce alanı — MRNG-086'da
+  kesinleşir).
 
 ### GetPotionState — KARAR VERİLDİ: AYRI REMOTE AÇILMAZ
 
@@ -112,7 +136,7 @@ yapılır — Validators yalnız **payload ŞEKLİ**. 0.7 remote'ları AYNI ikil
 |---|---|
 | ZoneUnlockClaimRequest | boş string, 65+ karakter string, sayı gönderme, nil, var-olmayan zoneId, zaten-açık zoneId (idempotency), eşik karşılanmamışken çağrı |
 | TeleportToZoneRequest | ZoneUnlockClaimRequest ile AYNI + kilitli-zone'a çağrı (REDDEDİLMELİ) + hızlı-ardışık çağrı (rate-limit) |
-| PotionActivateRequest | ZoneUnlockClaimRequest ile AYNI + envanterde 0 adet potion'la çağrı + aynı tipi 2 kez art arda (süre-uzatma testi, MRNG-086 kabul kriteriyle KESİŞİR) |
+| PotionActivateRequest | ZoneUnlockClaimRequest ile AYNI + envanterde 0 adet potion'la çağrı + aynı tipi 2 kez art arda FARKLI nonce'la (süre-uzatma testi, MRNG-086 kabul kriteriyle KESİŞİR) + AYNI nonce'la 2 kez art arda (idempotency/dedupe testi, YENİ — kullanıcı ŞARTI 2026-08-01) + 2/10sn rate-limit aşımı |
 
 ## 5. Frozen hook contract — DEĞİŞMEZ doğrulaması
 
@@ -135,5 +159,9 @@ yetkilendirilmez.
 - [x] Her remote için Validator imzası TASLAK KODU (yukarıdaki gibi) hazır.
 - [x] Fuzz matrisi TAM (§4).
 - [x] Rate-limit stratejisi netleşti — Teleport 4/10sn, ZoneUnlockClaim 3/10sn,
-      PotionActivate 5/10sn (mevcut `RateLimiter` modülü yeniden kullanılır).
-- [ ] Kullanıcı güvenlik incelemesi ONAYI alındı (final rapor gerekiyor — bkz. görev sonu).
+      **PotionActivate 2/10sn (DEĞİŞTİRİLDİ, kullanıcı kararı 2026-08-01 — önceki aday 5/10sn'den
+      düşürüldü)** (mevcut `RateLimiter` modülü yeniden kullanılır).
+- [x] İdempotency ŞARTI — `ZoneUnlockClaimRequest` (mevcut no-op deseni) + `PotionActivateRequest`
+      (YENİ: nonce-bazlı dedupe, `ACTIVE_ROLL_TTL_SECONDS` deseniyle tutarlı) MRNG-081/086 kabul
+      kriterlerine eklendi (kullanıcı kararı, 2026-08-01).
+- [x] Kullanıcı güvenlik incelemesi ONAYI alındı (2026-08-01, yukarıdaki değişiklik+şartla).

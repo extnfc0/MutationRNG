@@ -1,6 +1,7 @@
 # 19. 0.7 Profile Schema Migration Spec (MRNG-078) — Schema v2→v3
 
-Statü: PLANLAMA. **Düzeltme (2026-07-22, kullanıcı kararı):** dosya v5/v4 varsayımıyla
+Statü: KULLANICI ONAYI ALINDI (2026-08-01, şartlı — bkz. §5.6 downgrade-alan-koruma ŞARTI +
+§5 madde 7 yeni fixture senaryosu). **Düzeltme (2026-07-22, kullanıcı kararı):** dosya v5/v4 varsayımıyla
 oluşturulmuştu; bu oturumda repo kanıtıyla (`Migrations.CURRENT_VERSION = 2`,
 `Migrations.luau:15`, ve `f8c9ba8` dışında bu dosyaya dokunan başka commit YOK — git log ile
 doğrulandı) yeniden teyit edilip `19_0_7_SCHEMA_V5_SPEC.md`'den `19_0_7_SCHEMA_V3_SPEC.md`'ye
@@ -152,9 +153,27 @@ MRNG-080'in kabul kriteri, HEPSİ otomatik fixture test olarak:
      etkilenen profillerin `schemaVersion`'ını da 2'ye YAZMAK (yeni alanlar DataStore'da kalır
      ama v2 kodu onları okumaz — zararsız), (b) rollback'i schemaVersion alanına DOKUNMADAN
      yapmak ve TÜM v3 profillerin geçici olarak read-only karantinaya girmesini KABUL etmek
-     (daha güvenli ama oyuncu-etkisi daha yüksek). **Öneri: (a)** — DataService'in mevcut
-     quarantine mekanizması zaten "salt-okunur mod, profil asla boş veriyle ezilmez" ilkesini
-     koruyor, (a) bu ilkeyi ihlal etmeden oyuncu kesintisini en aza indiriyor.
+     (daha güvenli ama oyuncu-etkisi daha yüksek). **ONAYLANDI: (a)** (kullanıcı kararı,
+     2026-08-01) — DataService'in mevcut quarantine mekanizması zaten "salt-okunur mod, profil
+     asla boş veriyle ezilmez" ilkesini koruyor, (a) bu ilkeyi ihlal etmeden oyuncu kesintisini
+     en aza indiriyor.
+   - **BAĞLAYICI ŞART (kullanıcı kararı, 2026-08-01):** (a)'nın "downgrade quarantine bypass"
+     script'i `schemaVersion`'ı 3'ten 2'ye yazarken 4 yeni alanı (`unlockedZones`,
+     `potionInventory`, `activePotions`, `potionGrantLog`) **SİLMEZ** — bu alanlar profilde
+     OLDUĞU GİBİ kalır, yalnız v2 koduna göre GÖZ ARDI EDİLİR (v2 kodu onları hiç okumaz/yazmaz).
+     Script bu 4 alanı temizleyen/silen bir adım İÇEREMEZ; tek yaptığı `schemaVersion` alanının
+     kendisini değiştirmektir. Bu, ileride tekrar v3'e YÜKSELTİLİRSE (roll-forward) oyuncunun
+     `unlockedZones`/`potionInventory`/`activePotions` ilerlemesinin KAYBOLMAMASINI garanti eder
+     — downgrade+upgrade döngüsü veri kaybına yol AÇMAMALIDIR (R-12 kanıt kuralı, MRNG-080
+     fixture testiyle kanıtlanır, bkz. §5 madde 7 aşağıda).
+7. **YENİ — downgrade→upgrade roll-forward fixture (kullanıcı ŞARTI, 2026-08-01):** dolu
+   `unlockedZones`/`potionInventory`/`activePotions` içeren gerçek bir v3 profili alınır →
+   §5.6(a) downgrade-bypass script'i uygulanır (`schemaVersion` 3→2, 4 yeni alan SİLİNMEDEN
+   kalır) → AYNI profile migration TEKRAR uygulanır (`schemaVersion` 2→3, steps[2] yeniden
+   çalışır) → sonuçta `unlockedZones`/`potionInventory`/`activePotions` içeriği downgrade
+   ÖNCESİYLE BİREBİR aynı olmalı (`data.unlockedZones = data.unlockedZones or {}` deseni zaten
+   var olan dolu tabloyu EZMEZ, yalnız `nil` ise boş tablo atar — bu davranış bu fixture'la
+   açıkça kanıtlanır). PASS kriteri: veri kaybı YOK, çoğaltma YOK.
 
 ## 6. Kapsam dışı (bu spec'te YOK)
 
@@ -172,6 +191,9 @@ MRNG-080'in kabul kriteri, HEPSİ otomatik fixture test olarak:
 - [x] `potionGrantLog` anahtar formatı netleşti — **kaynağa göre, ör. `daily:{utcDay}`,
       `objective:{objectiveId}`** (§2).
 - [x] Migration adımı taslağı (§4) kod-yazılmaya HAZIR.
-- [x] Rollback prosedürü (§5.6) finalize — **Seçenek (a) önerilen: downgrade sırasında
-      etkilenen profillerin `schemaVersion`'ı da 2'ye yazılır**, karantina tetiklenmez.
-- [ ] Kullanıcı şema onayı alındı (final rapor gerekiyor — bkz. görev sonu).
+- [x] Rollback prosedürü (§5.6) finalize — **Seçenek (a) ONAYLANDI: downgrade sırasında
+      etkilenen profillerin `schemaVersion`'ı da 2'ye yazılır**, karantina tetiklenmez. **ŞART:
+      4 yeni alan downgrade sırasında SİLİNMEZ, yalnız v2 kodu tarafından göz ardı edilir.**
+- [x] Downgrade→upgrade roll-forward fixture senaryosu eklendi (§5 madde 7) — MRNG-080'in
+      otomatik test paketine dahil edilecek.
+- [x] Kullanıcı şema onayı alındı (2026-08-01, yukarıdaki ŞARTLA — bkz. commit).
