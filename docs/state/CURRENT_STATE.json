@@ -77,7 +77,7 @@
     "0.7_FazB_MRNG-080": "luau-scripter, luau-reviewer",
     "0.7_FazB_MRNG-081": "none (dogrudan yurutuldu, subagent kullanilmadi)"
   },
-  "lastVerifiedCommit": "PENDING (bu oturumun commit'i henuz atilmadi)",
+  "lastVerifiedCommit": "304b942",
   "nextAction": "MRNG-081 KAPANDI (2026-08-01) - kullanicinin bu gorev blogu talimati geregi DURULDU. MRNG-082 (zone-luck RNG entegrasyonu, displayed-odds paritesi) + MRNG-083 (corridor world - world-builder/lighting-director gerektirir) + MRNG-084/085/086/087 (upgrade/potion/UI) HICBIRI BASLAMADI, kullanicinin acik talimatiyla ACILIR. MRNG-077'nin ZONE_UNLOCK disindaki GECICI ekonomi sabitleri (TOTAL_HARD_CAP/ZONE_CAP/POTION_*) HALA motor-ici dogrulama bekliyor. Studio'daki canli MRNG-081 degisiklikleri Place1.rbxl'e KAYDEDILMEDI - kullanicinin Ctrl+S yapmasi onerilir.",
   "notebookLastSyncedAt": "2026-07-21"
 }
