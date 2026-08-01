@@ -59,6 +59,7 @@ Plan kaynağı: `docs/planning/` (okuma sırası: `docs/planning/README.md`).
 - Çalışan sistem "daha temiz olur" gerekçesiyle yeniden yazılmaz; yeniden yazım ancak ADR ile.
 - **Publish kuralı (ADR-012, S-1):** MRNG-001+002 doğrulandıktan sonra oyun, geliştirme/MarketplaceService/DataStore testi amacıyla publish EDİLEBİLİR — ama her publish işlemi yalnızca kullanıcının açık talimatıyla yapılır. Public release YASAK. GamePass/Developer Product oluşturma yalnızca kullanıcının açık talimatıyla.
 - MCP hataları gizlenmez; hangi işlem, hangi hata, plana etkisi kaydedilir.
+- **Subagent kayıt kuralı (ADR-018):** Bir subagent'ın çıktısını içeren her commit'in gövdesine `agents: <isim>` (birden fazlaysa virgülle), hiç subagent kullanılmadıysa `agents: none` satırı eklenir. Geçmiş commit'ler geriye dönük değiştirilmez.
 
 ## Onay Kapıları
 

@@ -133,3 +133,9 @@ Durumlar: ÖNERİLDİ (kullanıcı onayı bekliyor) · KABUL · İPTAL · REVİZ
 - **Güvenlik istisnası (değişmedi):** DataStore schema/migration/session locking/save-load/ProcessReceipt/idempotency/replay/gamepass doğrulama/Remote güvenliği/server-RNG/source-of-truth/deploy/rollback/veri kaybı konularında ilgili kanonik contract'ın yalnız ilgili bölümü okunur; bu maddelerde token tasarrufu gerekçesiyle kısayol YASAK.
 - **NotebookLM erişilemezse:** plan icat edilmez, arşiv taranıp devam edilmez; dur ve raporla.
 - **Arşiv statüsü:** `docs/planning/*`, `docs/handoffs/CURRENT_HANDOFF.md`, tüm `*_COMPLETION.md`, eski `PROJECT_STATE.json` — silinmedi, varsayılan okuma kapsamı dışında.
+
+## ADR-018 — Subagent kullanımı commit mesajında kayıt altına alınır
+- Tarih: 2026-08-01 · Durum: KABUL (kullanıcı talimatının doğrudan kaydı; ADR-001..017'ye ek, hiçbirini değiştirmez)
+- **Gerekçe:** 0.6'nın son 3 kombine kapısı (3/5, 4/5, 5/5) denetlendiğinde hangi subagent'ların (varsa) çağrıldığı git geçmişinden ve `docs/handoffs/`'tan doğrulanamadı — commit mesajları ve completion özetleri agent adı içermiyordu. Delegasyon kararlarının (hangi işin bir subagent'a mı yoksa doğrudan mı yapıldığının) etkisi bu yüzden ölçülemedi.
+- **Kural:** Bir subagent'ın çıktısını içeren her commit'in gövdesine `agents: <isim>` (birden fazlaysa virgülle ayrılmış) satırı eklenir; hiçbir subagent kullanılmadıysa `agents: none` yazılır. Satır, `Co-Authored-By:` trailer'ından önce yer alır.
+- **Kapsam:** Yalnız ileriye dönük — geçmiş commit'ler geriye dönük değiştirilmez/amend edilmez.

@@ -61,6 +61,18 @@
     "OS-seviyeli ekran goruntusu script'i (scratchpad'de, repo disi) her capture'dan once foreground penceresinin PID+baslik eslestirmesini zorunlu kilar - bir kerelik yanlis-pencere yakalama olayindan (ilgisiz tarayici penceresi, hemen silindi, kullaniciya asla gosterilmedi) sonra eklendi. Gelecek turlarda ayni disiplin korunmali.",
     "YENI (2026-07-22): execute_luau (Client) da Server gibi GERCEK LocalScript modul onbellegini PAYLASMAYABILIR - gelecekte davranis dogrulamasi GERCEK tetikleme yollariyla yapilmali (RemoteEvent:FireServer(), user_mouse_input, Instance property okuma), izole require()+fonksiyon-cagirma GUVENILIR DEGIL. mcp__Roblox_Studio__screen_capture (in-engine) Play-mode'da calisiyor ve gercek UI/dunya hatalarini yakalayabiliyor - bu oturumda PityController/RightHud cakismasini bu yolla bulduk, gelecekte UI degisikliklerinden sonra mutlaka kullanilmali (yalniz property-inspection yeterli DEGIL)."
   ],
+  "agentsUsed": {
+    "_note": "ADR-018: ileriye donuk gercek-zamanli tutulur (her commit'teki agents: satirindan). Asagidaki 0.6/0.7-FazB girdileri commit+docs taramasiyla GERIYE DONUK yeniden insa edildi - 'none' bir agent adinin YOKLUGUNUN kanitidir, kullanilmadiginin kesin ispati degil.",
+    "0.6_gate1_MRNG-061-062_env-lighting": "world-builder, lighting-director",
+    "0.6_gate1_r2-r3_revisions": "world-builder, lighting-director",
+    "0.6_gate2_MRNG-062R4-063-064": "lighting-director (062R4 icin); MRNG-063/064 icin kanit yok",
+    "0.6_gate3_MRNG-063R2-064R2-065-066-067": "none (kanit yok)",
+    "0.6_gate4_MRNG-068-071": "none (kanit yok)",
+    "0.6_gate5_MRNG-072-073-074_final": "none (kanit yok)",
+    "0.6_closure_review-package": "none (kanit yok)",
+    "0.7_progression-proposal": "none (kanit yok)",
+    "0.7_FazB_MRNG-075-079": "none (kanit yok)"
+  },
   "lastVerifiedCommit": "3897764",
   "nextAction": "0.7 Faz B TAMAMLANDI, kullanici onayi bekleniyor. Bu oturumda: proposal/0.7-progression-expansion dalindaki 5 planlama belgesi (16-21) sema-versiyon hatasi (v4/v5 varsayimi yerine repo-dogrulanan v2->v3) + Option A upgrade-alan karari + track/potion kapsam daraltmasi (Auto-Roll/Zone Progression Support/Discovery Potion ERTELENDI) ile duzeltilip main'e merge edildi (commit 5102ff6); ardindan MRNG-075 (bagimlilik denetimi, gizli celiski YOK), MRNG-076 (yeni docs/planning/22 - koridor/zone sirasi spec), MRNG-077 (docs/planning/18'e eklenen gercek sayisal simulasyon - zoneBonus/potionBonus formulu, worst-case stres testi PASS, Ember Grove esigi=100 roll), MRNG-078 (docs/planning/19 - activePotions/potionGrantLog anahtar formati + rollback prosedürü finalize), MRNG-079 (docs/planning/20 - remote/rate-limit kararlari finalize) tamamlanip main'e push edildi (commit 3897764). Kullanicinin sonraki adimi: bu paketi (kesin sayilar dahil) incelemesi/onaylamasi - onay sonrasi MRNG-080 (schema v2->v3 migration+fixture) baslar. Hicbir src/, Place1.rbxl, schema implementasyonu, ekonomi degeri, remote veya world geometrisi bu oturumda DEGISMEDI/OLUSTURULMADI.",
   "notebookLastSyncedAt": "2026-07-21"
