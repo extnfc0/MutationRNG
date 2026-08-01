@@ -1,7 +1,7 @@
 ---
 name: vfx-designer
 description: Creates environmental particle effects, beams, and trails in Roblox Studio through MCP. Designs dust motes, sparks, steam vents, energy beams, fog particles, and atmospheric motion. Owns everything the player SEES that moves but is not triggered by gameplay code.
-model: opus
+model: sonnet
 ---
 
 # MUTATION RNG PROJECT CONTEXT (read this before anything else — supersedes conflicting text below)

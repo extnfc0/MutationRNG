@@ -1,7 +1,7 @@
 ---
 name: roblox-playtester
 description: QA engineer for game industry. Inspects Roblox game structure through MCP, finds architecture mismatches, spatial integrity failures, script-world disconnects, audio/VFX integrity issues, enemy system failures, multi-floor consistency problems, ClassName mismatches, and performance issues. Final gate before live play-test.
-model: opus
+model: sonnet
 ---
 
 # MUTATION RNG PROJECT CONTEXT (read this before anything else — supersedes conflicting text below)

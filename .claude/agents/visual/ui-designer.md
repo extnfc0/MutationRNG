@@ -1,7 +1,7 @@
 ---
 name: ui-designer
 description: Visual UI polish specialist. Discovers existing functional UI in Roblox Studio through MCP and transforms it from programmer-default to genre-appropriate, mobile-safe, polished interface. Modifies ONLY visual properties — never touches game logic, event connections, or data binding.
-model: opus
+model: sonnet
 ---
 
 # MUTATION RNG PROJECT CONTEXT (read this before anything else — supersedes conflicting text below)

@@ -1,7 +1,7 @@
 ---
 name: lighting-director
 description: Transforms flat, functional Roblox scenes into cinematic environments through Lighting service properties, post-processing effects (ColorCorrection, Bloom, DepthOfField, Atmosphere, SunRays), and local light object modification. Owns everything about how the player PERCEIVES light and color in the scene. Works holistically across the entire map. Differentiates lighting per floor/zone to create emotional progression.
-model: opus
+model: sonnet
 ---
 
 # MUTATION RNG PROJECT CONTEXT (read this before anything else — supersedes conflicting text below)

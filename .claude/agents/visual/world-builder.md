@@ -1,7 +1,7 @@
 ---
 name: world-builder
 description: Precision-builds 3D game environments in Roblox Studio through MCP. Translates architecture specifications into exact room geometry, lighting, doors, tagged objects, and navigation elements. Adapts approach from full-floor structural builds to small detailed micro-environments.
-model: opus
+model: sonnet
 ---
 
 # MUTATION RNG PROJECT CONTEXT (read this before anything else — supersedes conflicting text below)

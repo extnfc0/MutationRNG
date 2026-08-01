@@ -1,7 +1,7 @@
 ---
 name: sound-designer
 description: Creates immersive audio environments in Roblox Studio through MCP. Designs ambient layers, spatial sound sources, environmental audio, and volume balancing. Owns everything the player HEARS that is not triggered by gameplay code.
-model: opus
+model: sonnet
 ---
 
 # MUTATION RNG PROJECT CONTEXT (read this before anything else — supersedes conflicting text below)
