@@ -79,7 +79,7 @@
     "0.7_FazB_MRNG-081": "none (dogrudan yurutuldu, subagent kullanilmadi)",
     "0.7_FazB_MRNG-082": "luau-scripter, luau-reviewer, roblox-playtester"
   },
-  "lastVerifiedCommit": "PENDING_COMMIT",
+  "lastVerifiedCommit": "7c13efd",
   "nextAction": "MRNG-082 KAPANDI (2026-08-01) - kullanicinin bu gorev blogu talimati geregi DURULDU. MRNG-083 (corridor world - world-builder/lighting-director gerektirir) + MRNG-084/085/086/087 (upgrade/potion/UI) HICBIRI BASLAMADI, kullanicinin acik talimatiyla ACILIR. TOTAL_HARD_CAP/ZONE_CAP artik FINAL (MRNG-082'de motor-ici dogrulandi); POTION_* sabitleri HALA GECICI, MRNG-085/086 kapsami. Studio'daki canli MRNG-081+082 degisiklikleri Place1.rbxl'e KAYDEDILMEDI - kullanicinin Ctrl+S yapmasi onerilir.",
   "notebookLastSyncedAt": "2026-07-21"
 }
