@@ -48,6 +48,9 @@ export type PlayerProfileData = {
 		luckLevel: number,
 		rollSpeedLevel: number,
 		storageLevel: number,
+		shardGainLevel: number,
+		potionDurationLevel: number,
+		potionStrengthLevel: number,
 	},
 	-- MRNG-033: bugüne kadar keşfedilen MUT_* id kümesi. inventory'den BAĞIMSIZ — salvage ile
 	-- envanterden düşse bile keşif kalıcıdır (collection asla küçülmez).
@@ -73,6 +76,22 @@ export type PlayerProfileData = {
 	-- iki kez grant edilemez). Sınırsız büyümeyi önlemek için MonetizationService periyodik
 	-- olarak eski kayıtları budar (bkz. MonetizationConfig.RECEIPT_RETENTION_SECONDS).
 	receipts: {
+		[string]: { grantedAt: number },
+	},
+	-- MRNG-081. Key = zone id. "default" (Ana Kavşak) bu tabloda hiç görünmez — her zaman
+	-- erişilebilir. Kalıcı: bir kez true olan asla false'a dönmez.
+	unlockedZones: { [string]: boolean },
+	-- MRNG-085. Key = potion tipi id (POTION_LUCK / POTION_ROLLSPEED / POTION_SHARDGAIN).
+	-- Value = sahip olunan, henüz aktifleştirilmemiş adet.
+	potionInventory: { [string]: number },
+	-- MRNG-086. Key = "{potionType}:{activationSeq}" (ör. "POTION_LUCK:1"). expiresAt
+	-- sunucu-üretimli os.time() + duration; offline'da durmaz.
+	activePotions: {
+		[string]: { expiresAt: number, potionType: string },
+	},
+	-- MRNG-085. `receipts` ile AYNI şekil ama TAMAMEN AYRI namespace (ProcessReceipt'in
+	-- dokunmadığı bir yer). Key formatı kaynağa göre değişir, ör. "daily:{utcDay}".
+	potionGrantLog: {
 		[string]: { grantedAt: number },
 	},
 }

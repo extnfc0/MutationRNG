@@ -12,7 +12,7 @@ type PlayerProfileData = Types.PlayerProfileData
 
 local Migrations = {}
 
-Migrations.CURRENT_VERSION = 2
+Migrations.CURRENT_VERSION = 3
 
 -- ProfileStore.New(...) şablonu: yeni oyuncular için varsayılan profil. daily.utcDay=0 BİLEREK
 -- gerçek bir UTC gün sayısıyla ASLA eşleşmez (epoch günü her zaman >0) — bu, DailyService'in
@@ -25,11 +25,22 @@ function Migrations.getDefaultProfile(): PlayerProfileData
 		createdAt = os.time(),
 		equipped = {},
 		shards = 0,
-		progression = { luckLevel = 0, rollSpeedLevel = 0, storageLevel = 0 },
+		progression = {
+			luckLevel = 0,
+			rollSpeedLevel = 0,
+			storageLevel = 0,
+			shardGainLevel = 0,
+			potionDurationLevel = 0,
+			potionStrengthLevel = 0,
+		},
 		collectionDiscovered = {},
 		daily = { objectiveType = "", progress = 0, target = 0, rewardShards = 0, rewardClaimed = false, utcDay = 0 },
 		pity = { rollsSinceRare = 0 },
 		receipts = {},
+		unlockedZones = {},
+		potionInventory = {},
+		activePotions = {},
+		potionGrantLog = {},
 	}
 end
 
@@ -62,6 +73,21 @@ local steps: { [number]: (data: any) -> any } = {
 			or { objectiveType = "", progress = 0, target = 0, rewardShards = 0, rewardClaimed = false, utcDay = 0 }
 		data.pity = data.pity or { rollsSinceRare = 0 }
 		data.receipts = data.receipts or {}
+		return data
+	end,
+	-- MRNG-080: v2→v3 zone/potion sistemleri (19_0_7_SCHEMA_V3_SPEC.md). Yeni tablolar +
+	-- progression'a flat-field seviye ekleme (Seçenek A, §3). Tek-yönlü; [0]/[1] sabit kalır.
+	[2] = function(data: any): any
+		data.schemaVersion = 3
+		data.unlockedZones = data.unlockedZones or {}
+		data.potionInventory = data.potionInventory or {}
+		data.activePotions = data.activePotions or {}
+		data.potionGrantLog = data.potionGrantLog or {}
+		-- Seçenek A (onaylı, 19_0_7_SCHEMA_V3_SPEC.md §3): mevcut progression tablosuna flat-field ekleme
+		data.progression = data.progression or {}
+		data.progression.shardGainLevel = data.progression.shardGainLevel or 0
+		data.progression.potionDurationLevel = data.progression.potionDurationLevel or 0
+		data.progression.potionStrengthLevel = data.progression.potionStrengthLevel or 0
 		return data
 	end,
 }
