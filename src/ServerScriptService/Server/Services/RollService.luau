@@ -25,6 +25,7 @@ local FTUEService = require(script.Parent.FTUEService)
 local LeaderboardService = require(script.Parent.LeaderboardService)
 local ZoneService = require(script.Parent.ZoneService)
 local DailyService = require(script.Parent.DailyService)
+local ZoneProgressionService = require(script.Parent.ZoneProgressionService)
 
 local RollService = {}
 
@@ -96,6 +97,10 @@ local function afterRoll(
 	local preRollData = DataService.getData(player)
 	local wasInventoryEmpty = preRollData ~= nil and #preRollData.inventory == 0
 	FTUEService.markFirstRoll(player, wasInventoryEmpty)
+
+	-- MRNG-081: zone-unlock ilerlemesi HER roll'da sayılır (yeni bir "grinding currency" DEĞİL,
+	-- MEVCUT roll event'i — pity sayacıyla AYNI enqueue disiplini, ayrı bir alan).
+	ZoneProgressionService.recordRoll(player)
 
 	InventoryService.addMutation(player, mutation.id)
 

@@ -28,6 +28,8 @@ Temel ilke: client yalnızca niyet gönderir (D6). Aşağıda Olasılık/Etki: D
 | T-21 | Açılmamış limited içerik sızması | Client'a replike katalogdan datamining | D (spoiler/operasyon) | Y | Client katalog snapshot'ı filtrelenir: `enabled=false` + açılmamış limited kayıtlar gönderilmez (D4) | — | Client kopyasında filtre testi | Yok |
 | T-22 | Roll kilidi self-DoS | RollService hata yolunda "aktif 1 istek" kilidinin asılı kalması → oyuncu kalıcı roll yapamaz | O (availability) | O | pcall + garanti release (finally) + kilit TTL 10 sn (D6) | `error_boundary{system="roll"}` | Hata enjeksiyonu: RNG adımında error → kilit çözülür | Yok |
 | T-23 | İleri schemaVersion enjeksiyonu | Kod rollback'i sonrası yeni-versiyon profil eski koda düşer; "bilinmeyen alan atma" veri kaybettirir | Y | D | `schemaVersion > CURRENT` → migrate ETME; karantina + read-only (D7) | Karantina telemetrisi | Fixture: CURRENT+1 profil yükleme | Düşük |
+| T-24 | Zone-kilit/ilerleme veri ifşası | `GetProfileState`/`StateSync` payload'ına eklenen `unlockedZones`/`zoneProgress` fazla veri döndürür | D | Y | Yeni remote AÇILMADI — mevcut kanal yalnız KENDİ oyuncunun verisini taşır (T-20 ailesiyle AYNI ilke, InspectRequest yanıtına DAHİL EDİLMEZ) | — (yüzey yok, mevcut kanal) | Client kopyasında alan denetimi (mevcut SyncPayload testleriyle aynı desen) | Yok |
+| T-25 | Zone çift-unlock / sahte-eşik iddiası | `ZoneUnlockClaimRequest`'e henüz eşiğe ulaşmamışken veya zaten-açık zone için çağrı | O | O | Eşik TAMAMEN server-side `ZoneProgressionService`'te `lifetimeRollCount`'tan hesaplanır (client zoneId dışında hiçbir şey göndermez, D6); zaten-açık zone idempotent no-op döner (ikinci yan etki YOK); unlock kalıcı — bir kez `true` asla `false`'a dönmez | `remote_abuse{reason="RATE_LIMITED"}` + `zone_unlocked` event (yalnız gerçek unlock'ta) | Fuzz: eşik-altı/zaten-açık/var-olmayan-zoneId/rate-limit matrisi (`tools/fuzz_zone_unlock_claim_request.luau`) | Yok |
 
 ## Kapatma Takvimi
 
@@ -36,6 +38,7 @@ Temel ilke: client yalnızca niyet gönderir (D6). Aşağıda Olasılık/Etki: D
 - 0.3: T-04, T-06, T-11, T-18 doğrulaması (ekonomi + equip + audit + race testleri), T-21 (limited filtresi katalog replikasyonuyla)
 - 0.4: T-05, T-13, T-20 (multiplayer replikasyon + enstrümantasyon + inspect)
 - 0.5: T-10, T-12, T-17 + tüm modelin fuzz regresyonu (severity high/critical hiçbir madde 0.6'ya sarkamaz)
+- 0.7 Faz B (MRNG-081): T-24, T-25 (zone-unlock yetki katmanı + StateSync/GetProfileState genişlemesi — `20_0_7_SECURITY_AND_REMOTE_SPEC.md` §2 taslağının gerçek koda dönüşü)
 
 Ek telemetri kuralı: `remote_abuse` EVENT'i örneklenir ama SAYAÇLAR örneklenmez — low-and-slow istismar eşik alarmları sayaç üzerinden çalışır (D10 revizyonu).
 AnnounceRare sunucu-geneli throttle: saniyede en fazla 1 duyuru + kuyruk/coalescing (broadcast seli önlemi).

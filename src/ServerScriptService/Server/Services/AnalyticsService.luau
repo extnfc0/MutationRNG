@@ -102,6 +102,14 @@ function AnalyticsService.logUpgradePurchased(player: Player, upgradeId: string,
 	end)
 end
 
+-- MRNG-081: zone kalıcı olarak açıldığında (ZoneUnlockClaimRequest üzerinden) TEK sefer loglanır
+-- (zaten-açık idempotent no-op yolu bunu ÇAĞIRMAZ — logUpgradePurchased ile aynı desen).
+function AnalyticsService.logZoneUnlocked(player: Player, zoneId: string, rollCountAtUnlock: number)
+	safeLog("zone_unlocked", function()
+		AnalyticsServiceRoblox:LogCustomEvent(player, "zone_unlocked", 0, { zoneId = zoneId, rollCountAtUnlock = rollCountAtUnlock })
+	end)
+end
+
 function AnalyticsService.logInventoryFull(player: Player, storageLevel: number)
 	safeLog("inventory_full", function()
 		AnalyticsServiceRoblox:LogCustomEvent(player, "inventory_full", 0, { storageLevel = storageLevel })

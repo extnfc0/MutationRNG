@@ -94,6 +94,12 @@ export type PlayerProfileData = {
 	potionGrantLog: {
 		[string]: { grantedAt: number },
 	},
+	-- MRNG-081: kalıcı ömür-boyu roll sayacı — zone-unlock eşiği (EconomyConfig.ZONE_UNLOCK) bu
+	-- alanı okur. Yeni bir "grinding currency" DEĞİL, MEVCUT roll event'inin sayımı (master plan
+	-- kabul kriteri). Yapısal değişiklik değil (yalnız yeni skaler alan) — "equipped"/"shards"/
+	-- "daily" emsaliyle AYNI şekilde Profile:Reconcile() ile otomatik dolar, schemaVersion artışı
+	-- GEREKMEDİ (bkz. Migrations.luau yorumu, satır 4-6).
+	lifetimeRollCount: number,
 }
 
 export type Mutation = {

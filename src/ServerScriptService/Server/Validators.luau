@@ -120,6 +120,20 @@ function Validators.validateClaimDailyRewardRequest(args: { any }): ValidationRe
 	return ok()
 end
 
+-- ZoneUnlockClaimRequest (MRNG-081, T-25 04_SECURITY_THREAT_MODEL.md): yalnız zoneId (string).
+-- Geçerli zoneId'nin ZoneConfig.Zones'ta var olup olmadığı VE eşiğin karşılanıp karşılanmadığı
+-- Validators'ın DIŞINDA, ZoneProgressionService'te doğrulanır (SalvageRequest/PurchaseUpgradeRequest
+-- ile AYNI desen — burada yalnız payload ŞEKLİ).
+function Validators.validateZoneUnlockClaimRequest(args: { any }): ValidationResult
+	if #args ~= 1 or type(args[1]) ~= "string" then
+		return fail("ZoneUnlockClaimRequest: tek argüman (zoneId: string) gerekli")
+	end
+	if #(args[1] :: string) > MAX_STRING_ARG_LENGTH then
+		return fail("ZoneUnlockClaimRequest: zoneId çok uzun")
+	end
+	return ok()
+end
+
 table.freeze(Validators)
 
 return Validators

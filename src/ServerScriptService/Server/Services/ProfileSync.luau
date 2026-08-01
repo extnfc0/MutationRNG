@@ -17,6 +17,8 @@ local HttpService = game:GetService("HttpService")
 local DataService = require(script.Parent.DataService)
 local FTUEService = require(script.Parent.FTUEService)
 local LeaderboardService = require(script.Parent.LeaderboardService)
+local EconomyConfig = require(ReplicatedStorage.Shared.EconomyConfig)
+local Types = require(ReplicatedStorage.Shared.Types)
 
 local ProfileSync = {}
 
@@ -41,10 +43,31 @@ export type SyncPayload = {
 	-- BURADA YOK — server-internal, T-20 whitelist ilkesiyle aynı: istemciye gitmesi için hiçbir
 	-- gerekçe yok (bkz. InspectService'in de asla shards/receipts döndürmemesi).
 	pity: { rollsSinceRare: number },
+	-- MRNG-081: T-24 (04_SECURITY_THREAT_MODEL.md) — yalnız KENDİ oyuncunun zone-kilit durumu.
+	-- unlockedZones ham profil alanının BİREBİR kopyası (server-authoritative, client asla
+	-- kendi kilidini açamaz — yalnız ZoneUnlockClaimRequest ile OKUNUR/tetiklenir).
+	-- zoneProgress: 22_0_7_ZONE_SEQUENCE_SPEC.md §6a bağlayıcı şartı — "sessiz fayda-bloklaması
+	-- YOK", client HER ZAMAN kendi eşik ilerlemesini ("37/100") görebilmeli.
+	unlockedZones: { [string]: boolean },
+	zoneProgress: { [string]: { current: number, target: number } },
 }
 
 local stateSyncEvent: RemoteEvent
 local getProfileStateFunction: RemoteFunction
+
+-- MRNG-081: ZoneProgressionService'i BURADA require ETMEZ (Service -> ProfileSync yönü zaten
+-- tersine var — RollService/ProgressionService desenindeki gibi ZoneProgressionService de
+-- ProfileSync.fire çağırır; çift-yönlü require Luau'da CYCLIC ERROR verir). progression/daily/
+-- pity alanlarının BURADA da doğrudan data'dan kopyalandığı (ilgili servise delege edilmediği)
+-- MEVCUT desenle TUTARLI — ZONE_UNLOCK salt-veri (EconomyConfig) + lifetimeRollCount ham alan,
+-- karar/dallanma İÇERMEZ.
+local function buildZoneProgress(data: Types.PlayerProfileData): { [string]: { current: number, target: number } }
+	local result: { [string]: { current: number, target: number } } = {}
+	for zoneId, def in EconomyConfig.ZONE_UNLOCK do
+		result[zoneId] = { current = data.lifetimeRollCount, target = def.thresholdRolls }
+	end
+	return result
+end
 
 local function buildPayload(player: Player): SyncPayload?
 	local data = DataService.getData(player)
@@ -59,6 +82,8 @@ local function buildPayload(player: Player): SyncPayload?
 		collectionDiscovered = table.clone(data.collectionDiscovered),
 		daily = table.clone(data.daily),
 		pity = table.clone(data.pity),
+		unlockedZones = table.clone(data.unlockedZones),
+		zoneProgress = buildZoneProgress(data),
 	}
 end
 
@@ -130,6 +155,8 @@ function ProfileSync.init()
 			collectionDiscovered = {},
 			daily = { objectiveType = "", progress = 0, target = 0, rewardShards = 0, rewardClaimed = false, utcDay = 0 },
 			pity = { rollsSinceRare = 0 },
+			unlockedZones = {},
+			zoneProgress = {},
 		}
 	end
 end

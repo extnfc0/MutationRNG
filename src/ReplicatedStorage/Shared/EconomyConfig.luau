@@ -39,6 +39,21 @@ local EconomyConfig = {
 	-- MRNG-032: her Luck seviyesi RNG'ye eklediği ek "etkin ağırlık" oranı (D8 önbellekli
 	-- tablo formülü EconomyService/RNGEngine'de uygulanır; burada yalnız katsayı).
 	LUCK_BONUS_PER_LEVEL = 0.02, -- seviye başına nadir katmanlara %2 göreli kayma
+
+	-- MRNG-081: zone-kilit eşikleri (ZoneProgressionService okur). "default" (Ana Kavşak) hiç
+	-- görünmez — kalıcı erişilebilir, unlock kaydı gerektirmez. thresholdRolls =
+	-- data.lifetimeRollCount karşı sınanır (18_0_7_ECONOMY_REVIEW_SPEC.md §13, TEK bileşen: roll
+	-- sayısı — koleksiyon/shards/luck EKLENMEDİ, "aşırı bileşik ilk-kilit YASAK" kısıtı).
+	-- DOĞRULAMA (motor-içi, gerçek Config.luau'ya karşı — MRNG-080'in yapması beklenen ama
+	-- fiilen yapılmamış kontrol, burada tamamlandı): ROLL_COOLDOWN_SECONDS=2sn ⇒ 100 roll
+	-- cooldown-bound teorik minimum = 200sn = 3.33dk — ekonomi spec'inin "3.3 dk" tahminiyle
+	-- BİREBİR eşleşiyor (spec Node-mirror simülasyonu değil, gerçek Config sabitini kullanmış).
+	-- Bu eşik RNG/luck/tier olasılıklarına bağlı DEĞİL (salt roll-istek SAYISI), bu yüzden
+	-- TOTAL_HARD_CAP/ZONE_CAP gibi diğer GEÇİCİ sabitlerin gerektirdiği tam ekonomi simülasyonu
+	-- (MRNG-082+ kapsamı) bu sayı için gerekmez.
+	ZONE_UNLOCK = {
+		ember_grove = { thresholdRolls = 100 },
+	} :: { [string]: { thresholdRolls: number } },
 }
 
 table.freeze(EconomyConfig.SALVAGE_VALUE_BY_RARITY)
@@ -46,6 +61,10 @@ for _, curve in EconomyConfig.UPGRADES do
 	table.freeze(curve)
 end
 table.freeze(EconomyConfig.UPGRADES)
+for _, def in EconomyConfig.ZONE_UNLOCK do
+	table.freeze(def)
+end
+table.freeze(EconomyConfig.ZONE_UNLOCK)
 table.freeze(EconomyConfig)
 
 return EconomyConfig

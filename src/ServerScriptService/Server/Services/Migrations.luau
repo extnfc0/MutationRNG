@@ -41,6 +41,7 @@ function Migrations.getDefaultProfile(): PlayerProfileData
 		potionInventory = {},
 		activePotions = {},
 		potionGrantLog = {},
+		lifetimeRollCount = 0,
 	}
 end
 
