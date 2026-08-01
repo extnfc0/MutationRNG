@@ -16,6 +16,19 @@ type Handles = UIController.Handles
 
 local RollController = {}
 
+-- MRNG-082: açılmış kalıcı zone sayısı — odds gösterimi (UIController.setOdds -> RNGShared ->
+-- LuckMath) server roll math'iyle AYNI zone-luck terimini uygulasın diye payload'daki
+-- unlockedZones haritasından türetilir ("default" bu haritada hiç görünmez).
+local function countUnlockedZones(unlockedZones: { [string]: boolean }): number
+	local count = 0
+	for _, unlocked in unlockedZones do
+		if unlocked then
+			count += 1
+		end
+	end
+	return count
+end
+
 local ROLL_FAILURE_TEXT: { [string]: string } = {
 	RATE_LIMITED = "Çok hızlı roll yapıyorsun, biraz bekle.",
 	ROLL_IN_PROGRESS = "Bir roll zaten işleniyor.",
@@ -203,7 +216,7 @@ function RollController.init()
 		UIController.setInventory(handles, payload.inventory, payload.equipped)
 		UIController.setShards(handles, payload.shards)
 		UIController.setProgression(handles, payload.progression)
-		UIController.setOdds(handles, payload.progression.luckLevel)
+		UIController.setOdds(handles, payload.progression.luckLevel, countUnlockedZones(payload.unlockedZones))
 		UIController.setCollection(handles, payload.collectionDiscovered)
 	end)
 
@@ -218,7 +231,7 @@ function RollController.init()
 			UIController.setInventory(handles, initialState.inventory, initialState.equipped)
 			UIController.setShards(handles, initialState.shards)
 			UIController.setProgression(handles, initialState.progression)
-			UIController.setOdds(handles, initialState.progression.luckLevel)
+			UIController.setOdds(handles, initialState.progression.luckLevel, countUnlockedZones(initialState.unlockedZones))
 			UIController.setCollection(handles, initialState.collectionDiscovered)
 			-- MRNG-037: envanteri boş olan (hiç roll yapmamış) yeni oyunculara FTUE rehberliği göster.
 			if #initialState.inventory == 0 then

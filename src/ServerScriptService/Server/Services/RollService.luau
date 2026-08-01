@@ -13,6 +13,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Types = require(ReplicatedStorage.Shared.Types)
 local RarityConfig = require(ReplicatedStorage.Shared.RarityConfig)
 local PityConfig = require(ReplicatedStorage.Shared.PityConfig)
+local ZoneConfig = require(ReplicatedStorage.Shared.ZoneConfig)
 local Validators = require(script.Parent.Parent.Validators)
 local RateLimiter = require(script.Parent.Parent.RateLimiter)
 local RNGEngine = require(script.Parent.Parent.RNGEngine)
@@ -49,6 +50,19 @@ local nextRollId = 0
 local function generateRollId(): string
 	nextRollId += 1
 	return `ROLL_{os.time()}_{nextRollId}`
+end
+
+-- MRNG-082: açılmış (kalıcı) zone SAYISI — LuckMath zone-luck teriminin girdisi. Fiziksel
+-- konumdan BAĞIMSIZ (unlockedZones haritasındaki true değerlerinin sayımı, "default" bu haritada
+-- hiç görünmez). Luck seviyesi gibi kalıcı, hak edilmiş bir stattır.
+local function countUnlockedZones(data: Types.PlayerProfileData): number
+	local count = 0
+	for _, unlocked in data.unlockedZones do
+		if unlocked then
+			count += 1
+		end
+	end
+	return count
 end
 
 local function getOrCreateSession(player: Player): Session
@@ -188,12 +202,24 @@ local function handleRollRequest(player: Player, ...: any)
 	-- MRNG-043: zone HER ZAMAN roll ANINDA sunucuda taze ölçülür (D6) — client'tan gelen/
 	-- önbelleklenmiş bir konum/zone değeri asla kullanılmaz.
 	local zoneId = ZoneService.getPlayerZone(player)
+	-- MRNG-082: zone-luck terimi girdisi (açılmış kalıcı zone sayısı — fiziksel konumdan bağımsız).
+	local zoneUnlockedCount = countUnlockedZones(profileData)
+	-- MRNG-082: fiziksel giriş ASLA engellenmez (22_0_7_ZONE_SEQUENCE_SPEC.md §3), ama kilitli bir
+	-- zonda dururken o zonun FAYDASI (buradaki tek fayda: pool filtresi — zone-özel mutasyonlar)
+	-- verilmez. Kilitliyse motor'a "default" zoneId gider (pool filtresi devre dışı); analytics'e
+	-- hâlâ GERÇEK fiziksel zoneId yazılır (aşağıda afterRoll).
+	local effectiveZoneId = if ZoneProgressionService.isPlayerInLockedZone(player) then ZoneConfig.DEFAULT_ZONE_ID else zoneId
+	if effectiveZoneId ~= zoneId then
+		-- Geçici/ad-hoc QA yardımı (MRNG-087 gerçek UI sinyalini ekleyene kadar) — çevresine
+		-- altyapı kurulmaz, AnalyticsService'e eklenmez.
+		print(`[ZoneProgression] benefit blocked: {player.Name} in locked zone {zoneId}`)
+	end
 	-- MRNG-050: pity de AYNI şekilde roll ANINDA sunucuda taze okunur (D6) — client'a hiç
 	-- gönderilmez/güvenilmez.
 	local pityActive = profileData.pity.rollsSinceRare >= PityConfig.THRESHOLD
 
 	local didRoll, mutationResult, pityTriggeredResult = pcall(function()
-		return engine:roll(profileData.progression.luckLevel, zoneId, pityActive)
+		return engine:roll(profileData.progression.luckLevel, effectiveZoneId, pityActive, zoneUnlockedCount)
 	end)
 
 	session.activeRollUntil = 0 -- roll senkron tamamlandı; kilidi hemen serbest bırak
@@ -256,8 +282,15 @@ function RollService.debugForceRoll(player: Player): Types.Mutation
 	local profileData = DataService.getData(player)
 	local luckLevel = if profileData then profileData.progression.luckLevel else 0
 	local zoneId = ZoneService.getPlayerZone(player)
+	-- MRNG-082: production yolu (handleRollRequest) ile AYNI gating — Studio dev yolu sessizce
+	-- ayrışmasın (zone-luck sayımı + kilitli-zone fayda bloğu + debug print birebir aynı).
+	local zoneUnlockedCount = if profileData then countUnlockedZones(profileData) else 0
+	local effectiveZoneId = if ZoneProgressionService.isPlayerInLockedZone(player) then ZoneConfig.DEFAULT_ZONE_ID else zoneId
+	if effectiveZoneId ~= zoneId then
+		print(`[ZoneProgression] benefit blocked: {player.Name} in locked zone {zoneId}`)
+	end
 	local pityActive = if profileData then profileData.pity.rollsSinceRare >= PityConfig.THRESHOLD else false
-	local mutation, pityTriggered = engine:roll(luckLevel, zoneId, pityActive)
+	local mutation, pityTriggered = engine:roll(luckLevel, effectiveZoneId, pityActive, zoneUnlockedCount)
 	local wasDiscovered = InventoryService.hasDiscovered(player, mutation.id)
 	local rollId = generateRollId()
 	afterRoll(player, mutation, luckLevel, wasDiscovered, rollId, zoneId, pityTriggered)

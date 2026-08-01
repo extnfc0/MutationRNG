@@ -18,14 +18,29 @@ export type LuckAdjustedTiers = {
 	totalWeight: number,
 }
 
-local cache: { [number]: LuckAdjustedTiers } = {}
+-- MRNG-082: önbellek artık HER İKİ girdiyle (luckLevel + zoneUnlockedCount) anahtarlanır —
+-- ikisi de küçük sınırlı tamsayı olduğundan iç içe tablo maliyeti ihmal edilebilir.
+local cache: { [number]: { [number]: LuckAdjustedTiers } } = {}
 
-local function computeForLevel(luckLevel: number): LuckAdjustedTiers
+-- MRNG-082: zone-luck terimi (18_0_7_ECONOMY_REVIEW_SPEC.md §9-12). Açılmış (kalıcı) zone
+-- SAYISINA göre azalan-getirili ek etkin-ağırlık oranı; ZONE_CAP'e asimptotik yaklaşır, asla
+-- aşmaz. n=0 iken 0 döner (regression-zero garantisi: mevcut luck-yalnız davranışla birebir).
+local function zoneBonusTerm(n: number): number
+	return EconomyConfig.ZONE_CAP * (1 - 1 / (1 + EconomyConfig.ZONE_K * n))
+end
+
+local function computeForLevel(luckLevel: number, zoneUnlockedCount: number): LuckAdjustedTiers
 	local weightById: { [Types.RarityId]: number } = {}
 	local orderedWeights: { { id: Types.RarityId, tierWeight: number } } = {}
 	local total = 0
+	-- [luck] + [zone] terimleri TOPLAMSAL birleşir, sonra TOTAL_HARD_CAP ile kırpılır (tek üst
+	-- sınır — gelecek potion terimi de aynı toplama eklenecek, bu yüzden cap burada uygulanır).
+	local combined = math.min(
+		EconomyConfig.TOTAL_HARD_CAP,
+		EconomyConfig.LUCK_BONUS_PER_LEVEL * luckLevel + zoneBonusTerm(zoneUnlockedCount)
+	)
 	for _, tier in RarityConfig.Tiers do
-		local rankBonus = (tier.rank - 1) * EconomyConfig.LUCK_BONUS_PER_LEVEL * luckLevel
+		local rankBonus = (tier.rank - 1) * combined
 		local adjusted = math.max(1, math.floor(tier.tierWeight * (1 + rankBonus) + 0.5))
 		weightById[tier.id] = adjusted
 		table.insert(orderedWeights, { id = tier.id, tierWeight = adjusted })
@@ -34,14 +49,22 @@ local function computeForLevel(luckLevel: number): LuckAdjustedTiers
 	return { weightById = table.freeze(weightById), orderedWeights = table.freeze(orderedWeights), totalWeight = total }
 end
 
--- luckLevel negatif olamaz (ProgressionService seviyeleri hep >=0 garanti eder); 0 = etkisiz taban
--- (RarityConfig.Tiers ile birebir aynı sonucu üretir).
-function LuckMath.getAdjustedTiers(luckLevel: number): LuckAdjustedTiers
+-- luckLevel/zoneUnlockedCount negatif olamaz (ProgressionService seviyeleri ve unlockedZones
+-- sayımı hep >=0 garanti eder); ikisi de 0 iken RarityConfig.Tiers ile birebir aynı sonucu
+-- üretir (zoneUnlockedCount atlanırsa 0 varsayılır — geriye dönük çağrı uyumu).
+function LuckMath.getAdjustedTiers(luckLevel: number, zoneUnlockedCount: number?): LuckAdjustedTiers
 	assert(luckLevel >= 0, "LuckMath: luckLevel negatif olamaz")
-	local cached = cache[luckLevel]
+	local zoneCount = zoneUnlockedCount or 0
+	assert(zoneCount >= 0, "LuckMath: zoneUnlockedCount negatif olamaz")
+	local byZone = cache[luckLevel]
+	if byZone == nil then
+		byZone = {}
+		cache[luckLevel] = byZone
+	end
+	local cached = byZone[zoneCount]
 	if cached == nil then
-		cached = computeForLevel(luckLevel)
-		cache[luckLevel] = cached
+		cached = computeForLevel(luckLevel, zoneCount)
+		byZone[zoneCount] = cached
 	end
 	return cached
 end

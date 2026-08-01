@@ -18,19 +18,23 @@ for _, entry in MutationCatalog.Entries do
 end
 table.freeze(tierWeightSum)
 
-function RNGShared.getTierProbability(rarityId: Types.RarityId, luckLevel: number?): number
-	local adjusted = LuckMath.getAdjustedTiers(luckLevel or 0)
+-- MRNG-082: zoneUnlockedCount (açılmış kalıcı zone sayısı) da luckLevel gibi opsiyonel-varsayılan-0
+-- desenle LuckMath'e geçirilir — client-gösterilen odds ile server-seçim math'i AYNI çağrı şeklini
+-- (LuckMath.getAdjustedTiers(luckLevel, zoneUnlockedCount)) kullanır, "gösterilen odds = gerçek
+-- odds" ilkesi zone terimi altında da korunur (ADR-005).
+function RNGShared.getTierProbability(rarityId: Types.RarityId, luckLevel: number?, zoneUnlockedCount: number?): number
+	local adjusted = LuckMath.getAdjustedTiers(luckLevel or 0, zoneUnlockedCount or 0)
 	local weight = adjusted.weightById[rarityId]
 	assert(weight ~= nil, `RNGShared: geçersiz rarityId ({rarityId})`)
 	return weight / adjusted.totalWeight
 end
 
-function RNGShared.getMutationProbability(mutationId: string, luckLevel: number?): number
+function RNGShared.getMutationProbability(mutationId: string, luckLevel: number?, zoneUnlockedCount: number?): number
 	local entry = MutationCatalog.ById[mutationId]
 	assert(entry ~= nil, `RNGShared: geçersiz mutationId ({mutationId})`)
 	local sumInTier = tierWeightSum[entry.rarityId]
 	assert(sumInTier ~= nil and sumInTier > 0, `RNGShared: katman toplam weight'i yok ({entry.rarityId})`)
-	return RNGShared.getTierProbability(entry.rarityId, luckLevel) * (entry.weight / sumInTier)
+	return RNGShared.getTierProbability(entry.rarityId, luckLevel, zoneUnlockedCount) * (entry.weight / sumInTier)
 end
 
 export type OddsRow = {
@@ -41,14 +45,14 @@ export type OddsRow = {
 }
 
 -- UI'nin odds ekranında göstereceği tam liste; seçimle AYNI ağırlık verisinden türetilir.
-function RNGShared.getAllOdds(luckLevel: number?): { OddsRow }
+function RNGShared.getAllOdds(luckLevel: number?, zoneUnlockedCount: number?): { OddsRow }
 	local rows: { OddsRow } = {}
 	for _, entry in MutationCatalog.Entries do
 		table.insert(rows, {
 			mutationId = entry.id,
 			displayName = entry.displayName,
 			rarityId = entry.rarityId,
-			probability = RNGShared.getMutationProbability(entry.id, luckLevel),
+			probability = RNGShared.getMutationProbability(entry.id, luckLevel, zoneUnlockedCount),
 		})
 	end
 	table.sort(rows, function(a, b)

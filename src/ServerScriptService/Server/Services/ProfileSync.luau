@@ -17,7 +17,12 @@ local HttpService = game:GetService("HttpService")
 local DataService = require(script.Parent.DataService)
 local FTUEService = require(script.Parent.FTUEService)
 local LeaderboardService = require(script.Parent.LeaderboardService)
+-- MRNG-082: ZoneService'in ProfileSync'e GERİ bağımlılığı YOK (yalnız fiziksel tespit), bu yüzden
+-- buradan doğrudan require GÜVENLİ — cyclic require riski yaratmaz (ZoneProgressionService'in
+-- aksine, o ProfileSync.fire çağırdığı için burada require EDİLMEZ).
+local ZoneService = require(script.Parent.ZoneService)
 local EconomyConfig = require(ReplicatedStorage.Shared.EconomyConfig)
+local ZoneConfig = require(ReplicatedStorage.Shared.ZoneConfig)
 local Types = require(ReplicatedStorage.Shared.Types)
 
 local ProfileSync = {}
@@ -50,6 +55,10 @@ export type SyncPayload = {
 	-- YOK", client HER ZAMAN kendi eşik ilerlemesini ("37/100") görebilmeli.
 	unlockedZones: { [string]: boolean },
 	zoneProgress: { [string]: { current: number, target: number } },
+	-- MRNG-082: oyuncunun KENDİ o anki fiziksel zonu (server-ölçümlü, ZoneService.getPlayerZone).
+	-- Payload'daki diğer her şeyle AYNI güven modeli — yeni bir saldırı yüzeyi DEĞİL, yalnız
+	-- ileride HUD için bilgilendirici (client bunu kendi konumunu göstermek için okuyabilir).
+	currentZoneId: string,
 }
 
 local stateSyncEvent: RemoteEvent
@@ -84,6 +93,7 @@ local function buildPayload(player: Player): SyncPayload?
 		pity = table.clone(data.pity),
 		unlockedZones = table.clone(data.unlockedZones),
 		zoneProgress = buildZoneProgress(data),
+		currentZoneId = ZoneService.getPlayerZone(player),
 	}
 end
 
@@ -157,6 +167,7 @@ function ProfileSync.init()
 			pity = { rollsSinceRare = 0 },
 			unlockedZones = {},
 			zoneProgress = {},
+			currentZoneId = ZoneConfig.DEFAULT_ZONE_ID,
 		}
 	end
 end

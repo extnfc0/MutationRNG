@@ -953,7 +953,7 @@ function UIController.build(
 		UIController.hideReveal(handles)
 	end)
 
-	UIController.setOdds(handles, 0)
+	UIController.setOdds(handles, 0, 0)
 	return handles
 end
 
@@ -1066,14 +1066,17 @@ function UIController.setShards(handles: Handles, shards: number)
 	handles.shardsLabel.Text = tostring(shards)
 end
 
-function UIController.setOdds(handles: Handles, luckLevel: number)
+-- MRNG-082: zoneUnlockedCount (açılmış kalıcı zone sayısı) da gösterilen odds'a etki eder —
+-- server roll math'i ile AYNI LuckMath.getAdjustedTiers(luckLevel, zoneUnlockedCount) çağrısına
+-- akar ("gösterilen odds = gerçek odds", ADR-005).
+function UIController.setOdds(handles: Handles, luckLevel: number, zoneUnlockedCount: number)
 	for _, child in handles.oddsFrame:GetChildren() do
 		if child:IsA("TextLabel") then
 			child:Destroy()
 		end
 	end
 	local order = 0
-	for _, row in RNGShared.getAllOdds(luckLevel) do
+	for _, row in RNGShared.getAllOdds(luckLevel, zoneUnlockedCount) do
 		order += 1
 		local tier = RarityConfig.ById[row.rarityId]
 		local icon = RARITY_ICON[tier.rank] or "●"

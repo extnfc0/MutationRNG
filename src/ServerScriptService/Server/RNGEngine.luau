@@ -4,6 +4,10 @@
 -- RNGShared (gösterim) ile AYNI katman/weight kaynağından beslenir; formül aynı aile.
 -- Modifier zinciri SABİT SIRA: base -> zone pool filtresi -> event modifier -> luck -> pity override.
 -- 0.1'de yalnız BASE uygulanır; sonraki sürüm sistemleri bu sırayı bozmadan seam'lere eklenir.
+-- MRNG-082: "zone-luck" terimi tier AĞIRLIKLARINI ([base]+[luck] içinde, LuckMath'te) etkiler ve
+-- zone POOL filtresinden (aşağıdaki filterListForZone, tier İÇİ havuzu daraltır) TAMAMEN AYRIDIR —
+-- ikisi karıştırılmamalı: zone-luck açılmış zone SAYISINA bağlıdır (kalıcı stat), pool filtresi
+-- oyuncunun o anki fiziksel zoneId'sine bağlıdır.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local MutationCatalog = require(ReplicatedStorage.Shared.MutationCatalog)
@@ -49,8 +53,8 @@ end
 -- Katman seçimi: kümülatif tamsayı aralığından (taşma güvenliği: TOTAL_TIER_WEIGHT=10000 << 2^53).
 -- luckLevel (MRNG-032): LuckMath'in önbellekli ağırlık tablosundan okunur (D8) — luckLevel=0
 -- iken RarityConfig.Tiers ile birebir aynı sonucu üretir.
-function RNGEngine.selectTier(self: RNGEngineInstance, luckLevel: number?): Types.RarityId
-	local adjusted = LuckMath.getAdjustedTiers(luckLevel or 0)
+function RNGEngine.selectTier(self: RNGEngineInstance, luckLevel: number?, zoneUnlockedCount: number?): Types.RarityId
+	local adjusted = LuckMath.getAdjustedTiers(luckLevel or 0, zoneUnlockedCount or 0)
 	local roll = self.random:NextInteger(1, adjusted.totalWeight)
 	local cumulative = 0
 	for _, tier in adjusted.orderedWeights do
@@ -123,15 +127,18 @@ end
 -- fallback dahil, MRNG-043 ile aynı davranış — pity'nin zone ile özel bir etkileşimi YOK).
 -- İkinci dönüş değeri (pityTriggered) çağıran tarafın (RollService) audit/analytics'e
 -- gerçek pity durumunu yazması için — 0.3'teki hep-false placeholder'ın yerini alır.
-function RNGEngine.roll(self: RNGEngineInstance, luckLevel: number?, zoneId: string?, pityActive: boolean?): (Mutation, boolean)
+-- MRNG-082: zoneUnlockedCount (5. opsiyonel param) [luck] terimine EKLENİR (selectTier ->
+-- LuckMath) — açılmış kalıcı zone SAYISIDIR, oyuncunun fiziksel konumundan BAĞIMSIZDIR. zoneId
+-- (3. param) hâlâ YALNIZ pool filtresini besler; ikisi ayrı kavram (bkz. dosya başı notu).
+function RNGEngine.roll(self: RNGEngineInstance, luckLevel: number?, zoneId: string?, pityActive: boolean?, zoneUnlockedCount: number?): (Mutation, boolean)
 	local rarityId: Types.RarityId
 	local pityTriggered = false
 	if pityActive then
 		rarityId = PityConfig.GUARANTEED_RARITY_ID :: Types.RarityId
 		pityTriggered = true
 	else
-		-- [base] + [luck]
-		rarityId = self:selectTier(luckLevel)
+		-- [base] + [luck] (+ [zone-luck] terimi, açılmış zone sayısına göre — MRNG-082)
+		rarityId = self:selectTier(luckLevel, zoneUnlockedCount)
 	end
 	-- [zone pool filtresi] -- MRNG-043
 	-- [event modifier]     -- 0.3+ (event sistemi); henüz no-op

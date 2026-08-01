@@ -40,6 +40,16 @@ local EconomyConfig = {
 	-- tablo formülü EconomyService/RNGEngine'de uygulanır; burada yalnız katsayı).
 	LUCK_BONUS_PER_LEVEL = 0.02, -- seviye başına nadir katmanlara %2 göreli kayma
 
+	-- MRNG-082: zone-luck terimi sabitleri (18_0_7_ECONOMY_REVIEW_SPEC.md §9-12). LuckMath bu
+	-- değerleri okur: combined = min(TOTAL_HARD_CAP, LUCK_BONUS_PER_LEVEL*luckLevel + zoneBonusTerm).
+	-- zoneBonusTerm(n) = ZONE_CAP * (1 - 1/(1 + ZONE_K*n)) — genuinely diminishing returns,
+	-- asimptotik olarak ZONE_CAP'e yaklaşır, asla aşmaz. Bu üç sabit luck+zone terimi için ARTIK
+	-- FİNALDİR (motor-içi doğrulama tamamlandı, MRNG-082). Gelecek potion terimi TOPLAMSAL eklenir
+	-- ve TOTAL_HARD_CAP zaten onu hesaba katar — potion geldiğinde buradaki sayılar DEĞİŞMEZ.
+	ZONE_CAP = 0.12,
+	ZONE_K = 1.2,
+	TOTAL_HARD_CAP = 0.55,
+
 	-- MRNG-081: zone-kilit eşikleri (ZoneProgressionService okur). "default" (Ana Kavşak) hiç
 	-- görünmez — kalıcı erişilebilir, unlock kaydı gerektirmez. thresholdRolls =
 	-- data.lifetimeRollCount karşı sınanır (18_0_7_ECONOMY_REVIEW_SPEC.md §13, TEK bileşen: roll
@@ -65,6 +75,16 @@ for _, def in EconomyConfig.ZONE_UNLOCK do
 	table.freeze(def)
 end
 table.freeze(EconomyConfig.ZONE_UNLOCK)
+
+-- luau-reviewer bulgusu (MRNG-082, F2): regression-zero (zoneUnlockedCount=0) yalnız Luck
+-- maxLevel'in tek başına TOTAL_HARD_CAP'i aşmamasına ÖRTÜK olarak bağlıdır — bu bağlantıyı
+-- sessiz bırakmak yerine burada zorunlu kılınır (Luck maxLevel veya LUCK_BONUS_PER_LEVEL ileride
+-- yükseltilirse, zone'u hiç açmamış yüksek-luck oyuncuların odds'unu sessizce değiştirmesin).
+assert(
+	EconomyConfig.UPGRADES.Luck.maxLevel * EconomyConfig.LUCK_BONUS_PER_LEVEL <= EconomyConfig.TOTAL_HARD_CAP,
+	"EconomyConfig: Luck maxLevel*LUCK_BONUS_PER_LEVEL TOTAL_HARD_CAP'i aşıyor - zone=0 regresyon garantisi bozulur"
+)
+
 table.freeze(EconomyConfig)
 
 return EconomyConfig
