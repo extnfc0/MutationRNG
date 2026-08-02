@@ -81,7 +81,7 @@
     "0.7_FazB_MRNG-082": "luau-scripter, luau-reviewer, roblox-playtester",
     "0.7_FazB_MRNG-083": "world-builder, lighting-director, roblox-playtester (luau-scripter/luau-reviewer cagrilmadi - kod degisikligi gerekmedi)"
   },
-  "lastVerifiedCommit": "7c13efd",
+  "lastVerifiedCommit": "84965f8",
   "nextAction": "MRNG-083 KAPANDI (2026-08-02) - kullanicinin 'MRNG-084'e gecmiyorum' talimati geregi DURULDU. builds/Place1_0.7_dev.rbxl (sha256 cf9e40d9...4d14d7c1) kullanici incelemesi bekliyor - onaylanirsa canonical Place1.rbxl'e yansitma AYRI bir adim. MRNG-084/085/086/087 (upgrade/potion/UI) HICBIRI BASLAMADI, kullanicinin acik talimatiyla ACILIR. TOTAL_HARD_CAP/ZONE_CAP FINAL; POTION_* sabitleri HALA GECICI (MRNG-085/086 kapsami). Studio'daki canli MRNG-081+082 script degisiklikleri canonical Place1.rbxl'e onceden kaydedilmisti (bu MRNG-083 turunda ayrica kontrol edildi, hash sabit kaldi).",
   "notebookLastSyncedAt": "2026-07-21"
 }
