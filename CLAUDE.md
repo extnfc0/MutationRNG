@@ -66,3 +66,9 @@ Plan kaynağı: `docs/planning/` (okuma sırası: `docs/planning/README.md`).
 1. Bu planın kullanıcı onayı → git repo + GitHub (S-6) + 0.1 implementasyonu başlar.
 2. 0.1 DoD → kullanıcı publish kararı (S-1) → 0.2.
 3. 0.5 DoD + hook freeze → kullanıcı onayı → 0.6.
+
+## Otomasyon modu
+Onay kapıları (0.1/0.5/0.6/0.7 gibi büyük sürüm kapıları) dışında,
+MRNG task'ları arka arkaya otomatik ilerler. "Bitince dur" varsayılan
+değildir; yalnız yüksek riskli (schema/security/economy) task'lardan
+sonra veya kullanıcı açıkça isterse durulur.
