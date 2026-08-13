@@ -23,6 +23,11 @@ local LEVEL_FIELD_BY_UPGRADE: { [string]: string } = {
 	Luck = "luckLevel",
 	RollSpeed = "rollSpeedLevel",
 	Storage = "storageLevel",
+	-- MRNG-084: 3 yeni upgrade hattı — level alanları MRNG-080 schema v3 ile ZATEN mevcut
+	-- (progression.shardGainLevel/potionDurationLevel/potionStrengthLevel).
+	ShardGain = "shardGainLevel",
+	PotionDuration = "potionDurationLevel",
+	PotionStrength = "potionStrengthLevel",
 }
 
 -- cost(level) = floor(baseCost * growth^level), level = mevcut seviye (0-indexed) — EconomyConfig'te belgelenen formül.

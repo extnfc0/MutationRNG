@@ -13,7 +13,7 @@ export type UpgradeCurve = {
 	maxLevel: number, -- bu seviyede PurchaseUpgradeRequest MAX_LEVEL ile reddedilir
 }
 
-export type UpgradeId = "Luck" | "RollSpeed" | "Storage"
+export type UpgradeId = "Luck" | "RollSpeed" | "Storage" | "ShardGain" | "PotionDuration" | "PotionStrength"
 
 local EconomyConfig = {
 	-- Salvage: envanterden bir MUT_* örneği düşer, rarity'ye göre Shards kazandırır.
@@ -34,11 +34,33 @@ local EconomyConfig = {
 		Luck = { baseCost = 100, growth = 1.30, maxLevel = 20 },
 		RollSpeed = { baseCost = 150, growth = 1.22, maxLevel = 15 },
 		Storage = { baseCost = 200, growth = 1.24, maxLevel = 10 },
+		-- MRNG-084: Shard Gain — baseCost/growth/maxLevel spec-KARARLI (18_0_7_ECONOMY_REVIEW_SPEC.md
+		-- §13b: "baseCost=150, growth=1.28, maxLevel=15, her seviye +2%, maxLevel'da toplam +30%").
+		-- Yine de GEÇİCİ işaretlidir (diğer 0.7 ekonomi sabitleri gibi motor-içi doğrulama bekliyor,
+		-- bkz. MRNG-080/082 emsali).
+		ShardGain = { baseCost = 150, growth = 1.28, maxLevel = 15 },
+		-- MRNG-084: Potion Duration — GEÇİCİ, spec kaynağı YOK. maxLevel=10 Potion Strength ile
+		-- simetri için seçildi; baseCost/growth RollSpeed-Storage arası bir QoL eğrisi olacak şekilde
+		-- tahmin edildi. Seviye-başına gerçek süre etkisi TANIMSIZ — MRNG-086 (potion sistemi) bu
+		-- etkiyi tasarladığında kalibre edilecek.
+		PotionDuration = { baseCost = 175, growth = 1.24, maxLevel = 10 },
+		-- MRNG-084: Potion Strength — maxLevel=10 spec-KARARLI (18_0_7_ECONOMY_REVIEW_SPEC.md §9:
+		-- "POTION_CAP = 0.10, Potion Strength upgrade'inin maxLevel=10'da ulaşılan tavan"). baseCost/
+		-- growth GEÇİCİ (PotionDuration ile aynı, ayırt edici bir kararın henüz gerekçesi yok).
+		PotionStrength = { baseCost = 175, growth = 1.24, maxLevel = 10 },
 	} :: { [UpgradeId]: UpgradeCurve },
 
 	-- MRNG-032: her Luck seviyesi RNG'ye eklediği ek "etkin ağırlık" oranı (D8 önbellekli
 	-- tablo formülü EconomyService/RNGEngine'de uygulanır; burada yalnız katsayı).
 	LUCK_BONUS_PER_LEVEL = 0.02, -- seviye başına nadir katmanlara %2 göreli kayma
+
+	-- MRNG-084: Shard Gain upgrade bonusu (18_0_7_ECONOMY_REVIEW_SPEC.md §13b). Salvage'daki
+	-- shardsGained'e ADDITIVE çarpan olarak uygulanır: combinedBonus = min(SHARD_GAIN_HARD_CAP,
+	-- SHARD_GAIN_BONUS_PER_LEVEL*shardGainLevel + potionBonus). potionBonus şimdilik 0 (Shard Gain
+	-- Potion henüz YOK) — MRNG-086 bu terimi TOPLAMSAL ekleyecek, buradaki sabitler DEĞİŞMEYECEK
+	-- (TOTAL_HARD_CAP/ZONE_CAP'teki aynı desen, yukarıdaki yorum).
+	SHARD_GAIN_BONUS_PER_LEVEL = 0.02,
+	SHARD_GAIN_HARD_CAP = 0.45,
 
 	-- MRNG-082: zone-luck terimi sabitleri (18_0_7_ECONOMY_REVIEW_SPEC.md §9-12). LuckMath bu
 	-- değerleri okur: combined = min(TOTAL_HARD_CAP, LUCK_BONUS_PER_LEVEL*luckLevel + zoneBonusTerm).
@@ -83,6 +105,13 @@ table.freeze(EconomyConfig.ZONE_UNLOCK)
 assert(
 	EconomyConfig.UPGRADES.Luck.maxLevel * EconomyConfig.LUCK_BONUS_PER_LEVEL <= EconomyConfig.TOTAL_HARD_CAP,
 	"EconomyConfig: Luck maxLevel*LUCK_BONUS_PER_LEVEL TOTAL_HARD_CAP'i aşıyor - zone=0 regresyon garantisi bozulur"
+)
+
+-- MRNG-084: yukarıdaki desenin Shard Gain eşdeğeri — ShardGain maxLevel veya
+-- SHARD_GAIN_BONUS_PER_LEVEL ileride yükseltilirse SHARD_GAIN_HARD_CAP'i sessizce aşmasın.
+assert(
+	EconomyConfig.UPGRADES.ShardGain.maxLevel * EconomyConfig.SHARD_GAIN_BONUS_PER_LEVEL <= EconomyConfig.SHARD_GAIN_HARD_CAP,
+	"EconomyConfig: ShardGain maxLevel*SHARD_GAIN_BONUS_PER_LEVEL SHARD_GAIN_HARD_CAP'i aşıyor"
 )
 
 table.freeze(EconomyConfig)

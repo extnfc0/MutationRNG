@@ -52,6 +52,13 @@ local function isEquippedAnywhere(equipped: { [string]: string }, mutationId: st
 	return false
 end
 
+-- MRNG-084: Shard Gain upgrade bonusu (EconomyConfig.SHARD_GAIN_BONUS_PER_LEVEL/HARD_CAP).
+-- ADDITIVE, hard-cap'li — potion terimi henüz yok (0 varsayılır), MRNG-086 bunu TOPLAMSAL
+-- ekleyecek (EconomyConfig'teki aynı yorum deseni, bkz. SHARD_GAIN_HARD_CAP tanımı).
+local function getShardGainBonus(shardGainLevel: number): number
+	return math.min(EconomyConfig.SHARD_GAIN_HARD_CAP, EconomyConfig.SHARD_GAIN_BONUS_PER_LEVEL * shardGainLevel)
+end
+
 -- Ortak çekirdek: hem remote handler hem DevTools/test yolları bunu kullanır (tek doğrulama
 -- kaynağı — iki ayrı yerde kopyalanmış kontrol mantığı DRIFT riski taşır).
 local function performSalvage(player: Player, mutationId: string): (boolean, string, number?)
@@ -79,8 +86,15 @@ local function performSalvage(player: Player, mutationId: string): (boolean, str
 		return false, "EQUIPPED_LAST_COPY", nil
 	end
 
-	local shardsGained = EconomyConfig.SALVAGE_VALUE_BY_RARITY[entry.rarityId]
-	assert(shardsGained ~= nil, `EconomyService: rarity için salvage değeri tanımsız ({entry.rarityId})`)
+	local baseShardsGained = EconomyConfig.SALVAGE_VALUE_BY_RARITY[entry.rarityId]
+	assert(baseShardsGained ~= nil, `EconomyService: rarity için salvage değeri tanımsız ({entry.rarityId})`)
+	-- MRNG-084: Shard Gain upgrade bonusu (Potion Duration/Strength'in henüz gameplay etkisi
+	-- YOK — o track'lerin seviyesi artıyor ama burada okunmuyor, kasıtlı; MRNG-086 bekliyor).
+	-- luau-reviewer bulgusu (F1): float temsil hatası olmadan floor'lamak için +1e-9 epsilon —
+	-- shardGainLevel=8'de bonus=0.16 tam temsil edilemiyor, epsilon'suz RARE 57/EPIC 231 (yanlış,
+	-- olması gereken 58/232) veriyordu. Reviewer tam rasyonel aritmetiğe karşı 0-15 aralığının
+	-- tamamını doğruladı — epsilon aşırı ödül YARATMAZ, yalnız temsil hatasını düzeltir.
+	local shardsGained = math.floor(baseShardsGained * (1 + getShardGainBonus(data.progression.shardGainLevel)) + 1e-9)
 
 	DataService.enqueue(player, function()
 		local freshData = DataService.getData(player)

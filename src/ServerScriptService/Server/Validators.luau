@@ -77,8 +77,10 @@ function Validators.validateSalvageRequest(args: { any }): ValidationResult
 	return ok()
 end
 
--- PurchaseUpgradeRequest: yalnız upgradeId (string: "Luck"|"RollSpeed"|"Storage"). Geçerli
--- upgradeId olup olmadığı ProgressionService'te EconomyConfig.UPGRADES'e karşı doğrulanır.
+-- PurchaseUpgradeRequest: yalnız upgradeId (string: "Luck"|"RollSpeed"|"Storage"|"ShardGain"|
+-- "PotionDuration"|"PotionStrength" — MRNG-084 ile 3 yeni track eklendi). Geçerli upgradeId olup
+-- olmadığı ProgressionService'te EconomyConfig.UPGRADES'e karşı doğrulanır (bu fonksiyon yalnız
+-- payload ŞEKLİNİ kontrol eder, id listesini DEĞİL).
 function Validators.validatePurchaseUpgradeRequest(args: { any }): ValidationResult
 	if #args ~= 1 or type(args[1]) ~= "string" then
 		return fail("PurchaseUpgradeRequest: tek argüman (upgradeId: string) gerekli")

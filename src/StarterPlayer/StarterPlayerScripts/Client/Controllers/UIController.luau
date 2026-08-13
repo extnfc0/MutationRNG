@@ -56,13 +56,33 @@ local HUD_CHIP_BG = Color3.fromRGB(58, 54, 47)
 
 local TOUCH_TARGET = 44 -- MRNG-045/067: mobil erişilebilirlik minimumu (px eşdeğeri)
 
-local UPGRADE_IDS: { EconomyConfig.UpgradeId } = { "Luck", "RollSpeed", "Storage" }
+-- MRNG-084: 3 yeni upgrade hattı — panel-oluşturma döngüsü ve setProgression zaten UPGRADE_IDS
+-- üzerinden generic (aşağıda), bu 3 dizi genişletmek yeni track'lerin gerçek/fonksiyonel kart
+-- olarak görünmesi için yeterli.
+local UPGRADE_IDS: { EconomyConfig.UpgradeId } = { "Luck", "RollSpeed", "Storage", "ShardGain", "PotionDuration", "PotionStrength" }
 local UPGRADE_LEVEL_FIELD: { [EconomyConfig.UpgradeId]: string } = {
 	Luck = "luckLevel",
 	RollSpeed = "rollSpeedLevel",
 	Storage = "storageLevel",
+	ShardGain = "shardGainLevel",
+	PotionDuration = "potionDurationLevel",
+	PotionStrength = "potionStrengthLevel",
 }
-local UPGRADE_ICON: { [string]: string } = { Luck = "◆", RollSpeed = "▲", Storage = "■" }
+local UPGRADE_ICON: { [string]: string } = {
+	Luck = "◆",
+	RollSpeed = "▲",
+	Storage = "■",
+	ShardGain = "◈",
+	PotionDuration = "⏱",
+	PotionStrength = "❖",
+}
+
+-- MRNG-084 F2 (luau-reviewer + orchestrator düzeltmesi): PotionDuration/PotionStrength backend'de
+-- TAM fonksiyonel (ProgressionService.debugPurchase üzerinden DevTools/MRNG-086 çalışabilir) ama
+-- gameplay etkisi henüz YOK ve refund yolu YOK — canlı oyuncunun buraya kalıcı Shards harcaması
+-- engellenir, "boş fonksiyonel görünen ekran ASLA açılmaz" kuralı (Potions paneli/Teleport/Shop
+-- ile AYNI desen) burada da uygulanır. ShardGain TAM canlı kalır, bu kilide DAHİL DEĞİL.
+local LOCKED_UPGRADE_IDS: { [string]: boolean } = { PotionDuration = true, PotionStrength = true }
 
 export type Handles = {
 	rollButton: TextButton,
@@ -591,6 +611,13 @@ function UIController.build(
 	lockedToast.TextWrapped = true
 	lockedToast.Text = "Henüz roll yapılmadı."
 	lockedToast.Visible = false
+	-- roblox-playtester bulgusu (MRNG-084): PotionDuration/PotionStrength Upgrade panel İÇİNDE
+	-- (panel.ZIndex=10), toast varsayılan ZIndex=1 ile panelin ALTINDA çiziliyordu — tıklama
+	-- doğru şekilde engelleniyordu ama toast görünmüyordu (sessiz kalıyordu). Dosyadaki en yüksek
+	-- overlay ZIndex'i announceBanner=20 (revealOverlay=15, panel=10) — toast bunların HEPSİNİN
+	-- üzerinde kalsın diye 26 verildi (yalnız panel değil, ileride eklenecek benzer overlay'lere
+	-- karşı da pay bırakır).
+	lockedToast.ZIndex = 26
 	lockedToast.Parent = screenGui
 	applyFrameStyle(lockedToast, 6, 0.4)
 
@@ -698,38 +725,36 @@ function UIController.build(
 	local upgradeOrder = 0
 	for _, upgradeId in UPGRADE_IDS do
 		upgradeOrder += 1
+		local locked = LOCKED_UPGRADE_IDS[upgradeId] == true
 		local button = Instance.new("TextButton")
 		button.Name = `Upgrade{upgradeId}`
 		button.LayoutOrder = upgradeOrder
 		button.Size = UDim2.new(1, 0, 0, TOUCH_TARGET)
 		button.BackgroundTransparency = 0.15
-		button.BackgroundColor3 = HUD_CHIP_BG
-		button.AutoButtonColor = true
-		button.TextColor3 = Color3.new(1, 1, 1)
+		button.BackgroundColor3 = if locked then LOCKED_BG else HUD_CHIP_BG
+		button.AutoButtonColor = not locked
+		button.TextColor3 = if locked then LOCKED_TEXT else Color3.new(1, 1, 1)
 		button.TextXAlignment = Enum.TextXAlignment.Left
 		button.Font = Enum.Font.SourceSans
 		button.TextSize = 16
-		button.Text = `{UPGRADE_ICON[upgradeId]} {upgradeId} Lv.0 — {EconomyConfig.UPGRADES[upgradeId].baseCost} Shards`
+		-- MRNG-084 F2: kilitli track'ler canlı Lv./cost METNİ TAŞIMAZ (StateSync'te de ezilmez,
+		-- bkz. setProgression) — yanlışlıkla "fonksiyonel görünen" bir satın alma çağrısı izlenimi
+		-- vermesin.
+		button.Text = if locked
+			then `{UPGRADE_ICON[upgradeId]} {upgradeId} — 🔒 yakında`
+			else `{UPGRADE_ICON[upgradeId]} {upgradeId} Lv.0 — {EconomyConfig.UPGRADES[upgradeId].baseCost} Shards`
 		button.Parent = upgradeBody
 		applyFrameStyle(button, 6, 0.4)
-		button.MouseButton1Click:Connect(function()
-			onUpgradeClick(upgradeId)
-		end)
+		if not locked then
+			button.MouseButton1Click:Connect(function()
+				onUpgradeClick(upgradeId)
+			end)
+		end
 		upgradeButtons[upgradeId] = button
 	end
 
-	local newTrackNote = Instance.new("TextLabel")
-	newTrackNote.Name = "NewTrackNote"
-	newTrackNote.LayoutOrder = upgradeOrder + 1
-	newTrackNote.Size = UDim2.new(1, 0, 0, 28)
-	newTrackNote.BackgroundTransparency = 1
-	newTrackNote.Font = Enum.Font.SourceSans
-	newTrackNote.TextSize = 13
-	newTrackNote.TextColor3 = LOCKED_TEXT
-	newTrackNote.TextWrapped = true
-	newTrackNote.TextXAlignment = Enum.TextXAlignment.Left
-	newTrackNote.Text = "🔒 Yeni track'ler 0.7'de geliyor."
-	newTrackNote.Parent = upgradeBody
+	-- MRNG-084: eski "Yeni track'ler 0.7'de geliyor." notu KALDIRILDI — 6 track artık gerçek/
+	-- fonksiyonel (yukarıdaki döngü UPGRADE_IDS'in tamamını render ediyor), not artık YANLIŞ olurdu.
 
 	local oddsHeader = Instance.new("TextLabel")
 	oddsHeader.Name = "OddsHeader"
@@ -914,6 +939,16 @@ function UIController.build(
 	teleportButton.MouseButton1Click:Connect(function()
 		showLockedToast("Teleport, yeni zone'lar 0.7'de gelince aktif olacak.")
 	end)
+	-- MRNG-084 F2: PotionDuration/PotionStrength — Teleport/Shop ile AYNI desen (satın alma
+	-- YOK, yalnız toast). Backend (ProgressionService/EconomyConfig) tam fonksiyonel bırakıldı —
+	-- yalnız bu canlı-oyuncu UI yolu kilitli. luau-reviewer hardening: kilitli id listesi
+	-- LOCKED_UPGRADE_IDS'ten TEK KAYNAK olarak okunur (iki ayrı yerde elle kopyalanmış id listesi
+	-- DRIFT ederse upgradeButtons[id] nil olup build()'u çökertebilirdi).
+	for upgradeId in LOCKED_UPGRADE_IDS do
+		upgradeButtons[upgradeId].MouseButton1Click:Connect(function()
+			showLockedToast("Potion sistemi geldiğinde aktif olacak (MRNG-086).")
+		end)
+	end
 	potionsButton.MouseButton1Click:Connect(function()
 		openPanel("Potions") -- kilitli AMA bilgilendirici bir önizleme paneli göstermesi istendi
 	end)
@@ -1086,6 +1121,11 @@ end
 
 function UIController.setProgression(handles: Handles, progression: { [string]: number })
 	for _, upgradeId in UPGRADE_IDS do
+		if LOCKED_UPGRADE_IDS[upgradeId] == true then
+			-- MRNG-084 F2: kilitli track — StateSync canlı Lv./cost metnini EZMEZ, "🔒 yakında"
+			-- etiketi build() sırasında yazıldığı gibi kalır.
+			continue
+		end
 		local button = handles.upgradeButtons[upgradeId]
 		local curve = EconomyConfig.UPGRADES[upgradeId]
 		local level = progression[UPGRADE_LEVEL_FIELD[upgradeId]] or 0
