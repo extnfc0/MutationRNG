@@ -13,6 +13,7 @@ local EconomyService = require(ServerScriptService.Server.Services.EconomyServic
 local ProgressionService = require(ServerScriptService.Server.Services.ProgressionService)
 local SocialService = require(ServerScriptService.Server.Services.SocialService)
 local DataService = require(ServerScriptService.Server.Services.DataService)
+local PotionService = require(ServerScriptService.Server.Services.PotionService)
 
 local DevTools = {}
 
@@ -73,6 +74,16 @@ function DevTools.testAnnounceFlood(player: Player, mutationId: string, rarityId
 	SocialService.announceRare(player, mutationId, rarityId)
 	local pendingAfterFlood = SocialService._debugPendingCount()
 	return { pendingAfterFirst = pendingAfterFirst, pendingAfterFlood = pendingAfterFlood }
+end
+
+-- MRNG-085 acceptance: potion grant idempotency race testi (testDoubleSalvage emsali). Aynı
+-- grantKey ile art arda 2 kez PotionService.grant çağırır; yalnız ilki GRANTED dönmeli, ikincisi
+-- ALREADY_GRANTED (çift envanter artışı OLMAMALI).
+function DevTools.testDoublePotionGrant(player: Player, potionType: string, grantKey: string)
+	assertStudio()
+	local first = { PotionService.grant(player, potionType, 1, grantKey) }
+	local second = { PotionService.grant(player, potionType, 1, grantKey) }
+	return { first = first, second = second }
 end
 
 function DevTools.listPlayers(): { string }

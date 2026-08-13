@@ -10,6 +10,7 @@ local DailyConfig = require(ReplicatedStorage.Shared.DailyConfig)
 local Validators = require(script.Parent.Parent.Validators)
 local DataService = require(script.Parent.DataService)
 local ProfileSync = require(script.Parent.ProfileSync)
+local PotionService = require(script.Parent.PotionService)
 
 local DailyService = {}
 
@@ -23,6 +24,18 @@ end
 local function pickRandomObjectiveType(): DailyConfig.DailyObjectiveType
 	local types = DailyConfig.ObjectiveTypes
 	return types[math.random(1, #types)]
+end
+
+-- MRNG-085: claim anında objectiveType id'sine göre potion ödül tanımını TAZE okur (daily
+-- struct'ına snapshot'lanmaz — rewardShards'ın aksine, objectiveType zaten stabil bir id
+-- olduğundan burada tekrar snapshot almaya gerek yok, DailyConfig doğrudan kaynak kalır).
+local function findObjectiveType(objectiveTypeId: string): DailyConfig.DailyObjectiveType?
+	for _, objectiveType in DailyConfig.ObjectiveTypes do
+		if objectiveType.id == objectiveTypeId then
+			return objectiveType
+		end
+	end
+	return nil
 end
 
 -- Oyuncunun bugünkü objektifi yoksa/dünküyse yeni atar. DataService.enqueue senkron işlendiğinden
@@ -112,6 +125,8 @@ local function handleClaimRequest(player: Player, ...: any)
 	end
 
 	local rewardShards = data.daily.rewardShards
+	local objectiveTypeId = data.daily.objectiveType
+	local utcDay = data.daily.utcDay
 	DataService.enqueue(player, function()
 		local freshData = DataService.getData(player)
 		if freshData == nil then
@@ -124,7 +139,25 @@ local function handleClaimRequest(player: Player, ...: any)
 		freshData.shards += freshData.daily.rewardShards
 	end)
 
-	claimResultEvent:FireClient(player, { success = true, rewardShards = rewardShards })
+	-- MRNG-085: shard ödülünden AYRI grant çağrısı — PotionService kendi idempotency kaydını
+	-- (potionGrantLog) kullanır, grantKey formatı Types.luau'daki potionGrantLog yorumunda
+	-- mandatlanmış "daily:{utcDay}" biçimidir. Bilinmeyen/eşleşmeyen objectiveType (olmamalı,
+	-- ama savunmacı) durumunda potion grant sessizce atlanır — shard ödülü zaten kazanılmıştır.
+	local rewardPotionType = ""
+	local rewardPotionQuantity = 0
+	local objectiveType = findObjectiveType(objectiveTypeId)
+	if objectiveType ~= nil then
+		rewardPotionType = objectiveType.rewardPotionType
+		rewardPotionQuantity = objectiveType.rewardPotionQuantity
+		PotionService.grant(player, rewardPotionType, rewardPotionQuantity, "daily:" .. tostring(utcDay))
+	end
+
+	claimResultEvent:FireClient(player, {
+		success = true,
+		rewardShards = rewardShards,
+		rewardPotionType = rewardPotionType,
+		rewardPotionQuantity = rewardPotionQuantity,
+	})
 	ProfileSync.fire(player)
 end
 

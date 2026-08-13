@@ -59,6 +59,10 @@ export type SyncPayload = {
 	-- Payload'daki diğer her şeyle AYNI güven modeli — yeni bir saldırı yüzeyi DEĞİL, yalnız
 	-- ileride HUD için bilgilendirici (client bunu kendi konumunu göstermek için okuyabilir).
 	currentZoneId: string,
+	-- MRNG-085: oyuncunun sahip olduğu, henüz aktifleştirilmemiş potion adetleri. Client'ın
+	-- potion envanterini öğrendiği TEK kanal (unlockedZones ile aynı desen — ham profil alanının
+	-- birebir kopyası, server-authoritative).
+	potionInventory: { [string]: number },
 }
 
 local stateSyncEvent: RemoteEvent
@@ -94,6 +98,7 @@ local function buildPayload(player: Player): SyncPayload?
 		unlockedZones = table.clone(data.unlockedZones),
 		zoneProgress = buildZoneProgress(data),
 		currentZoneId = ZoneService.getPlayerZone(player),
+		potionInventory = table.clone(data.potionInventory),
 	}
 end
 
@@ -168,6 +173,7 @@ function ProfileSync.init()
 			unlockedZones = {},
 			zoneProgress = {},
 			currentZoneId = ZoneConfig.DEFAULT_ZONE_ID,
+			potionInventory = {},
 		}
 	end
 end
