@@ -72,3 +72,9 @@ Onay kapıları (0.1/0.5/0.6/0.7 gibi büyük sürüm kapıları) dışında,
 MRNG task'ları arka arkaya otomatik ilerler. "Bitince dur" varsayılan
 değildir; yalnız yüksek riskli (schema/security/economy) task'lardan
 sonra veya kullanıcı açıkça isterse durulur.
+
+## Model Ayarları
+
+- **luau-scripter** varsayılan olarak **sonnet**'te çalışır; yalnızca şema/security/economy riski yüksek task'larda (MRNG-080/082 gibi) **opus**'a çekilir.
+- **luau-reviewer** her zaman **opus**'ta kalır — son kalite kapısı, ucuzlatılmaz.
+- Gerekçe: MRNG-085 A/B denemesi ($13.00 vs MRNG-082'nin $19.58'i, aynı reviewer kalitesiyle).
