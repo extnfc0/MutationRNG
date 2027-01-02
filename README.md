@@ -1,6 +1,10 @@
 # Mutation RNG
 
-Roblox RNG/collection/progression oyunu. Statü: **Pre-0.1** (altyapı kurulumu — MRNG-001/002).
+A Roblox RNG / collection game written in Luau. Players roll for mutations that change how their character looks, then collect, equip and show them off. The server decides every roll, balance and inventory change, and the odds shown to the player are the real odds. `tools/` holds simulation, fuzz and regression scripts for the RNG, economy and remotes. No playable build is linked from this repo.
+
+Roblox RNG/collection/progression oyunu.
+
+**Statü:** 0.6 (final sunum sürümü) kapandı (2026-07-22). 0.7 (progression genişlemesi) devam ediyor: zone kilidi ve kalıcı ilerleme servisi (MRNG-081), zone-luck RNG terimi (MRNG-082) ve Ember Grove eşik kapısı (MRNG-083, dev kopyada) tamamlandı. Sıradaki görev (MRNG-084) açık kullanıcı talimatı bekliyor. Güncel durumun kaynağı `docs/state/CURRENT_STATE.json`.
 
 ## Depo Yapısı
 
